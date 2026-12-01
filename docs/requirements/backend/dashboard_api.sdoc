@@ -16,7 +16,7 @@ UID: REQ-BE-001
 STATUS: Active
 TITLE: Dashboard change token
 STATEMENT: >>>
-``GET /api/dashboard/etag`` shall return a value that changes whenever data shown on the dashboard changes: creating, editing, reordering, moving, completing or deleting tasks, creating, editing or deleting agenda items, and changing a person's profile.
+``GET /api/dashboard/etag`` shall return a value that changes whenever data shown on the dashboard changes: creating, editing, reordering, moving, completing or deleting tasks, a task occurrence starting to wait for approval and its approval or rejection (REQ-BE-035, REQ-BE-036), creating, editing or deleting agenda items, and changing a person's profile.
 <<<
 RATIONALE: >>>
 The wall tablet only reloads its data when this value changes.

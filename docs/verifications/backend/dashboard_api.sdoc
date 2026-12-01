@@ -20,6 +20,7 @@ Each kind of task, agenda and profile change made through the API produces a dif
 <<<
 TEST: >>>
 backend/tests/test_dashboard_sync.py: test_every_task_change_changes_the_etag, test_every_agenda_change_changes_the_etag, test_changing_a_profile_color_changes_the_etag
+backend/tests/test_task_approval.py: test_reporting_and_deciding_change_the_etag
 <<<
 RELATIONS:
 - TYPE: Parent

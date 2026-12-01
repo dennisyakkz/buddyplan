@@ -8,6 +8,8 @@ const _keyLoggedInName = 'logged_in_name';
 const _keyDeviceId = 'device_id';
 const _keyPersonEnabled = 'person_enabled';
 const _keyTaskPersonEnabled = 'task_person_enabled';
+// Read by BuddyplanApplication.kt as 'flutter.push_firebase_options' (REQ-MOB-060).
+const _keyPushOptions = 'push_firebase_options';
 const _keyVoiceAutoSend = 'voice_auto_send';
 
 class AppPreferences {
@@ -53,6 +55,17 @@ class AppPreferences {
 
   static Future<void> setVoiceAutoSend(bool value) =>
       _p.setBool(_keyVoiceAutoSend, value);
+
+  /// The backend's Firebase client values, for notifications (REQ-MOB-060).
+  static String? get pushOptions => _p.getString(_keyPushOptions);
+
+  static Future<void> setPushOptions(String? value) async {
+    if (value == null) {
+      await _p.remove(_keyPushOptions);
+    } else {
+      await _p.setString(_keyPushOptions, value);
+    }
+  }
 
   static String get deviceId {
     var id = _p.getString(_keyDeviceId);

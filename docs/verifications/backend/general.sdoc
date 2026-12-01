@@ -31,7 +31,7 @@ UID: VER-BE-032
 METHOD: Test
 TITLE: Admin pages show the navigation panel
 STATEMENT: >>>
-Each admin page contains the navigation panel with links to all admin sections, with the section of that page marked active, and the personal menu no longer lists the separate admin sections. Non-admin pages have no panel.
+Each admin page contains the navigation panel with links to all admin sections, including 'Meldingen', with the section of that page marked active, and the personal menu no longer lists the separate admin sections. Non-admin pages have no panel.
 <<<
 TEST: >>>
 backend/tests/test_web_pages.py: test_admin_pages_show_navigation_panel

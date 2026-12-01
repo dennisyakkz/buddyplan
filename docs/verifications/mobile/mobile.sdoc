@@ -156,3 +156,74 @@ RELATIONS:
   ROLE: Verifies
 
 [[/SECTION]]
+
+[[SECTION]]
+TITLE: Tasks and notifications
+
+[VERIFICATION]
+UID: VER-MOB-010
+METHOD: Test
+TITLE: Completing asks first and may wait for approval
+STATEMENT: >>>
+Completing needs the confirmation; a task that needs approval then shows the approval message and the waiting state, also when queued offline.
+<<<
+TEST: >>>
+mobile_app/test/task_approval_test.dart: completing asks for confirmation, a task needing approval shows the waiting state, offline uses the last known setting
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-021
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-011
+METHOD: Test
+TITLE: Firebase token registration
+STATEMENT: >>>
+The client values from the backend are stored and used at the next start; the token is registered after login and on change; logout unregisters it and forgets the values; 'not available', refused permission or a Firebase start failure keep the app working without notifications.
+<<<
+TEST: >>>
+mobile_app/test/task_approval_test.dart: client values are fetched and stored, token is registered and refreshed, logout unregisters and forgets, not available or no permission keeps working
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-060
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-012
+METHOD: Test
+TITLE: Approval screen and list
+STATEMENT: >>>
+The screen shows the text and buttons, approves and rejects, shows the 'already handled' message; the bar counts waiting approvals and lists them.
+<<<
+TEST: >>>
+mobile_app/test/task_approval_test.dart: approval screen approves and rejects, already handled shows the message, waiting bar counts and lists, a tapped notification opens what it is about
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-061
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-MOB-062
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-013
+METHOD: Demonstration
+TITLE: Notification on a phone
+STATEMENT: >>>
+On an Android phone with an app built without ``google-services.json``: permission prompt, notification from the backend's own Firebase project arrives, tapping opens the approval screen, also from a closed app and after a restart of the phone.
+<<<
+COMMENT: >>>
+Notifications and their permission only exist on a device.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-060
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-MOB-061
+  ROLE: Verifies
+
+[[/SECTION]]

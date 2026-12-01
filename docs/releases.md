@@ -83,6 +83,10 @@ docker compose -f docker-compose.prod.yml up -d
 
 In OMV’s Compose UI: paste `docker-compose.prod.yml`, set environment variables `GHCR_OWNER` and `BUDDYPLAN_VERSION`, mount or paste `.env`, then deploy.
 
+### Notifications (optional)
+
+The mobile app gets notifications, such as a task waiting for approval, through your own free Firebase project. Nothing goes into `.env` or the compose file: in the web admin, open **Admin → Meldingen**, follow the steps on the page and upload `google-services.json` (Android app `nl.buddyplan.mobile`) and the service account key. 'Testmelding sturen' checks it with your own phone. The key is stored in the database, so treat database backups as secret.
+
 ## Upgrade
 
 1. Publish a new GitHub Release `vX.Y.Z` (use `/release X.Y.Z` in Claude Code).

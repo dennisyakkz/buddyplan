@@ -13,6 +13,8 @@ data class CachedTaskEntity(
     val personId: Int?,
     val profileColor: String? = null,
     val date: String,
+    val waitingForApproval: Boolean = false,
+    val needsApproval: Boolean = false,
 )
 
 @Entity(tableName = "week_calendar")

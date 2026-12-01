@@ -47,7 +47,7 @@ function taskColorLabel(task, personColors = {}) {
 }
 
 function renderTodoTile(task, personColors = {}) {
-    const completed = task.completed ? "completed" : "";
+    const completed = task.completed ? "completed" : (task.waiting_for_approval ? "waiting" : "");
     const color = taskColorLabel(task, personColors);
     const colorClass = color && !task.completed ? ` todo-color-${color}` : "";
     const style = color && !task.completed && typeof colorSwatchStyle === "function"
@@ -64,6 +64,9 @@ function renderTodoTile(task, personColors = {}) {
             <div class="todo-body">
                 <div class="todo-title">${title}</div>
                 <div class="todo-desc">${desc}</div>
+                ${task.waiting_for_approval && !task.completed
+                    ? '<div class="todo-waiting"><span class="material-symbols-rounded bp-icon-inline">hourglass_top</span>Wacht op bevestiging</div>'
+                    : ""}
             </div>
         </div>
     `;
@@ -176,6 +179,10 @@ async function loadDashboard() {
         const id = tile.dataset.id;
         const task = todayTasks.find(t => String(t.id) === String(id));
         if (!task || task.completed) return;
+        if (task.waiting_for_approval) {
+            await showApproval(task);
+            return;
+        }
 
         showModal(`
             <h2>${escapeHtml(task.title)}</h2>
@@ -187,11 +194,59 @@ async function loadDashboard() {
         `);
         const iso = todayIso();
         document.getElementById("btn-dashboard-done").addEventListener("click", async () => {
-            await api(`/api/tasks/${task.id}/complete?date=${iso}`, { method: "POST" });
+            const result = await api(`/api/tasks/${task.id}/complete?date=${iso}`, { method: "POST" });
             hideModal();
+            if (result && result.status === "waiting") {
+                showToast("De taak wordt na bevestiging afgemeld", "success", 5000);  // REQ-BE-038
+            }
             await loadDashboard();
         });
     });
+}
+
+// A task waiting for approval: approvers decide, others see that it waits (REQ-BE-038)
+async function showApproval(task) {
+    const iso = todayIso();
+    let approval = null;
+    try {
+        approval = await api(`/api/tasks/${task.id}/approval?date=${iso}`);
+    } catch (_err) {
+        approval = null;  // not an approver
+    }
+    if (!approval || approval.status !== "waiting") {
+        showModal(`
+            <h2>${escapeHtml(task.title)}</h2>
+            <p>${escapeHtml(approval?.message || "Deze taak wacht op bevestiging.")}</p>
+            <div class="modal-actions">
+                <button type="button" class="btn" onclick="hideModal()">Sluiten</button>
+            </div>
+        `);
+        return;
+    }
+    showModal(`
+        <h2>Taak uitgevoerd</h2>
+        <p>${escapeHtml(approval.person_name)} heeft taak "${escapeHtml(approval.title)}" uitgevoerd.</p>
+        <div class="modal-actions">
+            <button type="button" class="btn" onclick="hideModal()">Sluiten</button>
+            <button type="button" class="btn btn-secondary" id="btn-approval-reject">Afwijzen</button>
+            <button type="button" class="btn btn-primary" id="btn-approval-approve">Bevestigen</button>
+        </div>
+    `);
+    async function decide(approve) {
+        try {
+            await api(`/api/tasks/${task.id}/approval`, {
+                method: "POST",
+                body: JSON.stringify({ date: iso, approve }),
+            });
+            showToast(approve ? "Taak bevestigd" : "Taak afgewezen", "success", 4000);
+        } catch (err) {
+            showToast(escapeHtml(err.message || String(err)), "error", 6000);
+        }
+        hideModal();
+        await loadDashboard();
+    }
+    document.getElementById("btn-approval-approve").addEventListener("click", () => decide(true));
+    document.getElementById("btn-approval-reject").addEventListener("click", () => decide(false));
 }
 
 document.addEventListener("DOMContentLoaded", () => {

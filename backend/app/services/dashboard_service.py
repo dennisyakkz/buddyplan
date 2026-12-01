@@ -13,6 +13,7 @@ from app.models import (
     PersonCalendarFeed,
     PersonGoogleCalendarFeed,
     Task,
+    TaskApproval,
     TaskCompletion,
     TaskDayOrder,
     TaskManager,
@@ -73,6 +74,11 @@ class DashboardService:
             self.db.query(func.count(TaskCompletion.id)).filter(TaskCompletion.completion_date == ref).scalar()
         )
         parts.append(f"completions:{completion_count}:{ref.isoformat()}")
+
+        # REQ-BE-001: waiting for approval, approved and rejected (REQ-BE-035, REQ-BE-036)
+        approvals = self.db.query(func.count(TaskApproval.id), func.max(TaskApproval.updated_at)).one()
+        waiting = self.db.query(func.count(TaskApproval.id)).filter(TaskApproval.status == "waiting").scalar()
+        parts.append(f"approvals:{approvals[0]}:{approvals[1]}:{waiting}")
 
         return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
 
@@ -150,6 +156,11 @@ class DashboardService:
 
         applicable.sort(key=lambda t: (day_orders.get(t.id, t.sort_order), t.id))
 
+        from app.services import task_approval
+
+        waiting = task_approval.waiting_map(self.db, target, target)
+        approval_active = task_approval.active_person_ids(self.db)
+
         person_ids = {t.person_id for t in applicable if t.person_id}
         persons = {}
         if person_ids:
@@ -173,6 +184,7 @@ class DashboardService:
                     "completed": t.id in completions,
                     "person_id": t.person_id,
                     "profile_color": profile_color,
+                    **task_approval.occurrence_fields(t, target, waiting, approval_active),
                 }
             )
         return result
@@ -355,6 +367,11 @@ class TaskService:
                 .first()
             )
             result["completed"] = completion is not None
+            from app.services import task_approval
+
+            waiting = task_approval.waiting_map(self.db, target, target)
+            active = {task.person_id} if task_approval.approval_active(self.db, task.person_id) else set()
+            result.update(task_approval.occurrence_fields(task, target, waiting, active))
         return result
 
 
@@ -834,6 +851,7 @@ class PersonService:
             "feeds": [self.feed_to_dict(feed) for feed in feeds],
             "tasks_enabled": getattr(person, "tasks_enabled", False),
             "task_manager_ids": [m.id for m in task_managers],
+            "task_approval_required": bool(getattr(person, "task_approval_required", False)),
             "agenda_manager_ids": [m.id for m in agenda_managers],
         }
 

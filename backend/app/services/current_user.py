@@ -32,6 +32,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)):
             user = service.get(token_record.person_id)
             if user:
                 request.state.device_type = token_record.device_type
+                request.state.api_token_id = token_record.id
                 return user
 
     # Session-based auth (used by the web UI)

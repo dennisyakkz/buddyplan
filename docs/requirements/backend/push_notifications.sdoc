@@ -1,0 +1,118 @@
+[DOCUMENT]
+TITLE: Push notifications
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Push notifications to the mobile app through Firebase Cloud Messaging. UIDs: REQ-BE-100 .. 109.
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-100
+STATUS: Draft
+TITLE: Firebase Cloud Messaging
+STATEMENT: >>>
+The backend shall send push notifications to the mobile app through Firebase Cloud Messaging (HTTP v1 API), using the Firebase project of whoever runs the backend. An administrator sets it up on the 'Meldingen' page of the web admin (REQ-BE-106) with two files from the Firebase console:
+
+- the Firebase service account key, used to send messages; it is secret;
+- the Android app configuration of that Firebase project (``google-services.json``, for package name ``nl.buddyplan.mobile``), whose public client values the app needs (REQ-BE-105).
+
+The backend stores both in its database and uses them from the moment they are saved, without a restart. Until both are set, the backend works as before and sends no notifications. Neither file is ever part of the repository or the Docker image.
+<<<
+RATIONALE: >>>
+Buddyplan is self-hosted and open source: every household uses its own Firebase project with the same published app, without building the app itself.
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-101
+STATUS: Draft
+TITLE: Devices that receive notifications
+STATEMENT: >>>
+A logged-in mobile app shall be able to register and update its Firebase token for its device token (REQ-BE-012). The backend sends a user's notifications to all of that user's registered devices. Logging out, revoking the device or deleting the person removes the Firebase token; a token that Firebase reports as no longer valid is removed as well. Wall tablets do not register.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-100
+
+[REQUIREMENT]
+UID: REQ-BE-102
+STATUS: Draft
+TITLE: Notification for approval
+STATEMENT: >>>
+When an occurrence starts waiting for approval (REQ-BE-035), the backend shall send a notification to every approver of the person except the person themself, titled 'Taak uitgevoerd' with the text '<person> heeft taak "<task>" uitgevoerd'. It carries the task id and the date, so that the app can open the approval screen (REQ-MOB-061). A failure to send does not undo the request: the occurrence still waits and can be approved from the app's list (REQ-MOB-062) or the website (REQ-BE-038).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-101
+- TYPE: Parent
+  VALUE: REQ-BE-035
+
+[REQUIREMENT]
+UID: REQ-BE-103
+STATUS: Draft
+TITLE: Notification after a rejection
+STATEMENT: >>>
+When an approver rejects an occurrence (REQ-BE-036), the backend shall send the person the task belongs to a notification titled 'Taak afgewezen' with the text '<approver> heeft taak "<task>" afgewezen', if that person has a registered device.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-101
+- TYPE: Parent
+  VALUE: REQ-BE-036
+
+[REQUIREMENT]
+UID: REQ-BE-104
+STATUS: Draft
+TITLE: Notification replaced after a decision
+STATEMENT: >>>
+All notifications about one waiting occurrence shall carry the same tag. Once the occurrence is approved, rejected or marked as done automatically (REQ-BE-036, REQ-BE-037), the backend shall send the approvers who did not make the decision a notification with that tag, which replaces the approval notification on their phones: '<approver> heeft taak "<task>" bevestigd', '<approver> heeft taak "<task>" afgewezen' or 'Taak "<task>" is automatisch afgevinkt'. Tapping it opens the Taken tab. This also works while the app is closed.
+<<<
+RATIONALE: >>>
+The other parent should not keep an approval notification for a task that was already handled.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-102
+- TYPE: Parent
+  VALUE: REQ-BE-036
+
+[REQUIREMENT]
+UID: REQ-BE-105
+STATUS: Draft
+TITLE: Firebase client configuration for the app
+STATEMENT: >>>
+The API shall give a logged-in mobile app the public Firebase client values of the backend's Firebase project (project id, Android app id, API key and sender id, taken from the Android app configuration of REQ-BE-100), or report that notifications are not available. It never returns the service account key.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-100
+
+[REQUIREMENT]
+UID: REQ-BE-106
+STATUS: Draft
+TITLE: Notification settings in the web admin
+STATEMENT: >>>
+The web admin shall have a 'Meldingen' page for administrators where the two Firebase files of REQ-BE-100 are uploaded. When saving, the backend checks that both files are valid JSON of the expected kind, belong to the same Firebase project and that the Android app configuration contains package name ``nl.buddyplan.mobile``; otherwise it refuses with a Dutch error message that says what is wrong and keeps the previous settings. The page then shows the project id, the service account's e-mail address and 'Meldingen staan aan'; the service account key is never shown or returned by the API again. 'Verwijderen' removes both files, which switches notifications off. The page explains in Dutch where to get the files in the Firebase console.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-100
+- TYPE: Parent
+  VALUE: REQ-BE-072
+
+[REQUIREMENT]
+UID: REQ-BE-107
+STATUS: Draft
+TITLE: Test notification
+STATEMENT: >>>
+On the 'Meldingen' page, 'Testmelding sturen' shall send a notification titled 'Testmelding' with the text 'Meldingen van Buddyplan werken' to all registered devices of the administrator who presses it, and show how many devices it was sent to, or the Dutch reason it failed (no registered device, or the error from Firebase).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-106
+- TYPE: Parent
+  VALUE: REQ-BE-101

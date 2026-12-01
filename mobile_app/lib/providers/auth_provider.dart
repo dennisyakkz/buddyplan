@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'push_provider.dart';
 import '../core/api_client.dart';
 import '../core/preferences.dart';
 import '../data/dashboard_repository.dart';
@@ -66,6 +67,8 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // REQ-MOB-060: unregister the token while still logged in
+    await ref.read(pushServiceProvider).disconnect();
     await AppPreferences.setAuthToken(null);
     await AppPreferences.setLoggedInName(null);
     await DashboardRepository.reset();

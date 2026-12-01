@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.icons import load_icons
-from app.models import PersonCalendarFeed
+from app.models import PersonCalendarFeed, TaskCompletion
 from app.services.color_palette import normalize_stored_color
 from app.services.current_user import get_current_user, is_wall_tablet, require_admin
 from app.services.dashboard_service import AgendaService, DashboardService, PersonService, TaskService
@@ -174,8 +174,17 @@ def mobile_tasks(
 
     svc = TaskService(db)
     from app.models import Person as _Person
+    from app.services import task_approval
 
     person_colors = {p.id: _profile_color_for(p) for p in db.query(_Person).all()}
+    waiting = task_approval.waiting_map(db, start, end)
+    approval_active = task_approval.active_person_ids(db)
+    completions = {
+        (c.task_id, c.completion_date)
+        for c in db.query(TaskCompletion)
+        .filter(TaskCompletion.completion_date >= start, TaskCompletion.completion_date <= end)
+        .all()
+    }
     result = []
     cursor = start
     while cursor <= end:
@@ -191,7 +200,8 @@ def mobile_tasks(
                     "person_id": t.person_id,
                     "profile_color": color,
                     "date": cursor.isoformat(),
-                    "completed": svc.task_to_dict(t, cursor).get("completed", False),
+                    "completed": (t.id, cursor) in completions,
+                    **task_approval.occurrence_fields(t, cursor, waiting, approval_active),
                 }
             )
         cursor += _td(days=1)
@@ -342,6 +352,8 @@ class UsersReorder(BaseModel):
 class TaskManagersUpdate(BaseModel):
     tasks_enabled: bool
     manager_ids: list[int] = []
+    # 'Bevestiging vragen voor afmelden' (REQ-BE-034); missing keeps the current setting
+    approval_required: bool | None = None
 
 
 def _ensure_name_available(service: PersonService, name: str, exclude_id: int | None = None) -> None:
@@ -574,9 +586,11 @@ def complete_task(
         raise HTTPException(404, "Taak niet gevonden")
     if not _may_complete_task(existing, user, request, db):
         raise HTTPException(403, "Geen rechten om deze taak af te vinken")
-    if not TaskService(db).mark_complete(task_id, target):
-        raise HTTPException(404, "Taak niet gevonden")
-    return {"ok": True}
+    from app.services import task_approval
+
+    # REQ-BE-035: 'done', or 'waiting' when the occurrence needs approval
+    status = task_approval.report(db, existing, target, user, wall_tablet=is_wall_tablet(request))
+    return {"ok": True, "status": status}
 
 
 @router.get("/agenda/access")
@@ -1043,11 +1057,22 @@ def admin_update_task_managers(
     person = service.get(user_id)
     if not person:
         raise HTTPException(404, "Gebruiker niet gevonden")
+    from app.services import task_approval
+
+    if data.approval_required and not data.tasks_enabled:
+        raise HTTPException(400, task_approval.NO_APPROVER_MESSAGE)
+    if data.approval_required:
+        approvers = {int(i) for i in data.manager_ids} - {user_id}
+        if not approvers:
+            raise HTTPException(400, task_approval.NO_APPROVER_MESSAGE)
     service.set_tasks_enabled(user_id, data.tasks_enabled)
     if data.tasks_enabled:
         service.set_task_managers(user_id, data.manager_ids)
     else:
         service.set_task_managers(user_id, [])
+    if data.approval_required is not None:
+        task_approval.set_required(db, user_id, data.approval_required)
+    task_approval.after_managers_changed(db, user_id)  # REQ-BE-037
     return service.person_detail_dict(service.get(user_id))
 
 

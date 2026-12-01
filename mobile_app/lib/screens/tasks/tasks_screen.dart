@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/ai_provider.dart';
+import '../../providers/approval_provider.dart';
+import 'approval_screen.dart';
+import '../../widgets/complete_task_dialog.dart';
 import '../../models/person.dart';
 import '../../models/task_item.dart';
 import '../../providers/tasks_provider.dart';
@@ -40,6 +43,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadCurrentRange();
       ref.read(taskUsersProvider.notifier).load();
+      ref.read(waitingApprovalsProvider.notifier).refresh();
     });
   }
 
@@ -77,7 +81,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
           .read(tasksProvider.notifier)
           .loadRange(start, end, showLoading: false),
       ref.read(taskUsersProvider.notifier).load(),
+      // REQ-MOB-062: with every refresh, on pull to refresh and on resume
+      ref.read(waitingApprovalsProvider.notifier).refresh(),
     ]);
+  }
+
+  /// REQ-MOB-021: ask first; a task that needs approval then says so.
+  Future<void> _confirmAndComplete(TaskItem task) async {
+    if (!await confirmCompleteTask(context, task) || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await ref.read(tasksProvider.notifier).completeTask(task.id, task.date);
+    if (task.needsApproval) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text('De taak wordt na bevestiging afgemeld')));
+    }
   }
 
   DateTime _monday(DateTime d) => d.subtract(Duration(days: d.weekday - 1));
@@ -122,7 +139,16 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
         ],
       ),
       endDrawer: _buildDrawer(context),
-      body: _buildBody(tasksState, visiblePersons, enabledIds, manageableIds),
+      body: Column(
+        children: [
+          _WaitingApprovalsBar(
+              count: ref.watch(waitingApprovalsProvider).length),
+          Expanded(
+            child: _buildBody(
+                tasksState, visiblePersons, enabledIds, manageableIds),
+          ),
+        ],
+      ),
       floatingActionButton: canManageAny
           ? FloatingActionButton(
               onPressed: () => _openAddTask(context),
@@ -188,9 +214,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
             _focusedDay = _focusedDay.add(const Duration(days: 1));
             _loadCurrentRange();
           }),
-          onComplete: (task) {
-            ref.read(tasksProvider.notifier).completeTask(task.id, task.date);
-          },
+          onComplete: _confirmAndComplete,
           onOpen: (task) => _openTask(context, task, persons),
         );
       case TasksView.week:
@@ -210,9 +234,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
             _focusedDay = _focusedDay.add(const Duration(days: 7));
             _loadCurrentRange();
           }),
-          onComplete: (task) {
-            ref.read(tasksProvider.notifier).completeTask(task.id, task.date);
-          },
+          onComplete: _confirmAndComplete,
           onOpen: (task) => _openTask(context, task, persons),
         );
     }
@@ -339,6 +361,43 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
         onSaved: (_) {
           // Already added optimistically in addTaskWithPayload.
         },
+      ),
+    );
+  }
+}
+
+/// 'N taken wachten op bevestiging' at the top of the Taken tab (REQ-MOB-062).
+class _WaitingApprovalsBar extends StatelessWidget {
+  final int count;
+
+  const _WaitingApprovalsBar({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = waitingBarText(count);
+    if (text == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.tertiaryContainer,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const WaitingApprovalsScreen())),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(Icons.hourglass_top, color: scheme.onTertiaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(text,
+                    style: TextStyle(
+                        color: scheme.onTertiaryContainer,
+                        fontWeight: FontWeight.w600)),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onTertiaryContainer),
+            ],
+          ),
+        ),
       ),
     );
   }

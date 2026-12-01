@@ -72,7 +72,9 @@ class TaskTile extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              subtitle: task.description.isNotEmpty
+              subtitle: task.waitingForApproval && !completed
+                  ? const _WaitingLabel()
+                  : task.description.isNotEmpty
                   ? Text(
                       task.description,
                       style: TextStyle(
@@ -84,6 +86,12 @@ class TaskTile extends StatelessWidget {
                   ? Icon(
                       Icons.check_circle,
                       color: accent.withValues(alpha: 0.7),
+                    )
+                  : task.waitingForApproval
+                  ? Tooltip(
+                      message: 'Wacht op bevestiging',
+                      child: Icon(Icons.hourglass_top,
+                          color: accent.withValues(alpha: 0.7)),
                     )
                   : (canComplete && onComplete != null)
                       ? IconButton(
@@ -112,3 +120,21 @@ class TaskTile extends StatelessWidget {
     );
   }
 }
+
+/// Hourglass and 'Wacht op bevestiging' (REQ-MOB-021).
+class _WaitingLabel extends StatelessWidget {
+  const _WaitingLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Icon(Icons.hourglass_top, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text('Wacht op bevestiging', style: TextStyle(color: color)),
+      ],
+    );
+  }
+}
+

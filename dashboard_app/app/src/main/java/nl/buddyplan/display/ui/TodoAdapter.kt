@@ -12,7 +12,9 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import nl.buddyplan.display.MaterialIconHelper
 import nl.buddyplan.display.R
+import nl.buddyplan.display.data.TaskApprovalUi
 import nl.buddyplan.display.data.TodoItem
+import nl.buddyplan.display.data.TodoState
 
 class TodoAdapter(
     private val onItemClick: (TodoItem) -> Unit
@@ -49,6 +51,15 @@ class TodoAdapter(
         val index = items.indexOfFirst { it.id == id }
         if (index < 0) return
         items[index] = items[index].copy(completed = completed)
+        notifyItemChanged(index)
+    }
+
+    /** Shows a task as waiting for approval or not (REQ-DSH-026). */
+    fun setWaiting(id: String, waiting: Boolean) {
+        allItems = allItems.map { if (it.id == id) it.copy(waiting_for_approval = waiting) else it }
+        val index = items.indexOfFirst { it.id == id }
+        if (index < 0) return
+        items[index] = items[index].copy(waiting_for_approval = waiting)
         notifyItemChanged(index)
     }
 
@@ -108,7 +119,12 @@ class TodoAdapter(
                 }
                 title.paintFlags = title.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
                 thumb.visibility = View.GONE
-                itemView.alpha = 1f
+                if (TaskApprovalUi.state(item) == TodoState.Waiting) {
+                    description.text = "\u23F3 ${TaskApprovalUi.WAITING_LABEL}"
+                    itemView.alpha = 0.8f
+                } else {
+                    itemView.alpha = 1f
+                }
                 itemView.isEnabled = true
                 itemView.setOnClickListener { onItemClick(item) }
             }

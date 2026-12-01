@@ -39,4 +39,7 @@ FILE: ai_integration.sdoc
 FILE: ai_monitoring.sdoc
 
 [DOCUMENT_FROM_FILE]
+FILE: push_notifications.sdoc
+
+[DOCUMENT_FROM_FILE]
 FILE: general.sdoc

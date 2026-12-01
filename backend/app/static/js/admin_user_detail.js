@@ -300,12 +300,30 @@ async function loadManagers() {
         return;
     }
     renderUserChecks("task-managers-list", userData.task_manager_ids || []);
+    document.getElementById("task-approval").checked = !!userData.task_approval_required;
+    updateApprovalSlider();
+}
+
+// 'Bevestiging vragen voor afmelden' needs a task manager other than the person (REQ-BE-034)
+function updateApprovalSlider() {
+    const approval = document.getElementById("task-approval");
+    const hint = document.getElementById("task-approval-hint");
+    const approvers = Array.from(document.querySelectorAll("#task-managers-list input[type=checkbox]:checked"))
+        .map(i => parseInt(i.value))
+        .filter(id => id !== USER_ID);
+    const possible = approvers.length > 0;
+    approval.disabled = !possible;
+    if (!possible) approval.checked = false;
+    hint.textContent = possible
+        ? "Een andere beheerder moet een afgemelde taak eerst bevestigen."
+        : "Kies eerst een andere beheerder van de taken";
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
     document.getElementById("user-can-login").addEventListener("change", togglePasswordFields);
     document.getElementById("tasks-enabled").addEventListener("change", () => loadManagers());
+    document.getElementById("task-managers-list").addEventListener("change", updateApprovalSlider);
 
     if (USER_ID !== null) {
         try {
@@ -411,7 +429,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
             userData = await api(`/api/admin/users/${USER_ID}/task-managers`, {
                 method: "PUT",
-                body: JSON.stringify({ tasks_enabled: enabled, manager_ids: ids }),
+                body: JSON.stringify({
+                    tasks_enabled: enabled,
+                    manager_ids: ids,
+                    approval_required: enabled && document.getElementById("task-approval").checked,
+                }),
             });
             await loadUser();
             showToast("Opgeslagen", "success", 5000);

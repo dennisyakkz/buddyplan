@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/ai_provider.dart';
+import '../../providers/approval_provider.dart';
+import '../../providers/push_provider.dart';
 import '../../providers/connection_provider.dart';
 import '../../providers/persons_provider.dart';
 import '../../providers/task_users_provider.dart';
@@ -32,6 +34,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
       ref.read(personsProvider.notifier).load();
       ref.read(taskUsersProvider.notifier).load();
       ref.read(aiConfiguredProvider.notifier).refresh();
+      _connectPush();
     });
     // REQ-MOB-050: follow the backend setting with the automatic refresh (REQ-MOB-032).
     _aiStatusTimer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -53,8 +56,22 @@ class _MainScreenState extends ConsumerState<MainScreen>
     }
   }
 
+  /// REQ-MOB-060: the stored project first (a tapped notification may have
+  /// opened the app), then the backend's current values and the token.
+  Future<void> _connectPush() async {
+    final push = ref.read(pushServiceProvider);
+    await push.startStored();
+    await push.connect();
+  }
+
   @override
   Widget build(BuildContext context) {
+    // A tapped notification asks for the Taken tab (REQ-BE-104, REQ-MOB-061)
+    ref.listen<int?>(mainTabRequestProvider, (_, next) {
+      if (next == null) return;
+      setState(() => _currentIndex = next);
+      ref.read(mainTabRequestProvider.notifier).handled();
+    });
     final isOffline = ref.watch(isOfflineProvider);
     final aiConfigured = ref.watch(aiConfiguredProvider);
     final index = clampTab(_currentIndex, aiConfigured: aiConfigured);

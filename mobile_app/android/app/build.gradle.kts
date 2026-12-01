@@ -66,3 +66,9 @@ gradle.taskGraph.whenReady {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Same Firebase BoM as the firebase_core plugin; BuddyplanApplication starts Firebase itself (REQ-MOB-060)
+    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+    implementation("com.google.firebase:firebase-common")
+}
