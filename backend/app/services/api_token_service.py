@@ -89,6 +89,10 @@ def revoke_device(db: Session, *, person_id: int, device_id: str) -> bool:
     if not record:
         return False
     record.revoked_at = datetime.now(UTC)
+    from app.models import PushDevice
+
+    # REQ-BE-101: a revoked device gets no notifications
+    db.query(PushDevice).filter(PushDevice.api_token_id == record.id).delete()
     db.commit()
     return True
 

@@ -96,11 +96,13 @@ UID: REQ-MOB-021
 STATUS: Draft
 TITLE: Complete tasks
 STATEMENT: >>>
-The user shall be able to mark a task occurrence as done.
+The user shall be able to mark a task occurrence as done with the button on the task, after confirming 'Taak afmelden?' in a dialog. When the task needs approval (REQ-BE-035), the app then shows 'De taak wordt na bevestiging afgemeld' and shows the task as waiting for approval (an hourglass and 'Wacht op bevestiging') instead of done. Offline the request is queued (REQ-MOB-031) and the app uses the last known approval setting for the message.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-032
+- TYPE: Parent
+  VALUE: REQ-BE-035
 
 [REQUIREMENT]
 UID: REQ-MOB-022
@@ -257,6 +259,52 @@ The menu of the AI buddy tab shall have an on/off option 'Spraak direct versture
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-056
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Notifications
+
+[REQUIREMENT]
+UID: REQ-MOB-060
+STATUS: Draft
+TITLE: Receive notifications
+STATEMENT: >>>
+The app shall contain no Firebase project of its own: one published app works with the Firebase project of any backend. After login the app fetches the Firebase client values from the backend (REQ-BE-105), starts Firebase with them and stores them on the device, so that notifications also arrive and can be tapped while the app is closed or after a restart of the phone. It then asks for permission to show notifications (Android 13 and later) and registers its Firebase token with the backend (REQ-BE-101), again whenever the token changes.
+
+When the backend reports that notifications are not available, when the user refuses permission, or when Firebase cannot start, the app works as before without notifications. When the values change (for example after switching to another server), the app uses the new project from the next start. Logging out unregisters the token and forgets the stored values.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-101
+- TYPE: Parent
+  VALUE: REQ-BE-105
+
+[REQUIREMENT]
+UID: REQ-MOB-061
+STATUS: Draft
+TITLE: Approval screen
+STATEMENT: >>>
+Tapping an approval notification (REQ-BE-102) shall open the app on an approval screen that shows '<person> heeft taak "<task>" uitgevoerd', the date of the occurrence and the time it was reported, with the buttons 'Bevestigen' and 'Afwijzen'. Afterwards the app shows 'Taak bevestigd' or 'Taak afgewezen' and returns to the Taken tab. When someone else already handled it, the screen shows the backend's message (REQ-BE-036) instead of the buttons. The screen needs a connection; offline it shows the Dutch offline message with 'Opnieuw'.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-036
+- TYPE: Parent
+  VALUE: REQ-BE-102
+
+[REQUIREMENT]
+UID: REQ-MOB-062
+STATUS: Draft
+TITLE: Tasks waiting for my approval
+STATEMENT: >>>
+While occurrences wait for the user's approval (REQ-BE-036), the Taken tab shall show a bar 'N taken wachten op bevestiging' at the top; tapping it lists them, and each opens the approval screen (REQ-MOB-061). This works without notifications, for example when they are switched off, a notification was missed or the user swiped it away. The bar is updated with the automatic refresh (REQ-MOB-032), on pull to refresh and when the app comes back to the foreground, so an occurrence handled by another approver disappears from it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-061
+- TYPE: Parent
+  VALUE: REQ-MOB-032
 
 [[/SECTION]]
 

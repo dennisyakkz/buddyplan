@@ -139,6 +139,39 @@ class ApiClient {
         .post('/api/tasks/$taskId/complete', queryParameters: {'date': date});
   }
 
+  // --- approval of reported tasks (REQ-MOB-061, REQ-MOB-062) ---------------
+
+  Future<List<dynamic>> fetchWaitingApprovals() async {
+    final resp = await dio.get('/api/task-approvals');
+    return resp.data as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> fetchApproval(int taskId, String date) async {
+    final resp = await dio
+        .get('/api/tasks/$taskId/approval', queryParameters: {'date': date});
+    return resp.data as Map<String, dynamic>;
+  }
+
+  Future<void> decideApproval(int taskId, String date, bool approve) async {
+    await dio.post('/api/tasks/$taskId/approval',
+        data: {'date': date, 'approve': approve});
+  }
+
+  // --- push notifications (REQ-MOB-060) ------------------------------------
+
+  Future<Map<String, dynamic>> fetchPushConfig() async {
+    final resp = await dio.get('/api/app/push-config');
+    return resp.data as Map<String, dynamic>;
+  }
+
+  Future<void> registerPushToken(String token) async {
+    await dio.put('/api/app/push-token', data: {'token': token});
+  }
+
+  Future<void> unregisterPushToken() async {
+    await dio.delete('/api/app/push-token');
+  }
+
   Future<Map<String, dynamic>> fetchTaskDetail(int taskId) async {
     final resp = await dio.get('/api/tasks/$taskId');
     return resp.data as Map<String, dynamic>;

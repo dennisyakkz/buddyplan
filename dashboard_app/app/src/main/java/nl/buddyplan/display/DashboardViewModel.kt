@@ -93,7 +93,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     fun reportCompletion(taskId: String, onResult: (CompletionResult) -> Unit) {
         viewModelScope.launch {
             val result = DataRepository.reportCompletion(getApplication(), taskId)
-            if (result == CompletionResult.Done) {
+            if (result == CompletionResult.Done || result == CompletionResult.Waiting) {
                 DataRepository.getCachedDashboard(_uiState.value.currentWeekStart)?.let { data ->
                     _uiState.update { it.copy(dashboard = data) }
                 }

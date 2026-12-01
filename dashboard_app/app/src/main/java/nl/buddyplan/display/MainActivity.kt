@@ -22,6 +22,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import nl.buddyplan.display.data.CompletionResult
+import nl.buddyplan.display.data.TaskApprovalUi
 import nl.buddyplan.display.data.ConnectionState
 import nl.buddyplan.display.data.DataRepository
 import nl.buddyplan.display.data.DayCalendarEvent
@@ -451,16 +452,31 @@ class MainActivity : AppCompatActivity() {
         buttonClose.setOnClickListener { hideTaskOverlay() }
         buttonDone.setOnClickListener {
             selectedTodo?.let { todo ->
-                if (!todo.completed) {
-                    todoAdapter.setCompleted(todo.id, true)
+                if (TaskApprovalUi.offersDoneButton(todo)) {
+                    // Show the expected outcome right away; the answer of the server decides (REQ-DSH-022)
+                    if (todo.needs_approval) {
+                        todoAdapter.setWaiting(todo.id, true)
+                    } else {
+                        todoAdapter.setCompleted(todo.id, true)
+                    }
                     viewModel.reportCompletion(todo.id) { result ->
-                        val message = when (result) {
-                            CompletionResult.Done -> return@reportCompletion
-                            CompletionResult.NotAllowed -> "Je mag deze taak niet afvinken."
-                            CompletionResult.Failed -> "Afvinken is niet gelukt. Probeer het later opnieuw."
+                        when (result) {
+                            CompletionResult.Done -> {
+                                todoAdapter.setWaiting(todo.id, false)
+                                todoAdapter.setCompleted(todo.id, true)
+                            }
+                            CompletionResult.Waiting -> {
+                                todoAdapter.setCompleted(todo.id, false)
+                                todoAdapter.setWaiting(todo.id, true)
+                            }
+                            CompletionResult.NotAllowed, CompletionResult.Failed -> {
+                                todoAdapter.setWaiting(todo.id, false)
+                                todoAdapter.setCompleted(todo.id, false)
+                            }
                         }
-                        todoAdapter.setCompleted(todo.id, false)
-                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                        TaskApprovalUi.messageAfter(result)?.let { message ->
+                            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             }
@@ -500,8 +516,10 @@ class MainActivity : AppCompatActivity() {
         selectedTodo = item
         MaterialIconHelper.applyIcon(popupIcon, item.icon, 72f)
         popupTitle.text = item.title
-        popupDescription.text = item.description
-        buttonDone.visibility = View.VISIBLE
+        // REQ-DSH-026: a waiting task cannot be ticked off or approved here
+        val offersDone = TaskApprovalUi.offersDoneButton(item)
+        popupDescription.text = if (offersDone) item.description else TaskApprovalUi.WAITING_MESSAGE
+        buttonDone.visibility = if (offersDone) View.VISIBLE else View.GONE
         taskOverlay.visibility = View.VISIBLE
     }
 

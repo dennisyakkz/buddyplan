@@ -14,6 +14,9 @@ data class TodoItem(
     var completed: Boolean = false,
     val person_id: Int? = null,
     val profile_color: String? = null,
+    // REQ-DSH-026: reported, waiting for a parent's approval (REQ-BE-035)
+    var waiting_for_approval: Boolean = false,
+    val needs_approval: Boolean = false,
 )
 
 data class WeekDay(

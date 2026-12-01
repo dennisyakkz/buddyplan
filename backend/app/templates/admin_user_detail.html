@@ -143,6 +143,16 @@
         <div id="task-managers-block" class="hidden">
             <p class="hint">Taken beheerd door (selecteer beheerders voor deze gebruiker). Let op: de gebruiker zelf moet ook aangevinkt zijn als hij zijn eigen taken mag beheren.</p>
             <div id="task-managers-list" class="manager-checks"></div>
+            <div class="toggle-row">
+                <div class="toggle">
+                    <span>Bevestiging vragen voor afmelden</span>
+                    <label class="switch">
+                        <input type="checkbox" id="task-approval">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            <p class="hint" id="task-approval-hint">Een andere beheerder moet een afgemelde taak eerst bevestigen.</p>
             <div class="form-actions">
                 <button class="btn btn-primary" type="button" id="btn-save-task-managers">Opslaan</button>
             </div>

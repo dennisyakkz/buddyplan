@@ -30,7 +30,7 @@ interface BuddyplanApi {
     ): List<MobileTaskDto>
 
     @POST("api/tasks/{id}/complete")
-    suspend fun completeTask(@Path("id") taskId: String): Response<Unit>
+    suspend fun completeTask(@Path("id") taskId: String): Response<CompleteTaskResponse>
 
     @POST("api/auth/login")
     suspend fun login(@Body body: Map<String, String>): LoginResponse
@@ -61,6 +61,14 @@ interface BuddyplanApi {
         val profile_color: String? = null,
         val date: String,
         val completed: Boolean,
+        val waiting_for_approval: Boolean = false,
+        val needs_approval: Boolean = false,
+    )
+
+    /** REQ-BE-035: 'done', or 'waiting' when the task waits for approval. */
+    data class CompleteTaskResponse(
+        val ok: Boolean = true,
+        val status: String? = null,
     )
 
     data class DashboardRangeResponse(

@@ -6,6 +6,7 @@ import 'core/preferences.dart';
 import 'data/dashboard_repository.dart';
 import 'data/sync_worker.dart';
 import 'providers/auth_provider.dart';
+import 'providers/push_provider.dart';
 import 'screens/main_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'ui/buddyplan_theme.dart';
@@ -26,6 +27,8 @@ class BuddyplanApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(syncWorkerProvider);
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
+      scaffoldMessengerKey: appMessengerKey,
       title: 'Buddyplan',
       debugShowCheckedModeBanner: false,
       locale: const Locale('nl', 'NL'),

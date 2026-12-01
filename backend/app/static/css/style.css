@@ -1461,3 +1461,11 @@ body {
     .admin-nav { position: static; flex-direction: row; overflow-x: auto; }
     .admin-nav a { white-space: nowrap; }
 }
+
+/* Meldingen page (REQ-BE-106) */
+.push-steps { padding-left: 20px; }
+.push-steps li { margin-bottom: 6px; }
+
+/* Tasks waiting for approval (REQ-BE-038) */
+.todo-tile.waiting { opacity: 0.75; border-style: dashed; }
+.todo-waiting { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }

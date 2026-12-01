@@ -36,3 +36,9 @@ backend/node_modules/
 *.apk.idsig
 *.jks
 key.properties
+
+# Firebase: never commit (public repo)
+google-services.json
+GoogleService-Info.plist
+*firebase*adminsdk*.json
+firebase-service-account*.json

@@ -5,6 +5,7 @@ import '../core/network_utils.dart';
 import '../data/dashboard_repository.dart';
 import '../data/sync_worker.dart';
 import '../models/task_item.dart';
+import '../widgets/complete_task_dialog.dart';
 import '../providers/auth_provider.dart';
 
 class TasksState {
@@ -89,18 +90,16 @@ class TasksNotifier extends Notifier<TasksState> {
     }
   }
 
+  /// Completes the occurrence, or reports it for approval when the task needs
+  /// that (REQ-MOB-021). Offline it uses the last known setting; the next
+  /// refresh shows what the server decided.
   Future<void> completeTask(String taskId, DateTime date) async {
     final repo = await _repo();
+    var waiting = false;
     final updated = state.tasks.map((t) {
       if (t.id == taskId && _sameDay(t.date, date)) {
-        return TaskItem(
-            id: t.id,
-            title: t.title,
-            description: t.description,
-            icon: t.icon,
-            personId: t.personId,
-            date: t.date,
-            completed: true);
+        waiting = t.needsApproval;
+        return completedOptimistically(t);
       }
       return t;
     }).toList();
@@ -109,7 +108,7 @@ class TasksNotifier extends Notifier<TasksState> {
       isOffline: state.isOffline,
       hasPendingMutations: true,
     );
-    await repo.completeTaskLocal(taskId, date);
+    await repo.completeTaskLocal(taskId, date, waiting: waiting);
     ref.read(syncWorkerProvider)?.trigger();
     try {
       await repo.processOutbox();

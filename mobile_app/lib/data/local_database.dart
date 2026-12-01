@@ -26,7 +26,18 @@ class LocalDatabase extends _$LocalDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // Approval of reported tasks (REQ-MOB-021)
+            await m.addColumn(cachedTasks, cachedTasks.waitingForApproval);
+            await m.addColumn(cachedTasks, cachedTasks.needsApproval);
+          }
+        },
+      );
 
   Future<void> clearAll() async {
     await delete(cachedTasks).go();

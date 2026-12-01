@@ -109,10 +109,42 @@ def start_scheduler() -> BackgroundScheduler:
         max_instances=1,
     )
 
+    def approval_midnight_job():
+        from app.services.task_approval import complete_waiting_before_midnight
+
+        db = SessionLocal()
+        try:
+            count = complete_waiting_before_midnight(db)
+            if count:
+                logger.info("Task approval: %d waiting tasks completed automatically", count)
+        except Exception:
+            logger.exception("Completing waiting tasks failed")
+        finally:
+            db.close()
+
+    # REQ-BE-037: at midnight, and once at start-up to catch up a midnight the backend missed.
+    _scheduler.add_job(
+        approval_midnight_job,
+        "cron",
+        hour=0,
+        minute=0,
+        second=5,
+        id="task_approval_midnight",
+        replace_existing=True,
+        max_instances=1,
+        misfire_grace_time=3600,
+    )
+    _scheduler.add_job(
+        approval_midnight_job,
+        "date",
+        id="task_approval_startup",
+        replace_existing=True,
+    )
+
     _scheduler.start()
     logger.info(
         "Scheduler started (iCal every 5 min, Google Calendar every 10 min, afvalwijzer every Sunday 02:00, "
-        "AI debug cleanup hourly)"
+        "AI debug cleanup hourly, waiting tasks at midnight)"
     )
     return _scheduler
 

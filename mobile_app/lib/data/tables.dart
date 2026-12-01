@@ -9,6 +9,10 @@ class CachedTasks extends Table {
   IntColumn get personId => integer().nullable()();
   TextColumn get dateIso => text()();
   BoolColumn get completed => boolean().withDefault(const Constant(false))();
+  BoolColumn get waitingForApproval =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get needsApproval =>
+      boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {cacheKey};

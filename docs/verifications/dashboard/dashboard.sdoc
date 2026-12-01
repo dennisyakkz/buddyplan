@@ -124,4 +124,22 @@ RELATIONS:
   VALUE: REQ-DSH-006
   ROLE: Verifies
 
+[VERIFICATION]
+UID: VER-DSH-008
+METHOD: Test
+TITLE: Waiting for approval on the tablet
+STATEMENT: >>>
+The task data with the waiting flag maps to the waiting state; a waiting task offers no 'done' button; completing a task that needs approval gives the approval message.
+<<<
+TEST: >>>
+dashboard_app/app/src/test/java/nl/buddyplan/display/data/TaskApprovalTest.kt: waitingTaskIsNeitherDoneNorOpen, waitingTaskHasNoDoneButton, approvalMessageAfterCompleting
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-026
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-DSH-022
+  ROLE: Verifies
+
 [[/SECTION]]

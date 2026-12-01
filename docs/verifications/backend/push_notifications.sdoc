@@ -1,0 +1,142 @@
+[DOCUMENT]
+TITLE: Push notifications
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the requirements in ``docs/requirements/backend/push_notifications.sdoc`` are verified. Firebase is replaced by a fake in the tests.
+<<<
+
+[VERIFICATION]
+UID: VER-BE-039
+METHOD: Test
+TITLE: Without Firebase nothing is sent
+STATEMENT: >>>
+Without saved Firebase settings no notification is sent and completing still works; once settings are saved, the next notification uses them without a restart, as a message for the HTTP v1 API with title, text and data.
+<<<
+TEST: >>>
+backend/tests/test_push.py: test_disabled_without_settings, test_settings_used_without_restart, test_message_for_http_v1
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-100
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-040
+METHOD: Test
+TITLE: Device tokens
+STATEMENT: >>>
+A mobile device registers and updates its Firebase token; logout, revoking the device and an invalid token reported by Firebase remove it; notifications go to all of a user's devices.
+<<<
+TEST: >>>
+backend/tests/test_push.py: test_register_and_update_token, test_logout_and_revoke_remove_token, test_wall_tablet_does_not_register, test_invalid_token_is_removed, test_sent_to_all_devices
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-101
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-041
+METHOD: Test
+TITLE: Approval and rejection notifications
+STATEMENT: >>>
+A waiting occurrence notifies every approver except the person, with task id and date; a send failure keeps it waiting; a rejection notifies the person.
+<<<
+TEST: >>>
+backend/tests/test_push.py: test_approvers_are_notified, test_send_failure_keeps_waiting, test_rejection_notifies_the_person
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-102
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-BE-103
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-043
+METHOD: Test
+TITLE: Approval notification replaced
+STATEMENT: >>>
+Approval notifications carry a tag per occurrence; after an approval, rejection or automatic completion the other approvers get a notification with the same tag and the matching text, and the deciding approver gets none.
+<<<
+TEST: >>>
+backend/tests/test_task_approval.py: test_decision_replaces_notification_for_other_approvers, test_midnight_completes_waiting
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-104
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-042
+METHOD: Demonstration
+TITLE: Real notification
+STATEMENT: >>>
+With a Firebase project and the app on two approvers' phones, reporting a task sends the notification to both and tapping it opens the approval screen; after one approves, the notification on the other phone is replaced, also with the app closed.
+<<<
+COMMENT: >>>
+Needs a real Firebase project and phone.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-100
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-BE-102
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-BE-104
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-044
+METHOD: Test
+TITLE: Client configuration for the app
+STATEMENT: >>>
+A logged-in app gets project id, app id, API key and sender id read from the Android app configuration, and no part of the service account key; without Firebase it gets 'not available'; without login 401.
+<<<
+TEST: >>>
+backend/tests/test_push.py: test_client_config_from_google_services, test_client_config_unavailable, test_client_config_needs_login
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-105
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-045
+METHOD: Test
+TITLE: Notification settings page
+STATEMENT: >>>
+Only administrators open the page and save settings; invalid JSON, a wrong kind of file, files of different projects and a wrong package name are refused with a Dutch message and keep the previous settings; after saving, the API returns project id and service account e-mail but no part of the key; removing switches notifications off; the page explains where to get the files.
+<<<
+TEST: >>>
+backend/tests/test_push.py: test_settings_for_admins_only, test_invalid_files_are_refused, test_saved_settings_hide_the_key, test_remove_switches_off
+backend/tests/test_web_pages.py: test_notification_page_explains_the_files
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-106
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-046
+METHOD: Test
+TITLE: Test notification
+STATEMENT: >>>
+The test notification goes to all devices of the pressing administrator and reports the count; without devices or on a Firebase error it reports the Dutch reason.
+<<<
+TEST: >>>
+backend/tests/test_push.py: test_test_notification_to_own_devices, test_test_notification_reports_failures
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-107
+  ROLE: Verifies

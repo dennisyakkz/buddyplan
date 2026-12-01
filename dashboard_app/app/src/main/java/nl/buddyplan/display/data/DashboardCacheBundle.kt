@@ -19,4 +19,6 @@ data class CachedTaskItem(
     val person_id: Int? = null,
     val profile_color: String? = null,
     val date: String = "",
+    val waiting_for_approval: Boolean = false,
+    val needs_approval: Boolean = false,
 )

@@ -46,7 +46,14 @@ def test_admin_login_and_logout(browser):
     assert browser.get("/dashboard").status_code == 303
 
 
-ADMIN_SECTIONS = ["/admin", "/admin/afvalwijzer", "/admin/google-calendar-api", "/admin/ai", "/admin/upgrades"]
+ADMIN_SECTIONS = [
+    "/admin",
+    "/admin/afvalwijzer",
+    "/admin/google-calendar-api",
+    "/admin/ai",
+    "/admin/meldingen",
+    "/admin/upgrades",
+]
 
 
 def test_admin_pages_show_navigation_panel(browser, make_user):
@@ -63,6 +70,7 @@ def test_admin_pages_show_navigation_panel(browser, make_user):
         "/admin/ai/log": "/admin/ai",
         "/admin/ai/costs": "/admin/ai",
         "/admin/ai/prices": "/admin/ai",
+        "/admin/meldingen": "/admin/meldingen",
         "/admin/upgrades": "/admin/upgrades",
     }
     for path, section in pages.items():
@@ -113,3 +121,24 @@ def test_ai_settings_page_shows_debug_notice(browser):
     assert "kunnen beheerders de chatberichten" in page
     for path in ["/admin/ai/log", "/admin/ai/costs", "/admin/ai/prices"]:
         assert browser.get(path).status_code == 200, path
+
+
+def test_user_page_shows_approval_slider(browser, make_user):
+    """REQ-BE-034: the slider and its hint on the 'Agenda & Taken' tab."""
+    person, _ = make_user("Schuif")
+    browser.post("/login", data={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD})
+    html = browser.get(f"/admin/user/{person['id']}").text
+    assert "Bevestiging vragen voor afmelden" in html
+    assert 'id="task-approval"' in html
+
+
+def test_notification_page_explains_the_files(browser, make_user):
+    """REQ-BE-106: administrators only; it says where to get both files."""
+    person, _ = make_user("Melder")
+    browser.post("/login", data={"username": person["username"], "password": "geheim-123"})
+    assert browser.get("/admin/meldingen").status_code == 303
+    browser.get("/logout")
+    browser.post("/login", data={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD})
+    html = browser.get("/admin/meldingen").text
+    for text in ("google-services.json", "nl.buddyplan.mobile", "Nieuwe privésleutel genereren", "Testmelding sturen"):
+        assert text in html, text

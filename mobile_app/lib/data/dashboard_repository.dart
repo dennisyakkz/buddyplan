@@ -175,7 +175,10 @@ class DashboardRepository {
     });
   }
 
-  Future<void> completeTaskLocal(String taskId, DateTime date) async {
+  /// Queues the completion; [waiting] shows it as waiting for approval
+  /// meanwhile (REQ-MOB-021).
+  Future<void> completeTaskLocal(String taskId, DateTime date,
+      {bool waiting = false}) async {
     final dateIso = _iso(date);
     final cacheKey = '$taskId|$dateIso';
     final row = await (_db!.select(_db!.cachedTasks)
@@ -184,7 +187,9 @@ class DashboardRepository {
     if (row != null) {
       await (_db!.update(_db!.cachedTasks)
             ..where((t) => t.cacheKey.equals(cacheKey)))
-          .write(CachedTasksCompanion(completed: const Value(true)));
+          .write(waiting
+              ? const CachedTasksCompanion(waitingForApproval: Value(true))
+              : const CachedTasksCompanion(completed: Value(true)));
     }
     await _db!.enqueueMutation('complete_task', {
       'task_id': taskId,
@@ -271,6 +276,8 @@ class DashboardRepository {
                       personId: Value(existing.personId),
                       dateIso: Value(existing.dateIso),
                       completed: Value(existing.completed),
+                      waitingForApproval: Value(existing.waitingForApproval),
+                      needsApproval: Value(existing.needsApproval),
                     ),
                     mode: InsertMode.insertOrReplace,
                   );
@@ -350,6 +357,8 @@ class DashboardRepository {
       personId: Value(task.personId),
       dateIso: Value(_iso(task.date)),
       completed: Value(task.completed),
+      waitingForApproval: Value(task.waitingForApproval),
+      needsApproval: Value(task.needsApproval),
     );
   }
 
@@ -373,6 +382,8 @@ class DashboardRepository {
         personId: row.personId,
         date: DateTime.parse(row.dateIso),
         completed: row.completed,
+        waitingForApproval: row.waitingForApproval,
+        needsApproval: row.needsApproval,
       );
 
   CalendarEvent _eventFromRow(CachedCalendarEvent row) => CalendarEvent(

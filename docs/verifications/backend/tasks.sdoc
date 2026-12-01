@@ -11,3 +11,81 @@ STATEMENT: >>>
 How the requirements in ``docs/requirements/backend/tasks.sdoc`` are verified.
 <<<
 
+[VERIFICATION]
+UID: VER-BE-034
+METHOD: Test
+TITLE: Approval setting needs an approver
+STATEMENT: >>>
+Approval can be switched on only while the person has a task manager other than themself; the admin page shows the slider and its hint.
+<<<
+TEST: >>>
+backend/tests/test_task_approval.py: test_approval_needs_another_task_manager
+backend/tests/test_web_pages.py: test_user_page_shows_approval_slider
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-034
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-035
+METHOD: Test
+TITLE: Completing waits for approval
+STATEMENT: >>>
+With approval on, completing by the person or a wall tablet leaves the occurrence waiting, visible as such in the task, mobile and dashboard data, and repeating the request changes nothing; an approver or administrator completes directly. The task data says whether approval is needed.
+<<<
+TEST: >>>
+backend/tests/test_task_approval.py: test_owner_and_wall_tablet_completion_waits, test_waiting_shows_in_task_data, test_approver_completes_directly, test_administrator_completes_directly, test_tasks_without_approval_complete_directly
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-035
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-BE-032
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-036
+METHOD: Test
+TITLE: Approve and reject
+STATEMENT: >>>
+Approving marks the occurrence done, rejecting returns it to open; others get 403; a second decision gets the 'already' message; the waiting list shows only the caller's approvals.
+<<<
+TEST: >>>
+backend/tests/test_task_approval.py: test_approve_marks_done, test_reject_reopens, test_only_approvers_decide, test_second_decision_reports_the_first, test_waiting_list_per_approver
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-036
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-037
+METHOD: Test
+TITLE: Waiting occurrences completed automatically
+STATEMENT: >>>
+The midnight job marks every occurrence that started waiting before midnight as done and leaves later ones; start-up catches up after a missed midnight; switching approval off, or removing the last approver, switches it off and marks waiting occurrences as done; deleting a task removes its waiting occurrences.
+<<<
+TEST: >>>
+backend/tests/test_task_approval.py: test_midnight_completes_waiting, test_reports_after_midnight_keep_waiting, test_last_midnight_follows_amsterdam_time, test_startup_catches_up_missed_midnight, test_switching_off_completes_waiting, test_removing_last_approver_completes_waiting, test_deleting_task_removes_waiting
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-037
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-038
+METHOD: Demonstration
+TITLE: Approval on the website dashboard
+STATEMENT: >>>
+In a browser: 'Ik heb het uitgevoerd' on a task that needs approval shows the message and the hourglass; an approver sees the approval dialog and can approve and reject.
+<<<
+COMMENT: >>>
+The behaviour lives in dashboard.js; the backend tests cover the API it calls.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-038
+  ROLE: Verifies

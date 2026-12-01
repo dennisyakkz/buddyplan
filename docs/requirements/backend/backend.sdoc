@@ -43,6 +43,9 @@ Requirements for the FastAPI backend and web admin in ``backend/``, split into o
    * - AI monitoring
      - ``ai_monitoring.sdoc``
      - REQ-BE-090 .. 099
+   * - Push notifications
+     - ``push_notifications.sdoc``
+     - REQ-BE-100 .. 109
    * - General
      - ``general.sdoc``
      - REQ-BE-070 .. 079
@@ -76,6 +79,9 @@ FILE: ai_integration.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: ai_monitoring.sdoc
+
+[DOCUMENT_FROM_FILE]
+FILE: push_notifications.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: general.sdoc

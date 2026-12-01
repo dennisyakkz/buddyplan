@@ -24,6 +24,8 @@ class Person(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     tasks_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 'Bevestiging vragen voor afmelden' (REQ-BE-034)
+    task_approval_required: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -394,3 +396,53 @@ class AiModelPrice(Base):
     output_price_per_1m: Mapped[float] = mapped_column(Float, nullable=False)
     valid_from: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class TaskApproval(Base):
+    """A task occurrence reported as done that needs approval (REQ-BE-035, REQ-BE-036).
+
+    One row per occurrence: 'waiting' until an approver decides; the decision stays for the
+    'al bevestigd door …' message, and a new report after a rejection makes it wait again.
+    """
+
+    __tablename__ = "task_approvals"
+    __table_args__ = (UniqueConstraint("task_id", "completion_date", name="uq_task_approval"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)
+    completion_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(10), default="waiting", index=True)  # waiting | approved | rejected
+    reported_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # None when reported by a wall tablet
+    reported_by_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # None for an automatic completion (REQ-BE-037)
+    decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class PushDevice(Base):
+    """The Firebase token of a logged-in mobile app (REQ-BE-101)."""
+
+    __tablename__ = "push_devices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    api_token_id: Mapped[int] = mapped_column(
+        ForeignKey("person_api_tokens.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), index=True)
+    fcm_token: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class PushConfig(Base):
+    """Firebase settings from the 'Meldingen' page (REQ-BE-100, REQ-BE-106); a single row."""
+
+    __tablename__ = "push_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    service_account_json: Mapped[str] = mapped_column(Text, nullable=False)
+    google_services_json: Mapped[str] = mapped_column(Text, nullable=False)
+    project_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    client_email: Mapped[str] = mapped_column(String(320), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

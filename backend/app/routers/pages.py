@@ -148,6 +148,14 @@ def admin_google_calendar_page(request: Request):
     return templates.TemplateResponse("admin_google_calendar.html", {"request": request, "page": "admin"})
 
 
+@router.get("/admin/meldingen", response_class=HTMLResponse)
+def admin_push_page(request: Request):
+    redirect = _require_admin(request)
+    if redirect:
+        return redirect
+    return templates.TemplateResponse("admin_push.html", {"request": request, "page": "admin"})
+
+
 @router.get("/admin/ai", response_class=HTMLResponse)
 def admin_ai_page(request: Request):
     redirect = _require_admin(request)

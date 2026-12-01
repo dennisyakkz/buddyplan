@@ -32,7 +32,7 @@ UID: REQ-BE-032
 STATUS: Draft
 TITLE: Completion per occurrence
 STATEMENT: >>>
-Completing a repeating task shall mark only the occurrence on the given date as done.
+Completing a repeating task shall mark only the occurrence on the given date as done. A done occurrence stays done; there is no way to mark it as open again. Unless approval is needed (REQ-BE-035), the request marks the occurrence as done directly.
 <<<
 
 [REQUIREMENT]
@@ -42,3 +42,79 @@ TITLE: Move and reorder
 STATEMENT: >>>
 Task managers shall be able to move a task to another date and to set the order of tasks within a day.
 <<<
+
+[REQUIREMENT]
+UID: REQ-BE-034
+STATUS: Draft
+TITLE: Completion approval setting
+STATEMENT: >>>
+In the task settings of a person in the web admin ('Agenda & Taken' tab, below the task managers), an administrator shall be able to switch on 'Bevestiging vragen voor afmelden' with a slider, off by default. The approvers of a person are their task managers other than the person themself (REQ-BE-022). The slider can only be switched on while the person has at least one approver; otherwise it is disabled with the hint 'Kies eerst een andere beheerder van de taken'. The API refuses to switch it on without approvers with a Dutch error message.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-022
+
+[REQUIREMENT]
+UID: REQ-BE-035
+STATUS: Draft
+TITLE: Completion waiting for approval
+STATEMENT: >>>
+While approval is switched on for a person (REQ-BE-034), a request to mark one of their task occurrences as done (REQ-BE-024) by the person themself or by a wall tablet shall not mark it as done. Instead the occurrence waits for approval:
+
+- The response says that the occurrence waits for approval.
+- The task data for the apps, the website and the wall tablet shows the occurrence as 'waiting for approval', with the time it was reported. It is not done, and another request to complete it changes nothing.
+- The approvers get a push notification (REQ-BE-102).
+
+A request by an approver or an administrator other than the person themself marks the occurrence as done directly, as before. The task data tells the clients per task whether completing it by the person or a wall tablet needs approval, so that they can show the right message.
+<<<
+RATIONALE: >>>
+Parents check that a child really did a task before it counts as done, while the child can still tick it off on their phone or the wall tablet.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-024
+- TYPE: Parent
+  VALUE: REQ-BE-034
+
+[REQUIREMENT]
+UID: REQ-BE-036
+STATUS: Draft
+TITLE: Approve or reject
+STATEMENT: >>>
+An approver of the person, or an administrator, shall be able to approve or reject an occurrence that waits for approval. Approving marks it as done (REQ-BE-032). Rejecting returns it to open, so it can be reported again. Others get HTTP 403 with a Dutch error message. When the occurrence was already approved or rejected, by someone else or earlier, the response says so ('Deze taak is al bevestigd door <name>' or 'Deze taak is al afgewezen door <name>') and nothing changes. The API lists the occurrences waiting for the caller's approval.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-035
+
+[REQUIREMENT]
+UID: REQ-BE-037
+STATUS: Draft
+TITLE: Automatic completion of waiting occurrences
+STATEMENT: >>>
+Occurrences waiting for approval shall be marked as done automatically:
+
+- at midnight (Europe/Amsterdam), when the day changes: every occurrence that started waiting before midnight. When the backend was not running at midnight, it does this at start-up;
+- when an administrator switches approval off for a person, or the person no longer has any approver (for example after a change of task managers): the person's waiting occurrences, and approval is switched off.
+
+Deleting a task deletes its waiting occurrences.
+<<<
+RATIONALE: >>>
+A reported task should not stay open for days because nobody handled it; a task the child reported counts by the next day, as it would have without approval. Without approvers nobody could ever handle a waiting occurrence.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-035
+
+[REQUIREMENT]
+UID: REQ-BE-038
+STATUS: Draft
+TITLE: Approval on the website
+STATEMENT: >>>
+On the website dashboard, 'Ik heb het uitgevoerd' on a task that needs approval shall show 'De taak wordt na bevestiging afgemeld' after the request, and the task is shown as waiting for approval (an hourglass and 'Wacht op bevestiging'). An approver who opens such a task on the website dashboard sees '<person> heeft taak "<task>" uitgevoerd' with the buttons 'Bevestigen' and 'Afwijzen' (REQ-BE-036).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-035
+- TYPE: Parent
+  VALUE: REQ-BE-036

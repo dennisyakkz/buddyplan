@@ -7,4 +7,4 @@ sealed class SyncResult {
     object AuthRequired : SyncResult()
 }
 
-enum class CompletionResult { Done, NotAllowed, Failed }
+enum class CompletionResult { Done, Waiting, NotAllowed, Failed }

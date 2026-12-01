@@ -39,7 +39,7 @@ class $CachedTasksTable extends CachedTasks
       'icon', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
-      defaultValue: const Constant('check'));
+      defaultValue: const Constant('md:check_circle'));
   static const VerificationMeta _personIdMeta =
       const VerificationMeta('personId');
   @override
@@ -62,9 +62,39 @@ class $CachedTasksTable extends CachedTasks
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("completed" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _waitingForApprovalMeta =
+      const VerificationMeta('waitingForApproval');
   @override
-  List<GeneratedColumn> get $columns =>
-      [cacheKey, id, title, description, icon, personId, dateIso, completed];
+  late final GeneratedColumn<bool> waitingForApproval = GeneratedColumn<bool>(
+      'waiting_for_approval', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("waiting_for_approval" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _needsApprovalMeta =
+      const VerificationMeta('needsApproval');
+  @override
+  late final GeneratedColumn<bool> needsApproval = GeneratedColumn<bool>(
+      'needs_approval', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("needs_approval" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        cacheKey,
+        id,
+        title,
+        description,
+        icon,
+        personId,
+        dateIso,
+        completed,
+        waitingForApproval,
+        needsApproval
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -116,6 +146,18 @@ class $CachedTasksTable extends CachedTasks
       context.handle(_completedMeta,
           completed.isAcceptableOrUnknown(data['completed']!, _completedMeta));
     }
+    if (data.containsKey('waiting_for_approval')) {
+      context.handle(
+          _waitingForApprovalMeta,
+          waitingForApproval.isAcceptableOrUnknown(
+              data['waiting_for_approval']!, _waitingForApprovalMeta));
+    }
+    if (data.containsKey('needs_approval')) {
+      context.handle(
+          _needsApprovalMeta,
+          needsApproval.isAcceptableOrUnknown(
+              data['needs_approval']!, _needsApprovalMeta));
+    }
     return context;
   }
 
@@ -141,6 +183,10 @@ class $CachedTasksTable extends CachedTasks
           .read(DriftSqlType.string, data['${effectivePrefix}date_iso'])!,
       completed: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}completed'])!,
+      waitingForApproval: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}waiting_for_approval'])!,
+      needsApproval: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}needs_approval'])!,
     );
   }
 
@@ -159,6 +205,8 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
   final int? personId;
   final String dateIso;
   final bool completed;
+  final bool waitingForApproval;
+  final bool needsApproval;
   const CachedTask(
       {required this.cacheKey,
       required this.id,
@@ -167,7 +215,9 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       required this.icon,
       this.personId,
       required this.dateIso,
-      required this.completed});
+      required this.completed,
+      required this.waitingForApproval,
+      required this.needsApproval});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -181,6 +231,8 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
     }
     map['date_iso'] = Variable<String>(dateIso);
     map['completed'] = Variable<bool>(completed);
+    map['waiting_for_approval'] = Variable<bool>(waitingForApproval);
+    map['needs_approval'] = Variable<bool>(needsApproval);
     return map;
   }
 
@@ -196,6 +248,8 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
           : Value(personId),
       dateIso: Value(dateIso),
       completed: Value(completed),
+      waitingForApproval: Value(waitingForApproval),
+      needsApproval: Value(needsApproval),
     );
   }
 
@@ -211,6 +265,8 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       personId: serializer.fromJson<int?>(json['personId']),
       dateIso: serializer.fromJson<String>(json['dateIso']),
       completed: serializer.fromJson<bool>(json['completed']),
+      waitingForApproval: serializer.fromJson<bool>(json['waitingForApproval']),
+      needsApproval: serializer.fromJson<bool>(json['needsApproval']),
     );
   }
   @override
@@ -225,6 +281,8 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       'personId': serializer.toJson<int?>(personId),
       'dateIso': serializer.toJson<String>(dateIso),
       'completed': serializer.toJson<bool>(completed),
+      'waitingForApproval': serializer.toJson<bool>(waitingForApproval),
+      'needsApproval': serializer.toJson<bool>(needsApproval),
     };
   }
 
@@ -236,7 +294,9 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
           String? icon,
           Value<int?> personId = const Value.absent(),
           String? dateIso,
-          bool? completed}) =>
+          bool? completed,
+          bool? waitingForApproval,
+          bool? needsApproval}) =>
       CachedTask(
         cacheKey: cacheKey ?? this.cacheKey,
         id: id ?? this.id,
@@ -246,6 +306,8 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
         personId: personId.present ? personId.value : this.personId,
         dateIso: dateIso ?? this.dateIso,
         completed: completed ?? this.completed,
+        waitingForApproval: waitingForApproval ?? this.waitingForApproval,
+        needsApproval: needsApproval ?? this.needsApproval,
       );
   CachedTask copyWithCompanion(CachedTasksCompanion data) {
     return CachedTask(
@@ -258,6 +320,12 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       personId: data.personId.present ? data.personId.value : this.personId,
       dateIso: data.dateIso.present ? data.dateIso.value : this.dateIso,
       completed: data.completed.present ? data.completed.value : this.completed,
+      waitingForApproval: data.waitingForApproval.present
+          ? data.waitingForApproval.value
+          : this.waitingForApproval,
+      needsApproval: data.needsApproval.present
+          ? data.needsApproval.value
+          : this.needsApproval,
     );
   }
 
@@ -271,14 +339,16 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
           ..write('icon: $icon, ')
           ..write('personId: $personId, ')
           ..write('dateIso: $dateIso, ')
-          ..write('completed: $completed')
+          ..write('completed: $completed, ')
+          ..write('waitingForApproval: $waitingForApproval, ')
+          ..write('needsApproval: $needsApproval')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      cacheKey, id, title, description, icon, personId, dateIso, completed);
+  int get hashCode => Object.hash(cacheKey, id, title, description, icon,
+      personId, dateIso, completed, waitingForApproval, needsApproval);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -290,7 +360,9 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
           other.icon == this.icon &&
           other.personId == this.personId &&
           other.dateIso == this.dateIso &&
-          other.completed == this.completed);
+          other.completed == this.completed &&
+          other.waitingForApproval == this.waitingForApproval &&
+          other.needsApproval == this.needsApproval);
 }
 
 class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
@@ -302,6 +374,8 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
   final Value<int?> personId;
   final Value<String> dateIso;
   final Value<bool> completed;
+  final Value<bool> waitingForApproval;
+  final Value<bool> needsApproval;
   final Value<int> rowid;
   const CachedTasksCompanion({
     this.cacheKey = const Value.absent(),
@@ -312,6 +386,8 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     this.personId = const Value.absent(),
     this.dateIso = const Value.absent(),
     this.completed = const Value.absent(),
+    this.waitingForApproval = const Value.absent(),
+    this.needsApproval = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CachedTasksCompanion.insert({
@@ -323,6 +399,8 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     this.personId = const Value.absent(),
     required String dateIso,
     this.completed = const Value.absent(),
+    this.waitingForApproval = const Value.absent(),
+    this.needsApproval = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : cacheKey = Value(cacheKey),
         id = Value(id),
@@ -337,6 +415,8 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     Expression<int>? personId,
     Expression<String>? dateIso,
     Expression<bool>? completed,
+    Expression<bool>? waitingForApproval,
+    Expression<bool>? needsApproval,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -348,6 +428,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
       if (personId != null) 'person_id': personId,
       if (dateIso != null) 'date_iso': dateIso,
       if (completed != null) 'completed': completed,
+      if (waitingForApproval != null)
+        'waiting_for_approval': waitingForApproval,
+      if (needsApproval != null) 'needs_approval': needsApproval,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -361,6 +444,8 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
       Value<int?>? personId,
       Value<String>? dateIso,
       Value<bool>? completed,
+      Value<bool>? waitingForApproval,
+      Value<bool>? needsApproval,
       Value<int>? rowid}) {
     return CachedTasksCompanion(
       cacheKey: cacheKey ?? this.cacheKey,
@@ -371,6 +456,8 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
       personId: personId ?? this.personId,
       dateIso: dateIso ?? this.dateIso,
       completed: completed ?? this.completed,
+      waitingForApproval: waitingForApproval ?? this.waitingForApproval,
+      needsApproval: needsApproval ?? this.needsApproval,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -402,6 +489,12 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     if (completed.present) {
       map['completed'] = Variable<bool>(completed.value);
     }
+    if (waitingForApproval.present) {
+      map['waiting_for_approval'] = Variable<bool>(waitingForApproval.value);
+    }
+    if (needsApproval.present) {
+      map['needs_approval'] = Variable<bool>(needsApproval.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -419,6 +512,8 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
           ..write('personId: $personId, ')
           ..write('dateIso: $dateIso, ')
           ..write('completed: $completed, ')
+          ..write('waitingForApproval: $waitingForApproval, ')
+          ..write('needsApproval: $needsApproval, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1174,6 +1269,8 @@ typedef $$CachedTasksTableCreateCompanionBuilder = CachedTasksCompanion
   Value<int?> personId,
   required String dateIso,
   Value<bool> completed,
+  Value<bool> waitingForApproval,
+  Value<bool> needsApproval,
   Value<int> rowid,
 });
 typedef $$CachedTasksTableUpdateCompanionBuilder = CachedTasksCompanion
@@ -1186,6 +1283,8 @@ typedef $$CachedTasksTableUpdateCompanionBuilder = CachedTasksCompanion
   Value<int?> personId,
   Value<String> dateIso,
   Value<bool> completed,
+  Value<bool> waitingForApproval,
+  Value<bool> needsApproval,
   Value<int> rowid,
 });
 
@@ -1221,6 +1320,13 @@ class $$CachedTasksTableFilterComposer
 
   ColumnFilters<bool> get completed => $composableBuilder(
       column: $table.completed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get waitingForApproval => $composableBuilder(
+      column: $table.waitingForApproval,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get needsApproval => $composableBuilder(
+      column: $table.needsApproval, builder: (column) => ColumnFilters(column));
 }
 
 class $$CachedTasksTableOrderingComposer
@@ -1255,6 +1361,14 @@ class $$CachedTasksTableOrderingComposer
 
   ColumnOrderings<bool> get completed => $composableBuilder(
       column: $table.completed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get waitingForApproval => $composableBuilder(
+      column: $table.waitingForApproval,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get needsApproval => $composableBuilder(
+      column: $table.needsApproval,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$CachedTasksTableAnnotationComposer
@@ -1289,6 +1403,12 @@ class $$CachedTasksTableAnnotationComposer
 
   GeneratedColumn<bool> get completed =>
       $composableBuilder(column: $table.completed, builder: (column) => column);
+
+  GeneratedColumn<bool> get waitingForApproval => $composableBuilder(
+      column: $table.waitingForApproval, builder: (column) => column);
+
+  GeneratedColumn<bool> get needsApproval => $composableBuilder(
+      column: $table.needsApproval, builder: (column) => column);
 }
 
 class $$CachedTasksTableTableManager extends RootTableManager<
@@ -1325,6 +1445,8 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             Value<int?> personId = const Value.absent(),
             Value<String> dateIso = const Value.absent(),
             Value<bool> completed = const Value.absent(),
+            Value<bool> waitingForApproval = const Value.absent(),
+            Value<bool> needsApproval = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               CachedTasksCompanion(
@@ -1336,6 +1458,8 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             personId: personId,
             dateIso: dateIso,
             completed: completed,
+            waitingForApproval: waitingForApproval,
+            needsApproval: needsApproval,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -1347,6 +1471,8 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             Value<int?> personId = const Value.absent(),
             required String dateIso,
             Value<bool> completed = const Value.absent(),
+            Value<bool> waitingForApproval = const Value.absent(),
+            Value<bool> needsApproval = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               CachedTasksCompanion.insert(
@@ -1358,6 +1484,8 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             personId: personId,
             dateIso: dateIso,
             completed: completed,
+            waitingForApproval: waitingForApproval,
+            needsApproval: needsApproval,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

@@ -151,16 +151,21 @@ object DataRepository {
                     response.code() == 403 -> return@withLock CompletionResult.NotAllowed
                     !response.isSuccessful -> return@withLock CompletionResult.Failed
                 }
+                val result = TaskApprovalUi.resultOf(response.body()?.status)
                 cachedEtag = null
                 cachedBundle = cachedBundle?.let { bundle ->
                     bundle.copy(
                         tasks = bundle.tasks.map { task ->
-                            if (task.id == taskId) task.copy(completed = true) else task
+                            when {
+                                task.id != taskId -> task
+                                result == CompletionResult.Waiting -> task.copy(waiting_for_approval = true)
+                                else -> task.copy(completed = true, waiting_for_approval = false)
+                            }
                         },
                     )
                 }
                 persistCache(appContext)
-                CompletionResult.Done
+                result
             } catch (e: Exception) {
                 Log.w(TAG, "reportCompletion failed", e)
                 CompletionResult.Failed
@@ -319,6 +324,8 @@ object DataRepository {
         completed = completed,
         person_id = person_id,
         profile_color = profile_color,
+        waiting_for_approval = waiting_for_approval,
+        needs_approval = needs_approval,
     )
 
     private suspend fun maybePrefetch(context: Context, currentWeekStart: String) {
@@ -439,6 +446,8 @@ object DataRepository {
                         person_id = dto.person_id,
                         profile_color = dto.profile_color,
                         date = dto.date,
+                        waiting_for_approval = dto.waiting_for_approval,
+                        needs_approval = dto.needs_approval,
                     )
                 },
             )
@@ -510,6 +519,8 @@ object DataRepository {
         personId = person_id,
         profileColor = profile_color,
         date = date,
+        waitingForApproval = waiting_for_approval,
+        needsApproval = needs_approval,
     )
 
     private fun CachedTaskEntity.toCachedTaskItem() = CachedTaskItem(
@@ -521,6 +532,8 @@ object DataRepository {
         person_id = personId,
         profile_color = profileColor,
         date = date,
+        waiting_for_approval = waitingForApproval,
+        needs_approval = needsApproval,
     )
 
     private fun WeekCalendarEntity.toWeekCalendarData(): WeekCalendarData {

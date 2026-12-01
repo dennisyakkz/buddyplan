@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Meldingen</h1>
+</div>
+
+<div class="settings-section">
+    <h2>Status</h2>
+    <p id="push-status" class="hint">Laden…</p>
+    <div class="form-actions">
+        <button type="button" class="btn" id="btn-test-push" disabled>Testmelding sturen</button>
+        <button type="button" class="btn btn-secondary" id="btn-delete-push" disabled>Verwijderen</button>
+    </div>
+</div>
+
+<div class="settings-section">
+    <h2>Firebase instellen</h2>
+    <p class="hint">
+        De app ontvangt meldingen, zoals een taak die op bevestiging wacht, via Google Firebase Cloud Messaging.
+        Je gebruikt daarvoor je eigen, gratis Firebase-project. Zo doe je dat:
+    </p>
+    <ol class="hint push-steps">
+        <li>Maak in de <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase-console</a> een project aan. Google Analytics is niet nodig.</li>
+        <li>Voeg een <strong>Android-app</strong> toe met pakketnaam <code>nl.buddyplan.mobile</code> en download <strong>google-services.json</strong>. De overige stappen van de wizard kun je overslaan.</li>
+        <li>Ga naar <strong>Projectinstellingen → Serviceaccounts</strong> en kies <strong>Nieuwe privésleutel genereren</strong>. Dit is de service-account-sleutel; houd hem geheim.</li>
+        <li>Upload beide bestanden hieronder en druk op Opslaan. Daarna kun je een testmelding sturen naar je eigen telefoon.</li>
+    </ol>
+
+    <form id="push-form">
+        <div class="form-group">
+            <label for="push-google-services">google-services.json</label>
+            <input type="file" id="push-google-services" accept=".json,application/json" required>
+        </div>
+        <div class="form-group">
+            <label for="push-service-account">Service-account-sleutel (JSON)</label>
+            <input type="file" id="push-service-account" accept=".json,application/json" required>
+            <span class="hint">Na het opslaan wordt de sleutel nooit meer getoond.</span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Opslaan</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/admin_push.js') }}"></script>
+{% endblock %}
