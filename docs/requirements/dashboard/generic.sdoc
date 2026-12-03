@@ -113,7 +113,7 @@ UID: REQ-DSH-020
 STATUS: Active
 TITLE: Week overview
 STATEMENT: >>>
-The right part of the screen (three quarters of its width) shall be the panel 'Agenda' with the week calendar: a header row with each day's name and date as the server formats them, then one row per person the server sends, with their name in the first column. Each cell lists the person's agenda items of that day as chips with the item's text, in the item's colour label (REQ-BE-040 .. 043), or grey without one. Today's column is highlighted: its header in teal, its cells light teal.
+The right part of the screen (three quarters of its width) shall be the panel 'Agenda' with the week calendar: a header row with each day's name and date as the server formats them, then one row per person the server sends, with their name in the first column. Each cell lists the person's agenda items of that day as chips with the item's text, in the item's colour label (REQ-BE-040 .. 043), or grey without one, with a thin border in the chip's text colour so a chip stays visible on today's column. Today's column is highlighted: its header in teal, its cells light teal.
 <<<
 
 [REQUIREMENT]

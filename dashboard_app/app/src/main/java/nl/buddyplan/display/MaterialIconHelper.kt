@@ -30,6 +30,11 @@ object MaterialIconHelper {
         "fas:circle-check" to DEFAULT_ICON,
     )
 
+    /** Icons of the icon list that the bundled font lacks, drawn as their nearest glyph (as the mobile app does). */
+    private val glyphAliases = mapOf(
+        "broom" to "cleaning_services",
+    )
+
     private var typeface: Typeface? = null
 
     fun normalize(iconId: String?): String {
@@ -66,7 +71,7 @@ object MaterialIconHelper {
         }
 
         val name = normalized.removePrefix("md:")
-        applyMaterialGlyph(textView, name)
+        applyMaterialGlyph(textView, glyphAliases[name] ?: name)
     }
 
     private fun applyMaterialGlyph(textView: TextView, name: String) {

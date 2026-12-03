@@ -558,7 +558,11 @@ func drawChips(c *ui.Canvas, th ui.Theme, r image.Rectangle, items []data.Calend
 			return
 		}
 		bg, fg := chipColors(it, th.Dark)
-		c.RoundRect(image.Rect(r.Min.X, y, r.Max.X, y+h), 4, bg)
+		edge := fg
+		edge.A = 0x66 // a thin border, so a chip stays visible on today's column (REQ-DSH-020)
+		chip := image.Rect(r.Min.X, y, r.Max.X, y+h)
+		c.RoundRect(chip, 4, bg)
+		c.Outline(chip, 4, 1, edge, bg)
 		for j, l := range lines {
 			c.TextIn(image.Rect(r.Min.X+6, y+4+j*lh, r.Max.X-6, y+4+(j+1)*lh), ui.Regular, size, ui.Left, l, fg)
 		}

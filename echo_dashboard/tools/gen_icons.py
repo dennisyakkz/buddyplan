@@ -29,6 +29,8 @@ SVGS = ROOT / "backend/app/static/icons/custom"
 
 # Drawn by the app itself: the default and fallback icons, done, waiting, offline, syncing and settings.
 EXTRA = ["check_circle", "delete", "thumb_up", "hourglass_top", "cloud_off", "sync", "settings"]
+# Icons of the icon list the font lacks, drawn as their nearest glyph, as the mobile app does.
+ALIASES = {"broom": "cleaning_services"}
 # The tablet's names for icons stored before the icon list (MaterialIconHelper.legacyMap).
 LEGACY = ["dentistry", "shower", "restaurant", "home", "menu_book", "music_note", "directions_walk",
           "checkroom", "water_drop", "bed"]
@@ -47,7 +49,8 @@ def main():
     ligatures = ligature_glyphs(font, best)
     points = {}
     for n in names:
-        glyph = ligatures.get(n, n)  # an icon's name is a ligature for its glyph
+        alias = ALIASES.get(n, n)
+        glyph = ligatures.get(alias, alias)  # an icon's name is a ligature for its glyph
         if glyph not in pua:
             print(f"not in the font, drawn as the default icon: {n}")
             continue
@@ -75,6 +78,7 @@ def main():
     lines += [f'\t"{n}": 0x{cp:X},' for n, cp in points.items()]
     lines += ["}", ""]
     (OUT / "icons_gen.go").write_text("\n".join(lines))
+    subprocess.run(["gofmt", "-w", str(OUT / "icons_gen.go")], check=True)
 
     for svg in sorted(SVGS.glob("kliko-*.svg")):
         subprocess.run(["magick", "-background", "none", "-density", "600", str(svg),

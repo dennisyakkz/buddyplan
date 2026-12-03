@@ -227,10 +227,10 @@ UID: VER-ECH-017
 METHOD: Inspection
 TITLE: Task icons and messages
 STATEMENT: >>>
-``tools/gen_icons.py`` puts every Material Symbol of the icon list, the legacy names and the app's own icons in ``internal/ui/icons/symbols.ttf`` and fails on none; an icon not in the font (it reports them) is drawn as the default icon. The screens rendered to PNG show the icons and the waste bins. The message bar shows for ``ToastTime`` (four seconds) and goes.
+Every icon of the icon list is in ``internal/ui/icons/symbols.ttf`` (made by ``tools/gen_icons.py``), by its name or the mobile app's alias for it, and every waste bin has its image; legacy and unknown names give the tablet's icons. The message bar shows for ``ToastTime`` (four seconds) and goes.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/dashboard_test.go: TestCompletingATask
+echo_dashboard/internal/ui/symbols_test.go: TestEveryListedIconIsInTheFont; echo_dashboard/internal/app/dashboard_test.go: TestCompletingATask
 <<<
 COMMENT: >>>
 How an icon looks is checked by rendering the screens to PNG, not by a test.

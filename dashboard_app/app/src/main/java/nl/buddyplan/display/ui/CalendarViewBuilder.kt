@@ -130,7 +130,7 @@ object CalendarViewBuilder {
             if (label != null) {
                 val colors = ColorPalette.chipColors(context, label)
                 if (colors != null) {
-                    background = ColorPalette.chipDrawable(context, label, 4f)
+                    background = ColorPalette.chipDrawable(context, label, 4f, outlined = true)
                     setTextColor(colors.second)
                 } else {
                     applyDefaultChipStyle(context)
@@ -144,7 +144,7 @@ object CalendarViewBuilder {
 
     private fun TextView.applyDefaultChipStyle(context: Context) {
         val colors = ColorPalette.defaultChipColors(context)
-        background = ColorPalette.defaultChipDrawable(context, 4f)
+        background = ColorPalette.defaultChipDrawable(context, 4f, outlined = true)
         setTextColor(colors.second)
     }
 

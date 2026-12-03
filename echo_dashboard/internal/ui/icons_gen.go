@@ -24,6 +24,7 @@ var symbolPoints = map[string]rune{
 	"bedroom_baby":           0xEFE0,
 	"blender":                0xEFE3,
 	"breakfast_dining":       0xEA54,
+	"broom":                  0xF0FF,
 	"brush":                  0xE3AE,
 	"cake":                   0xE7E9,
 	"calculate":              0xEA5F,
