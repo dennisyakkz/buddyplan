@@ -3,7 +3,7 @@ import secrets
 from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -1913,6 +1913,62 @@ def app_dashboard_upgrade_download(_user=Depends(get_current_user), db: Session 
         media_type="application/vnd.android.package-archive",
         filename="buddyplan-dashboard.apk",
     )
+
+
+# ---------------------------------------------------------------------------
+# Echo Show app upgrades (REQ-BE-052, REQ-BE-053)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/admin/echo-upgrade")
+def admin_echo_upgrade_info(_admin=Depends(require_admin), db: Session = Depends(get_db)):
+    from app.services.echo_upgrade_service import EchoUpgradeService
+
+    return EchoUpgradeService(db).get_info()
+
+
+@router.post("/admin/echo-upgrade")
+async def admin_echo_upgrade_upload(
+    file: UploadFile = File(...),
+    _admin=Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    from app.services.echo_upgrade_service import EchoUpgradeService
+
+    content = await file.read()
+    service = EchoUpgradeService(db)
+    try:
+        service.upload(content, file.filename or "")
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return service.get_info()
+
+
+@router.get("/app/echo-upgrade")
+def app_echo_upgrade_info(_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    from app.services.echo_upgrade_service import EchoUpgradeService
+
+    return EchoUpgradeService(db).get_info()
+
+
+@router.get("/app/echo-upgrade/download")
+def app_echo_upgrade_download(_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    from app.services.echo_upgrade_service import EchoUpgradeService
+
+    path = EchoUpgradeService(db).get_program_path()
+    if not path:
+        raise HTTPException(404, "Geen update beschikbaar")
+    return FileResponse(path, media_type="application/octet-stream", filename="buddyplan-echo")
+
+
+@router.get("/app/echo-upgrade/signature")
+def app_echo_upgrade_signature(_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    from app.services.echo_upgrade_service import EchoUpgradeService
+
+    latest = EchoUpgradeService(db).get_latest()
+    if not latest:
+        raise HTTPException(404, "Geen update beschikbaar")
+    return PlainTextResponse(latest.signature)
 
 
 # ---------------------------------------------------------------------------
