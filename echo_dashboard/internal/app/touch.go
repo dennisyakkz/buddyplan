@@ -19,6 +19,8 @@ const (
 	Tap        GestureKind = iota
 	SwipeLeft              // right to left: to the next week
 	SwipeRight             // left to right: to the previous week
+	SwipeUp                // bottom to top: the next page (REQ-ECH-018)
+	SwipeDown              // top to bottom: the previous page
 )
 
 // Gesture is a recognised touch; At is where it started.
@@ -60,6 +62,11 @@ func (r *Recognizer) Feed(e host.Event) (Gesture, bool) {
 				return Gesture{SwipeLeft, r.start}, true
 			}
 			return Gesture{SwipeRight, r.start}, true
+		case abs(d.Y) >= SwipeDistance && abs(d.Y) > 2*abs(d.X):
+			if d.Y < 0 {
+				return Gesture{SwipeUp, r.start}, true
+			}
+			return Gesture{SwipeDown, r.start}, true
 		}
 	}
 	return Gesture{}, false

@@ -9,12 +9,15 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/api"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/data"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/host"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/store"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/syncer"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
 )
 
@@ -307,6 +310,19 @@ func TestControlsClearOfTheEdges(t *testing.T) {
 			r.app.settings.UserEnabled = map[int]bool{}
 		},
 		"choose pin": func() { r.app.showSettings(tabBeveiliging); r.app.set.pinOn = true; r.app.choosePin() },
+		"dashboard": func() {
+			r.app.pin, r.app.view, r.app.hasData, r.app.syncState = nil, viewHome, true, syncer.Offline
+			r.app.dashboard = data.Dashboard{
+				WeekDays: []data.WeekDay{{ISO: "2026-11-30"}, {}, {}, {}, {}, {}, {}},
+				Calendar: []data.PersonCalendar{{Name: "Kind"}},
+			}
+			for i := range 20 {
+				r.app.dashboard.Todo = append(r.app.dashboard.Todo, data.TodoItem{ID: strconv.Itoa(i), Title: "Taak"})
+			}
+		},
+		"day view": func() { r.app.openDayView(0, data.WeekDay{}, "") },
+		"task":     func() { r.app.closeDayView(); r.app.dash.popup = &data.TodoItem{ID: "1"} },
+		"expired":  func() { r.app.dash.popup, r.app.dash.expired = nil, true },
 	}
 	for i, name := range tabNames {
 		screens["tab "+name] = func() {
@@ -320,6 +336,9 @@ func TestControlsClearOfTheEdges(t *testing.T) {
 			set()
 			c := r.app.Frame(1280, 800)
 			for _, h := range c.Hits {
+				if h.ID == "popup-outside" {
+					continue // the backdrop: a tap anywhere beside the popup closes it
+				}
 				if h.Rect.Min.X < 20 || h.Rect.Min.Y < 20 || h.Rect.Max.X > 1280-20 {
 					t.Errorf("%s: control %q at %v", name, h.ID, h.Rect)
 				}

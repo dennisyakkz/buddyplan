@@ -52,9 +52,15 @@ type App struct {
 	repo     *repo.Repo
 
 	syncStop  context.CancelFunc
+	syncer    *syncer.Syncer
 	syncState syncer.State
 	dashboard data.Dashboard
 	hasData   bool
+	viewWeek  atomic.Pointer[string] // the Monday on screen, "" for the current week; read by the syncer
+	tracker   *data.DayTracker
+	dash      dashUI
+	dayIdle   time.Duration
+	toastTime time.Duration
 
 	view    view
 	set     settingsUI
@@ -86,10 +92,12 @@ const (
 
 // New loads the settings and the cache from the data directory.
 func New(opt Options) (*App, error) {
-	a := &App{opt: opt, now: opt.Now, store: store.Store{Dir: opt.Env.Data}, posts: make(chan func(), 256)}
+	a := &App{opt: opt, now: opt.Now, store: store.Store{Dir: opt.Env.Data}, posts: make(chan func(), 256),
+		dayIdle: DayViewIdle, toastTime: ToastTime}
 	if a.now == nil {
 		a.now = time.Now
 	}
+	a.tracker = data.NewDayTracker(func() string { return data.Today(a.now()) })
 	st, err := a.store.LoadSettings()
 	if err != nil {
 		return nil, fmt.Errorf("settings: %w", err)
@@ -120,8 +128,6 @@ func (a *App) loggedIn() bool { return a.settings.Token != "" }
 
 func (a *App) theme() ui.Theme { return ui.For(a.settings.DarkMode) }
 
-func (a *App) viewMonday() string { return data.MondayOf(data.Today(a.now())) }
-
 // post runs f on Run's goroutine.
 func (a *App) post(f func()) { a.posts <- f }
 
@@ -133,6 +139,18 @@ func (a *App) Run(ctx context.Context, ln net.Listener) error {
 		a.startSync(ctx)
 	}
 	go a.accept(ctx, ln)
+	go func() {
+		t := time.NewTicker(DayCheckInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				a.post(a.checkDay)
+			}
+		}
+	}()
 	stop := context.AfterFunc(ctx, func() { ln.Close() })
 	defer stop()
 	for {
@@ -184,8 +202,16 @@ func (a *App) startSync(ctx context.Context) {
 	a.syncStop = cancel
 	s := syncer.New(a.repo, a.viewMonday)
 	s.OnUpdate = func(d data.Dashboard) { a.post(func() { a.dashboard, a.hasData = d, true; a.dirty = true }) }
-	s.OnState = func(st syncer.State) { a.post(func() { a.syncState = st; a.dirty = true }) }
-	s.OnAuthRequired = func() { a.post(func() { a.dirty = true }) }
+	s.OnState = func(st syncer.State) {
+		a.post(func() {
+			a.syncState, a.dirty = st, true
+			if st == syncer.Syncing {
+				a.spin()
+			}
+		})
+	}
+	s.OnAuthRequired = func() { a.post(a.sessionExpired) }
+	a.syncer = s
 	go s.Run(sctx)
 }
 
@@ -253,15 +279,22 @@ func (a *App) input(c *host.Conn, e host.Event) {
 		}
 		return
 	}
+	if e.T == "down" || e.T == "tap" {
+		a.touched()
+	}
 	g, ok := a.gesture.Feed(e)
 	if !ok || a.canvas == nil {
 		return
 	}
-	if g.Kind == Tap {
-		if h, ok := a.canvas.HitAt(g.At); ok && h.Action != nil {
-			h.Action()
+	if g.Kind != Tap {
+		if a.swipe(g) {
 			a.dirty = true
 		}
+		return
+	}
+	if h, ok := a.canvas.HitAt(g.At); ok && h.Action != nil {
+		h.Action()
+		a.dirty = true
 	}
 }
 
@@ -299,9 +332,18 @@ func (a *App) Frame(w, h int) *ui.Canvas {
 		a.drawSettings(c, th)
 	default:
 		a.drawHome(c, th)
+		if a.dash.popup != nil {
+			a.drawTaskPopup(c, th, *a.dash.popup)
+		}
+		if a.dash.expired {
+			a.drawExpired(c, th)
+		}
 	}
 	if a.pin != nil {
 		a.pin.draw(c, th)
+	}
+	if a.dash.toast != "" {
+		drawToast(c, a.dash.toast)
 	}
 	return c
 }

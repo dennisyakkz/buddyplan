@@ -104,7 +104,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-ECH-011
-STATUS: Draft
+STATUS: Active
 TITLE: Swipe between weeks
 STATEMENT: >>>
 On the week calendar, a ``down``, ``move`` and ``up`` that travels at least 100 pixels mostly horizontally shall go to the next week (right to left) or the previous week (left to right).
@@ -173,6 +173,38 @@ The settings (REQ-DSH-014) shall have the tablet's tabs without 'Apps'. The tab 
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-014
+
+[REQUIREMENT]
+UID: REQ-ECH-017
+STATUS: Active
+TITLE: Task icons and messages on the Echo Show
+STATEMENT: >>>
+The app shall carry the task icons itself: the Material Symbols Rounded (filled) of the icon list (``material-icons.json``) and the four waste bin icons, and draw the tablet's default icon for an unknown one. A message the tablet shows as a toast is shown in a bar at the foot of the screen for four seconds.
+<<<
+RATIONALE: >>>
+The device has no fonts or icons for the app, and no toasts.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-021
+- TYPE: Parent
+  VALUE: REQ-DSH-022
+
+[REQUIREMENT]
+UID: REQ-ECH-018
+STATUS: Active
+TITLE: Pages instead of scrolling
+STATEMENT: >>>
+When today's tasks or the day view's items don't fit, the app shall show them a page at a time: a swipe up over them shows the next page, a swipe down the previous one, and dots below them show how many pages there are and which one is on screen.
+<<<
+RATIONALE: >>>
+The tablet scrolls these lists. The device sends the touches but the app draws every pixel itself, so whole pages are simpler and send fewer frames than smooth scrolling.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-021
+- TYPE: Parent
+  VALUE: REQ-DSH-023
 
 [[/SECTION]]
 

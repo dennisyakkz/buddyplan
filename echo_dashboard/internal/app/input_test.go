@@ -47,8 +47,15 @@ func TestSwipeRecognition(t *testing.T) {
 	if _, ok := feed(&r, ev("down", 400, 400), ev("up", 450, 400)); ok {
 		t.Error("50 px is a swipe")
 	}
-	if _, ok := feed(&r, ev("down", 400, 200), ev("up", 520, 450)); ok {
-		t.Error("a mostly vertical move is a swipe")
+	if _, ok := feed(&r, ev("down", 400, 200), ev("up", 520, 380)); ok {
+		t.Error("a diagonal move is a swipe")
+	}
+	// VER-ECH-118 (REQ-ECH-018): up and down turn pages.
+	if g, ok := feed(&r, ev("down", 150, 600), ev("move", 155, 500), ev("up", 160, 300)); !ok || g.Kind != SwipeUp {
+		t.Errorf("bottom to top: %v %v", g, ok)
+	}
+	if g, ok := feed(&r, ev("down", 150, 300), ev("up", 140, 450)); !ok || g.Kind != SwipeDown {
+		t.Errorf("top to bottom: %v %v", g, ok)
 	}
 }
 

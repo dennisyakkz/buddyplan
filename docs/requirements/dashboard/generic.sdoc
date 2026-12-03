@@ -89,7 +89,7 @@ UID: REQ-DSH-016
 STATUS: Active
 TITLE: Persons on the dashboard
 STATEMENT: >>>
-The tab 'Taken' shall show 'Gebruikers ophalen…' and then the persons from the server, each with a switch whether they are shown on the dashboard (on for a person not seen before), and their colour as a swatch with 'Kleur: <label> (wijzigen via webprofiel)'. When fetching fails it shows 'Ophalen mislukt. Controleer server-URL en login.'; without persons, 'Geen gebruikers met takensysteem gevonden.'.
+The tab 'Taken' shall show 'Gebruikers ophalen…' and then the persons from the server, each with a switch whether their tasks are shown in the panel 'Taken' (on for a person not seen before; the agenda shows every person the server sends, REQ-DSH-020), and their colour as a swatch with 'Kleur: <label> (wijzigen via webprofiel)'. When fetching fails it shows 'Ophalen mislukt. Controleer server-URL en login.'; without persons, 'Geen gebruikers met takensysteem gevonden.'.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -97,10 +97,10 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-DSH-012
-STATUS: Draft
+STATUS: Active
 TITLE: Expired session
 STATEMENT: >>>
-When the server rejects the token, the app shall show that the session has expired and keep showing the cached data.
+When the server rejects the token, the app shall forget the token, keep showing the cached data, and show the popup 'Sessie verlopen' with 'Sessie verlopen, u moet opnieuw inloggen.' and 'Sluiten'. 'Sluiten' opens the settings on 'Connectie', after the PIN when one is set (REQ-DSH-011).
 <<<
 
 [[/SECTION]]
@@ -110,26 +110,33 @@ TITLE: Display
 
 [REQUIREMENT]
 UID: REQ-DSH-020
-STATUS: Draft
+STATUS: Active
 TITLE: Week overview
 STATEMENT: >>>
-The app shall show a week calendar with a row per person, coloured per person.
+The right part of the screen (three quarters of its width) shall be the panel 'Agenda' with the week calendar: a header row with each day's name and date as the server formats them, then one row per person the server sends, with their name in the first column. Each cell lists the person's agenda items of that day as chips with the item's text, in the item's colour label (REQ-BE-040 .. 043), or grey without one. Today's column is highlighted: its header in teal, its cells light teal.
 <<<
 
 [REQUIREMENT]
 UID: REQ-DSH-021
-STATUS: Draft
+STATUS: Active
 TITLE: Today's tasks
 STATEMENT: >>>
-The app shall show today's tasks per person, with icon and person colour.
+The left part of the screen (a quarter of its width) shall be the panel 'Taken' with the settings button and a tile per task of today, in the server's order. A tile shows the task's icon (a Material Symbol or one of the waste bin icons), title and description, on the colour of the task's person. Tasks of persons hidden in the settings (REQ-DSH-016) are left out.
+- A done task is greyed out, its title struck through, with a thumbs-up, and cannot be tapped.
+- A task waiting for approval shows '⏳ Wacht op bevestiging' in place of its description (REQ-DSH-026).
 <<<
 
 [REQUIREMENT]
 UID: REQ-DSH-022
-STATUS: Draft
+STATUS: Active
 TITLE: Complete with one tap
 STATEMENT: >>>
-Tapping an open task shall show it with a 'done' button; confirming shall mark today's occurrence as done. When the server refuses, the app shall show the task as open again and tell the user it could not be completed. When the task needs approval (REQ-BE-035), the app shows 'De taak wordt na bevestiging afgemeld' after confirming, and shows the task as waiting for approval (REQ-DSH-026).
+Tapping an open task shall show a popup with its icon, title and description, the button 'Ik heb het gedaan' and '✕'; '✕' or a tap beside the popup closes it. 'Ik heb het gedaan' closes the popup and marks today's occurrence as done; the tile shows it as done at once, or as waiting when the task needs approval (REQ-BE-035). The server's answer decides:
+- done: the task stays done;
+- waiting: the task shows as waiting (REQ-DSH-026) and the app says 'De taak wordt na bevestiging afgemeld';
+- refused: the task shows as open again and the app says 'Je mag deze taak niet afvinken.';
+- no answer: the task shows as open again and the app says 'Afvinken is niet gelukt. Probeer het later opnieuw.'.
+A message shows for a few seconds.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -139,7 +146,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-DSH-026
-STATUS: Draft
+STATUS: Active
 TITLE: Tasks waiting for approval
 STATEMENT: >>>
 A task occurrence waiting for approval (REQ-BE-035) shall be shown with an hourglass and 'Wacht op bevestiging', not as done and not as open. Tapping it shows that it waits for approval, without a 'done' button. The dashboard cannot approve or reject. After a tap on the dashboard itself the waiting state shows right away; a report from the app or the website, and an approval or rejection, show at the first change check after it (REQ-DSH-001), as done or as open again.
@@ -152,18 +159,18 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-DSH-023
-STATUS: Draft
+STATUS: Active
 TITLE: Day detail
 STATEMENT: >>>
-Tapping a day shall open a day view with the day's events and an analogue clock for timed events. The day view shall close itself after two minutes without interaction.
+Tapping a day's header shall open the day view of all persons in place of the week calendar; tapping a person's cell opens it for that person only. It has the title of the date in Dutch, as 'Maandag 3 december', and '← Terug' to return to the week. Each item is a row in its colour (grey without one) with an analogue clock at its start time (an empty space without one), the person's name, the title and, muted, '(start-end)'. Items without a time come first, then by start time, then by title; without items it says 'Geen items'. The day view closes itself after two minutes without a touch on the screen, and when the week changes.
 <<<
 
 [REQUIREMENT]
 UID: REQ-DSH-024
-STATUS: Draft
+STATUS: Active
 TITLE: Week navigation
 STATEMENT: >>>
-The user shall be able to go to the previous or next week with buttons or by swiping, and back to the current week with one tap.
+The panel 'Agenda' shall have '◀', 'Vandaag' and '▶' in its header: '◀' and '▶', or a swipe over the calendar, go to the previous or next week, and 'Vandaag' back to the current week.
 <<<
 
 [REQUIREMENT]
@@ -171,7 +178,7 @@ UID: REQ-DSH-025
 STATUS: Active
 TITLE: Per-person visibility and colour
 STATEMENT: >>>
-The settings shall allow choosing per person whether they are shown. Each person is shown in their profile colour, which is set in their web profile.
+The settings shall allow choosing per person whether their tasks are shown. Each person is shown in their profile colour, which is set in their web profile.
 <<<
 
 [REQUIREMENT]
@@ -181,6 +188,17 @@ TITLE: Dark mode
 STATEMENT: >>>
 The app shall offer a dark mode, switched with 'Donkere modus' on the tab 'Systeem'; it applies to the dashboard and the settings at once.
 <<<
+
+[REQUIREMENT]
+UID: REQ-DSH-027
+STATUS: Active
+TITLE: Connection status
+STATEMENT: >>>
+Until the first data is there the app shall show 'Verbinding maken…'. After that a small indicator in a corner shows the connection: a spinner while refreshing, a 'no connection' icon while offline (REQ-DSH-005), nothing while connected. Tapping the offline icon refreshes at once.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-005
 
 [[/SECTION]]
 

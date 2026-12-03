@@ -30,11 +30,12 @@ type Font int
 const (
 	Regular Font = iota // Inter, for text
 	Bold                // Plus Jakarta Sans, for headings and buttons
+	Symbols             // Material Symbols Rounded, filled: the task icons (symbols.go)
 )
 
 var (
 	fontsOnce sync.Once
-	fonts     [2]*opentype.Font
+	fonts     [3]*opentype.Font
 	facesMu   sync.Mutex
 	faces     = map[faceKey]font.Face{}
 )
@@ -46,7 +47,7 @@ type faceKey struct {
 
 func face(f Font, size float64) font.Face {
 	fontsOnce.Do(func() {
-		for i, b := range [][]byte{interRegular, jakartaBold} {
+		for i, b := range [][]byte{interRegular, jakartaBold, symbolsTTF} {
 			ft, err := opentype.Parse(b)
 			if err != nil {
 				panic(err) // embedded: a bad file is a broken build

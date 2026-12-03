@@ -137,10 +137,10 @@ UID: VER-ECH-011
 METHOD: Test
 TITLE: Swipe recognition
 STATEMENT: >>>
-A horizontal swipe of 150 pixels right to left goes to the next week, left to right to the previous week; a swipe of 50 pixels, or a mostly vertical one, changes nothing.
+A horizontal swipe of 150 pixels right to left goes to the next week, left to right to the previous week; a swipe of 50 pixels, or a diagonal one, changes nothing. Swipes over the calendar change the week, a swipe over the tasks doesn't.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/input_test.go: TestSwipeRecognition
+echo_dashboard/internal/app/input_test.go: TestSwipeRecognition; echo_dashboard/internal/app/dashboard_test.go: TestWeekNavigation
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -220,6 +220,39 @@ echo_dashboard/internal/app/device_test.go: TestControlsClearOfTheEdges; echo_da
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-016
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-017
+METHOD: Inspection
+TITLE: Task icons and messages
+STATEMENT: >>>
+``tools/gen_icons.py`` puts every Material Symbol of the icon list, the legacy names and the app's own icons in ``internal/ui/icons/symbols.ttf`` and fails on none; an icon not in the font (it reports them) is drawn as the default icon. The screens rendered to PNG show the icons and the waste bins. The message bar shows for ``ToastTime`` (four seconds) and goes.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/dashboard_test.go: TestCompletingATask
+<<<
+COMMENT: >>>
+How an icon looks is checked by rendering the screens to PNG, not by a test.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-017
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-018
+METHOD: Test
+TITLE: Pages instead of scrolling
+STATEMENT: >>>
+A vertical swipe is recognised as up or down; twenty tasks are shown in pages with dots, and no control comes closer than 20 pixels to an edge.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/input_test.go: TestSwipeRecognition; echo_dashboard/internal/app/device_test.go: TestControlsClearOfTheEdges
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-018
   ROLE: Verifies
 
 [[/SECTION]]
@@ -383,13 +416,10 @@ UID: VER-ECH-112
 METHOD: Test
 TITLE: Refused token
 STATEMENT: >>>
-When the server refuses the token, the sync reports that a login is needed, the cache stays, and the sync loop calls its login callback.
+When the server refuses the token, the sync reports that a login is needed, the cache stays, and the sync loop calls its login callback. The app then forgets the token, keeps showing the data, shows 'Sessie verlopen', and 'Sluiten' opens 'Connectie' after the PIN.
 <<<
 TEST: >>>
-echo_dashboard/internal/repo/repo_test.go: TestRefusedTokenAsksForLogin; echo_dashboard/internal/syncer/syncer_test.go: TestRunShowsStatesAndWaits
-<<<
-COMMENT: >>>
-The expired-session message is verified with the screens.
+echo_dashboard/internal/repo/repo_test.go: TestRefusedTokenAsksForLogin; echo_dashboard/internal/syncer/syncer_test.go: TestRunShowsStatesAndWaits; echo_dashboard/internal/app/dashboard_test.go: TestSessionExpired
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -401,13 +431,10 @@ UID: VER-ECH-122
 METHOD: Test
 TITLE: Completing and waiting for approval
 STATEMENT: >>>
-Completing a task marks it done, or waiting when the server answers 'waiting'; a refused task gives 'not allowed', no server gives 'failed'. A waiting task offers no 'done' button, and the approval message is the tablet's.
+Completing a task marks it done, or waiting when the server answers 'waiting'; a refused task gives 'not allowed', no server gives 'failed'. A waiting task offers no 'done' button, and the approval message is the tablet's. On the screen the popup closes with '✕' and with a tap beside it; after 'Ik heb het gedaan' each answer shows the task as the requirement says, with its message in the bar at the foot (REQ-ECH-017).
 <<<
 TEST: >>>
-echo_dashboard/internal/repo/repo_test.go: TestCompletingATask; echo_dashboard/internal/data/data_test.go: TestWaitingTaskIsNeitherDoneNorOpen, TestWaitingTaskHasNoDoneButton, TestApprovalMessageAfterCompleting
-<<<
-COMMENT: >>>
-The task popup is verified with the screens.
+echo_dashboard/internal/repo/repo_test.go: TestCompletingATask; echo_dashboard/internal/data/data_test.go: TestWaitingTaskIsNeitherDoneNorOpen, TestWaitingTaskHasNoDoneButton, TestApprovalMessageAfterCompleting; echo_dashboard/internal/app/dashboard_test.go: TestCompletingATask
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -496,6 +523,87 @@ echo_dashboard/internal/app/settings_test.go: TestDarkMode
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-041
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-120
+METHOD: Inspection
+TITLE: Week calendar
+STATEMENT: >>>
+The screen rendered to PNG has the panel 'Agenda' over three quarters of the width, a header row with the server's day names and dates, a row per person with their items as chips in their colour label (grey without one), and today's column in teal. The tests tap the day headers and cells it draws.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/dashboard_test.go: TestDayView, TestWeekNavigation
+<<<
+COMMENT: >>>
+The layout and colours are checked by rendering the screen to PNG, not by a test.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-020
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-121
+METHOD: Test
+TITLE: Today's tasks
+STATEMENT: >>>
+Only today's tasks are shown, without those of hidden persons; open and waiting tasks can be tapped, a done one cannot.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/dashboard_test.go: TestTasksPanel
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-021
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-123
+METHOD: Test
+TITLE: Day view
+STATEMENT: >>>
+A day's header opens the day of everyone, a person's cell that person's day, titled as 'Maandag 7 december', items without a time first, then by time and title. '← Terug' closes it; it stays open while the screen is touched, closes after the idle time without a touch, and closes when the week changes.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/dashboard_test.go: TestDayView; echo_dashboard/internal/data/dayview_test.go: TestDayTitle, TestDayEventsOrderAndFilter
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-023
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-124
+METHOD: Test
+TITLE: Week navigation
+STATEMENT: >>>
+'▶' and '◀' show the next and previous week, swipes over the calendar too, and 'Vandaag' the current week.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/dashboard_test.go: TestWeekNavigation
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-024
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-127
+METHOD: Test
+TITLE: Connection status
+STATEMENT: >>>
+Connected shows no icon; offline shows one, and tapping it refreshes at once.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/dashboard_test.go: TestConnectionStatus
+<<<
+COMMENT: >>>
+'Verbinding maken…' before the first data and the spinner while refreshing are checked on the screens rendered to PNG.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-027
   ROLE: Verifies
 
 [[/SECTION]]

@@ -1,0 +1,676 @@
+package app
+
+import (
+	"image"
+	"image/color"
+	"math"
+	"strconv"
+	"time"
+
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/data"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/palette"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/syncer"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
+)
+
+// The dashboard's timings.
+const (
+	DayViewIdle      = 2 * time.Minute        // the day view closes after this long without a touch (REQ-DSH-023)
+	ToastTime        = 4 * time.Second        // a message stays this long (REQ-ECH-017)
+	DayCheckInterval = 30 * time.Second       // how often the app checks for a new day (REQ-DSH-006)
+	spinInterval     = 125 * time.Millisecond // the refresh spinner's steps (REQ-DSH-027)
+)
+
+// The dashboard's texts, as on the tablet.
+const (
+	msgConnecting     = "Verbinding maken…"
+	msgNoItems        = "Geen items"
+	msgDone           = "Ik heb het gedaan"
+	msgSessionTitle   = "Sessie verlopen"
+	msgSessionExpired = "Sessie verlopen, u moet opnieuw inloggen."
+)
+
+// Layout of the 1280×800 screen: a quarter for the tasks, the rest for the agenda, as on the tablet.
+const (
+	edge      = 24 // controls stay clear of the OS's edges (REQ-ECH-012)
+	panelGap  = 12
+	panelHead = 72
+	tileH     = 88
+	tileGap   = 8
+	dayRowH   = 112
+	dotsH     = 24
+)
+
+// dashUI is what the dashboard shows beside the data.
+type dashUI struct {
+	taskPage int
+	day      *dayView
+	popup    *data.TodoItem
+	override map[string]data.TodoState // shown at once after 'Ik heb het gedaan', until the answer
+	toast    string
+	toastGen int
+	expired  bool
+	spinning bool
+
+	// Where the last frame put them, for swipes.
+	tasksArea, calArea, dayArea image.Rectangle
+}
+
+type dayView struct {
+	index   int
+	day     data.WeekDay
+	person  string // "" for everyone
+	page    int
+	touched time.Time
+}
+
+// todayMonday is the Monday of the OS's today; viewMonday the Monday of the week on screen. They are
+// called from the syncer's goroutine too.
+func (a *App) todayMonday() string { return data.MondayOf(data.Today(a.now())) }
+
+func (a *App) viewMonday() string {
+	if w := a.viewWeek.Load(); w != nil && *w != "" {
+		return *w
+	}
+	return a.todayMonday() // the current week, also after a new week starts
+}
+
+// showWeek shows the week of monday: at once from the cache, then from the server (REQ-DSH-024).
+func (a *App) showWeek(monday string) {
+	a.closeDayView()
+	w := monday
+	if monday == a.todayMonday() {
+		w = ""
+	}
+	a.viewWeek.Store(&w)
+	a.background(func() func() {
+		if d, ok := a.repo.Cached(monday); ok {
+			a.post(func() { a.applyWeek(monday, d) })
+		}
+		d, ok := a.repo.LoadWeek(a.ctx, monday)
+		if !ok {
+			return nil
+		}
+		return func() { a.applyWeek(monday, d) }
+	})
+}
+
+func (a *App) applyWeek(monday string, d data.Dashboard) {
+	if a.viewMonday() != monday {
+		return // the user moved on
+	}
+	a.dashboard, a.hasData, a.dirty = d, true, true
+}
+
+func (a *App) moveWeek(by int) { a.showWeek(data.AddWeeks(a.viewMonday(), by)) }
+
+func (a *App) goToToday() {
+	if a.viewMonday() == a.todayMonday() {
+		a.closeDayView()
+		return
+	}
+	a.showWeek(a.todayMonday())
+}
+
+// refresh syncs now, forced (REQ-DSH-027).
+func (a *App) refresh() {
+	if a.syncer != nil {
+		a.syncer.Kick(true)
+	}
+}
+
+// checkDay redraws and reloads when a new day started (REQ-DSH-006).
+func (a *App) checkDay() {
+	if !a.tracker.IsOutdated() {
+		return
+	}
+	a.tracker.MarkShown()
+	a.dirty = true
+	monday := a.viewMonday()
+	a.background(func() func() {
+		d, ok := a.repo.Cached(monday)
+		if !ok {
+			return nil
+		}
+		return func() { a.applyWeek(monday, d) }
+	})
+	a.refresh()
+}
+
+// openDayView shows day index of the week, of person only when not "" (REQ-DSH-023).
+func (a *App) openDayView(index int, day data.WeekDay, person string) {
+	dv := &dayView{index: index, day: day, person: person, touched: time.Now()}
+	a.dash.day = dv
+	a.watchDayView(dv)
+}
+
+func (a *App) closeDayView() { a.dash.day = nil }
+
+// watchDayView closes dv once nobody touched the screen for dayIdle. It uses the monotonic clock: the
+// wall clock may be set meanwhile.
+func (a *App) watchDayView(dv *dayView) {
+	wait := a.dayIdle - time.Since(dv.touched)
+	time.AfterFunc(max(wait, 0), func() {
+		a.post(func() {
+			if a.dash.day != dv {
+				return
+			}
+			if time.Since(dv.touched) >= a.dayIdle {
+				a.closeDayView()
+				a.dirty = true
+				return
+			}
+			a.watchDayView(dv)
+		})
+	})
+}
+
+// touched notes a touch anywhere on the screen.
+func (a *App) touched() {
+	if a.dash.day != nil {
+		a.dash.day.touched = time.Now()
+	}
+}
+
+// swipe handles a swipe on the dashboard: weeks over the calendar, pages over the tasks or the day.
+func (a *App) swipe(g Gesture) bool {
+	if a.view != viewHome || a.pin != nil || a.dash.popup != nil || a.dash.expired {
+		return false
+	}
+	switch {
+	case g.At.In(a.dash.calArea) && a.dash.day == nil && (g.Kind == SwipeLeft || g.Kind == SwipeRight):
+		if g.Kind == SwipeLeft {
+			a.moveWeek(1)
+		} else {
+			a.moveWeek(-1)
+		}
+	case g.At.In(a.dash.tasksArea) && (g.Kind == SwipeUp || g.Kind == SwipeDown):
+		a.dash.taskPage += pageStep(g)
+	case a.dash.day != nil && g.At.In(a.dash.dayArea) && (g.Kind == SwipeUp || g.Kind == SwipeDown):
+		a.dash.day.page += pageStep(g)
+	default:
+		return false
+	}
+	return true
+}
+
+func pageStep(g Gesture) int {
+	if g.Kind == SwipeUp {
+		return 1
+	}
+	return -1
+}
+
+// complete reports t as done; the tile shows the expected outcome until the server answers
+// (REQ-DSH-022).
+func (a *App) complete(t data.TodoItem) {
+	a.dash.popup = nil
+	if !data.OffersDoneButton(t) {
+		return
+	}
+	if a.dash.override == nil {
+		a.dash.override = map[string]data.TodoState{}
+	}
+	if t.NeedsApproval {
+		a.dash.override[t.ID] = data.Waiting
+	} else {
+		a.dash.override[t.ID] = data.Done
+	}
+	a.background(func() func() {
+		res := a.repo.Complete(a.ctx, t.ID)
+		var d data.Dashboard
+		var ok bool
+		monday := a.viewMonday()
+		if res == data.CompletedDone || res == data.CompletedWaiting {
+			d, ok = a.repo.Cached(monday)
+		}
+		return func() {
+			delete(a.dash.override, t.ID)
+			if ok {
+				a.applyWeek(monday, d)
+			}
+			if msg := data.MessageAfter(res); msg != "" {
+				a.showToast(msg)
+			}
+			a.dirty = true
+		}
+	})
+}
+
+// showToast shows msg at the foot of the screen for toastTime (REQ-ECH-017).
+func (a *App) showToast(msg string) {
+	a.dash.toastGen++
+	gen := a.dash.toastGen
+	a.dash.toast = msg
+	time.AfterFunc(a.toastTime, func() {
+		a.post(func() {
+			if a.dash.toastGen == gen {
+				a.dash.toast = ""
+				a.dirty = true
+			}
+		})
+	})
+}
+
+// sessionExpired forgets the rejected token and says so; the cached data stays (REQ-DSH-012).
+func (a *App) sessionExpired() {
+	if a.settings.Token == "" {
+		return
+	}
+	a.settings.Token = ""
+	a.saveSettings()
+	a.creds.Store(&credentials{url: a.settings.ServerURL})
+	if a.syncStop != nil {
+		a.syncStop()
+		a.syncStop, a.syncer = nil, nil
+	}
+	a.dash.expired = true
+	a.dirty = true
+}
+
+func (a *App) closeExpired() {
+	a.dash.expired = false
+	a.withPin(func() { a.showSettings(tabConnectie) })
+}
+
+// spin keeps redrawing the refresh spinner while a sync runs.
+func (a *App) spin() {
+	if a.dash.spinning {
+		return
+	}
+	a.dash.spinning = true
+	time.AfterFunc(spinInterval, func() {
+		a.post(func() {
+			a.dash.spinning = false
+			if a.syncState == syncer.Syncing {
+				a.dirty = true
+				a.spin()
+			}
+		})
+	})
+}
+
+// visibleTodos are today's tasks of the persons shown, with the outcome of a tap not yet answered.
+func (a *App) visibleTodos() []data.TodoItem {
+	var out []data.TodoItem
+	for _, t := range a.dashboard.Todo {
+		if t.PersonID != nil {
+			if on, ok := a.settings.UserEnabled[*t.PersonID]; ok && !on {
+				continue // hidden in the settings (REQ-DSH-016)
+			}
+		}
+		switch st, ok := a.dash.override[t.ID]; {
+		case ok && st == data.Done:
+			t.Completed, t.WaitingForApproval = true, false
+		case ok && st == data.Waiting:
+			t.WaitingForApproval = true
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// personLabel is the colour label of a task's person: the task's own, else the one the settings know.
+func (a *App) personLabel(t data.TodoItem) string {
+	if t.ProfileColor != "" {
+		return palette.MigrateStoredColor(t.ProfileColor)
+	}
+	if t.PersonID != nil {
+		if c := a.settings.UserColors[*t.PersonID]; c != "" {
+			return palette.MigrateStoredColor(c)
+		}
+	}
+	return ""
+}
+
+// drawHome is the dashboard: the tasks on the left, the agenda or a day on the right.
+func (a *App) drawHome(c *ui.Canvas, th ui.Theme) {
+	b := c.Bounds()
+	c.Fill(b, th.Background)
+	in := b.Inset(edge)
+	leftW := (in.Dx() - panelGap) / 4
+	left := image.Rect(in.Min.X, in.Min.Y, in.Min.X+leftW, in.Max.Y)
+	right := image.Rect(left.Max.X+panelGap, in.Min.Y, in.Max.X, in.Max.Y)
+	c.RoundRect(left, 16, th.Panel)
+	c.RoundRect(right, 16, th.Panel)
+	a.drawTasks(c, th, left)
+	if a.dash.day != nil {
+		a.drawDayView(c, th, right)
+	} else {
+		a.drawAgenda(c, th, right)
+	}
+	if a.loggedIn() && !a.hasData {
+		body := image.Rect(right.Min.X, right.Min.Y+panelHead, right.Max.X, right.Max.Y)
+		c.TextIn(body, ui.Regular, 26, ui.Center, msgConnecting, th.TextMuted)
+	}
+}
+
+func (a *App) drawTasks(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
+	c.TextIn(image.Rect(r.Min.X+20, r.Min.Y, r.Max.X, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, "Taken", th.Text)
+	btn := image.Rect(r.Max.X-12-56, r.Min.Y+8, r.Max.X-12, r.Min.Y+64)
+	c.Symbol("settings", center(btn), 32, th.Text)
+	c.OnTap("settings", btn, a.openSettings)
+	a.drawStatus(c, th, image.Rect(btn.Min.X-8-56, btn.Min.Y, btn.Min.X-8, btn.Max.Y))
+
+	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead, r.Max.X-12, r.Max.Y-12)
+	a.dash.tasksArea = list
+	items := a.visibleTodos()
+	per, pages, page := paginate(len(items), list.Dy(), tileH+tileGap, &a.dash.taskPage)
+	for i, t := range items[page*per : min(len(items), (page+1)*per)] {
+		y := list.Min.Y + i*(tileH+tileGap)
+		a.drawTile(c, th, image.Rect(list.Min.X, y, list.Max.X, y+tileH), t)
+	}
+	drawDots(c, th, list, pages, page)
+}
+
+// paginate fits n rows of rowH in height, with room for the page dots when they don't fit at once, and
+// keeps *page in range.
+func paginate(n, height, rowH int, page *int) (per, pages, p int) {
+	per = max(1, height/rowH)
+	if n > per {
+		per = max(1, (height-dotsH)/rowH)
+	}
+	pages = max(1, (n+per-1)/per)
+	*page = min(max(*page, 0), pages-1)
+	return per, pages, *page
+}
+
+// drawDots shows which page is on screen at the foot of r, when there is more than one (REQ-ECH-018).
+func drawDots(c *ui.Canvas, th ui.Theme, r image.Rectangle, pages, page int) {
+	if pages < 2 {
+		return
+	}
+	y := r.Max.Y - dotsH/2
+	for i := range pages {
+		col := th.Border
+		if i == page {
+			col = th.Primary
+		}
+		c.Circle(image.Pt(r.Min.X+r.Dx()/2+(2*i-pages+1)*12, y), 5, col)
+	}
+}
+
+func (a *App) drawTile(c *ui.Canvas, th ui.Theme, r image.Rectangle, t data.TodoItem) {
+	state := data.State(t)
+	bg, fg, sub := th.Tile, th.Text, th.TextMuted
+	switch {
+	case state == data.Done:
+		bg, fg, sub = th.TileDone, th.TextDone, th.TextDone
+	default:
+		if cb, ct, ok := palette.Chip(a.personLabel(t), th.Dark); ok {
+			bg, fg, sub = cb, ct, ct
+		}
+	}
+	c.Outline(r, ui.Radius, 2, th.TileBorder, bg)
+	c.Icon(t.Icon, image.Pt(r.Min.X+10+24, r.Min.Y+r.Dy()/2), 32, fg)
+
+	text := image.Rect(r.Min.X+10+48+10, r.Min.Y+8, r.Max.X-10, r.Max.Y-8)
+	if state == data.Done {
+		text.Max.X -= 44
+		c.Symbol("thumb_up", image.Pt(r.Max.X-10-20, r.Min.Y+r.Dy()/2), 30, th.Primary)
+	}
+	desc := t.Description
+	if state == data.Waiting {
+		desc = data.WaitingLabel
+	}
+	title := text
+	if desc != "" {
+		title.Max.Y = text.Min.Y + text.Dy()/2 + 2
+	}
+	c.TextIn(title, ui.Bold, 22, ui.Left, t.Title, fg)
+	if state == data.Done {
+		w := min(ui.TextWidth(ui.Bold, 22, ui.Fit(ui.Bold, 22, t.Title, title.Dx())), title.Dx())
+		my := title.Min.Y + title.Dy()/2
+		c.Fill(image.Rect(title.Min.X, my, title.Min.X+w, my+2), fg)
+	}
+	if desc != "" {
+		line := image.Rect(text.Min.X, title.Max.Y, text.Max.X, text.Max.Y)
+		if state == data.Waiting {
+			c.Symbol("hourglass_top", image.Pt(line.Min.X+9, line.Min.Y+line.Dy()/2), 18, sub)
+			line.Min.X += 24
+		}
+		c.TextIn(line, ui.Regular, 18, ui.Left, desc, sub)
+	}
+	if state != data.Done {
+		c.OnTap("task:"+t.ID, r, func() { a.dash.popup = &t })
+	}
+}
+
+// drawStatus shows the connection in r: a spinner while refreshing, a tappable icon while offline
+// (REQ-DSH-027).
+func (a *App) drawStatus(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
+	if !a.loggedIn() && a.syncer == nil && a.syncState != syncer.Offline {
+		return
+	}
+	switch a.syncState {
+	case syncer.Offline:
+		c.Symbol("cloud_off", center(r), 32, th.Text)
+		c.OnTap("connection", r, a.refresh)
+	case syncer.Syncing:
+		step := int(time.Now().UnixMilli()/int64(spinInterval/time.Millisecond)) % 8
+		p := center(r)
+		for i := range 8 {
+			a := float64(i)*math.Pi/4 - math.Pi/2
+			col := th.TextMuted
+			col.A = uint8(60 + 195*((i-step+8)%8)/7)
+			c.Circle(image.Pt(p.X+int(12*math.Cos(a)), p.Y+int(12*math.Sin(a))), 3, col)
+		}
+	}
+}
+
+func (a *App) drawAgenda(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
+	c.TextIn(image.Rect(r.Min.X+20, r.Min.Y, r.Max.X, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, "Agenda", th.Text)
+	x := r.Max.X - 12
+	for _, b := range []struct {
+		id, label string
+		do        func()
+	}{
+		{"week-next", "▶", func() { a.moveWeek(1) }},
+		{"week-today", "Vandaag", a.goToToday},
+		{"week-prev", "◀", func() { a.moveWeek(-1) }},
+	} {
+		w := max(64, ui.TextWidth(ui.Bold, 22, b.label)+40)
+		br := image.Rect(x-w, r.Min.Y+10, x, r.Min.Y+62)
+		c.RoundRect(br, ui.Radius, th.Primary)
+		c.TextIn(br, ui.Bold, 22, ui.Center, b.label, th.OnPrimary)
+		c.OnTap(b.id, br, b.do)
+		x = br.Min.X - 8
+	}
+
+	grid := image.Rect(r.Min.X+12, r.Min.Y+panelHead, r.Max.X-12, r.Max.Y-12)
+	a.dash.calArea = grid
+	if !a.hasData {
+		return
+	}
+	a.drawWeek(c, th, grid)
+}
+
+// drawWeek is the week calendar: a column of names, then a column per day; a header row, then a row
+// per person (REQ-DSH-020).
+func (a *App) drawWeek(c *ui.Canvas, th ui.Theme, g image.Rectangle) {
+	d := a.dashboard
+	today := a.tracker.MarkShown()
+	unit := float64(g.Dx()) / 7.8
+	colX := func(i int) int { return g.Min.X + int(unit*0.8+unit*float64(i)) } // i = 0 .. 7
+	const headH = 64
+	rowH := g.Dy() - headH
+	if n := len(d.Calendar); n > 0 {
+		rowH /= n
+	}
+	cell := func(r image.Rectangle, bg color.RGBA) {
+		c.Fill(r, th.CalBorder)
+		c.Fill(r.Inset(1), bg)
+	}
+
+	cell(image.Rect(g.Min.X, g.Min.Y, colX(0), g.Min.Y+headH), th.CalHeader)
+	for i, day := range d.WeekDays[:min(7, len(d.WeekDays))] {
+		r := image.Rect(colX(i), g.Min.Y, colX(i+1), g.Min.Y+headH)
+		bg, fg := th.CalHeader, th.Text
+		if day.ISO == today {
+			bg, fg = th.CalTodayHeader, th.CalTodayText
+		}
+		cell(r, bg)
+		c.TextIn(image.Rect(r.Min.X+4, r.Min.Y+6, r.Max.X-4, r.Min.Y+headH/2+2), ui.Bold, 18, ui.Center, day.Day, fg)
+		c.TextIn(image.Rect(r.Min.X+4, r.Min.Y+headH/2, r.Max.X-4, r.Max.Y-6), ui.Regular, 16, ui.Center, day.Date, fg)
+		c.OnTap("day:"+strconv.Itoa(i), r, func() { a.openDayView(i, day, "") })
+	}
+
+	lh := ui.LineHeight(ui.Bold, 18)
+	for p, person := range d.Calendar {
+		y := g.Min.Y + headH + p*rowH
+		name := image.Rect(g.Min.X, y, colX(0), y+rowH)
+		cell(name, th.CalName)
+		lines := ui.Wrap(ui.Bold, 18, person.Name, name.Dx()-16, max(1, (rowH-8)/lh))
+		top := name.Min.Y + (name.Dy()-len(lines)*lh)/2
+		for j, l := range lines {
+			c.TextIn(image.Rect(name.Min.X+8, top+j*lh, name.Max.X-8, top+(j+1)*lh), ui.Bold, 18, ui.Left, l, th.Text)
+		}
+		for i, day := range d.WeekDays[:min(7, len(d.WeekDays))] {
+			r := image.Rect(colX(i), y, colX(i+1), y+rowH)
+			bg := th.CalCell
+			if day.ISO == today {
+				bg = th.CalTodayCell
+			}
+			cell(r, bg)
+			drawChips(c, th, r.Inset(4), person.EventsForDay(i))
+			c.OnTap("cell:"+strconv.Itoa(p)+":"+strconv.Itoa(i), r, func() { a.openDayView(i, day, person.Name) })
+		}
+	}
+}
+
+// chipColors are an agenda item's colours: its colour label's, or grey without one.
+func chipColors(it data.CalendarItem, dark bool) (bg, fg color.RGBA) {
+	if bg, fg, ok := palette.Chip(palette.ResolveLabel(it.Color, it.ColorLabel), dark); ok {
+		return bg, fg
+	}
+	return palette.DefaultChip(dark)
+}
+
+// drawChips puts a cell's items in r as chips of up to three lines, as many as fit.
+func drawChips(c *ui.Canvas, th ui.Theme, r image.Rectangle, items []data.CalendarItem) {
+	const size = 15
+	lh := ui.LineHeight(ui.Regular, size)
+	y := r.Min.Y
+	for _, it := range items {
+		lines := ui.Wrap(ui.Regular, size, it.Text, r.Dx()-12, 3)
+		h := len(lines)*lh + 8
+		if y+h > r.Max.Y {
+			return
+		}
+		bg, fg := chipColors(it, th.Dark)
+		c.RoundRect(image.Rect(r.Min.X, y, r.Max.X, y+h), 4, bg)
+		for j, l := range lines {
+			c.TextIn(image.Rect(r.Min.X+6, y+4+j*lh, r.Max.X-6, y+4+(j+1)*lh), ui.Regular, size, ui.Left, l, fg)
+		}
+		y += h + 2
+	}
+}
+
+// drawDayView is one day's items with a clock each (REQ-DSH-023).
+func (a *App) drawDayView(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
+	dv := a.dash.day
+	back := image.Rect(r.Min.X+12, r.Min.Y+10, r.Min.X+12+170, r.Min.Y+62)
+	c.Button(th, "day-back", back, "← Terug", false, true, a.closeDayView)
+	c.TextIn(image.Rect(back.Max.X+20, r.Min.Y, r.Max.X-20, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, data.DayTitle(dv.day), th.Text)
+
+	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead, r.Max.X-12, r.Max.Y-12)
+	a.dash.dayArea = list
+	events := data.DayEvents(a.dashboard.Calendar, dv.index, dv.person)
+	if len(events) == 0 {
+		c.TextIn(image.Rect(list.Min.X, list.Min.Y+48, list.Max.X, list.Min.Y+96), ui.Regular, 22, ui.Center, msgNoItems, th.TextMuted)
+		return
+	}
+	per, pages, page := paginate(len(events), list.Dy(), dayRowH+1, &dv.page)
+	for i, e := range events[page*per : min(len(events), (page+1)*per)] {
+		y := list.Min.Y + i*(dayRowH+1)
+		if i > 0 {
+			c.Fill(image.Rect(list.Min.X, y-1, list.Max.X, y), th.Divider)
+		}
+		row := image.Rect(list.Min.X, y, list.Max.X, y+dayRowH)
+		bg, fg := chipColors(e.Item, th.Dark)
+		c.RoundRect(row, ui.Radius, bg)
+		mid := row.Min.Y + row.Dy()/2
+		if e.Item.HasStartTime() {
+			c.Clock(image.Pt(row.Min.X+16+44, mid), 44, e.Item.StartTime, th)
+		}
+		x := row.Min.X + 16 + 88 + 16
+		c.TextIn(image.Rect(x, row.Min.Y, x+120, row.Max.Y), ui.Bold, 20, ui.Left, e.Person, fg)
+		x += 120 + 16
+		suffix := e.Item.DigitalTimeSuffix()
+		sw := 0
+		if suffix != "" {
+			sw = ui.TextWidth(ui.Regular, 16, " "+suffix)
+		}
+		title := ui.Fit(ui.Bold, 24, e.Item.DisplayTitle(), row.Max.X-16-x-sw)
+		c.TextIn(image.Rect(x, row.Min.Y, row.Max.X-16, row.Max.Y), ui.Bold, 24, ui.Left, title, fg)
+		if suffix != "" {
+			sx := x + ui.TextWidth(ui.Bold, 24, title)
+			c.TextIn(image.Rect(sx, row.Min.Y+4, row.Max.X-16, row.Max.Y), ui.Regular, 16, ui.Left, " "+suffix, th.TextMuted)
+		}
+	}
+	drawDots(c, th, list, pages, page)
+}
+
+// drawTaskPopup is an open task with 'Ik heb het gedaan'; a waiting one says it waits (REQ-DSH-022,
+// REQ-DSH-026). A tap beside it closes it.
+func (a *App) drawTaskPopup(c *ui.Canvas, th ui.Theme, t data.TodoItem) {
+	c.ClearHits()
+	b := c.Bounds()
+	c.Fill(b, th.Overlay)
+	c.OnTap("popup-outside", b, func() { a.dash.popup = nil })
+	offers := data.OffersDoneButton(t)
+	h := 460
+	if !offers {
+		h = 340
+	}
+	card := image.Rect(b.Dx()/2-300, b.Dy()/2-h/2, b.Dx()/2+300, b.Dy()/2+h/2)
+	c.RoundRect(card, 20, th.Panel)
+	c.OnTap("popup", card, func() {})
+	closeR := image.Rect(card.Max.X-16-64, card.Min.Y+16, card.Max.X-16, card.Min.Y+16+64)
+	c.Cross(closeR, 22, 3, th.TextMuted)
+	c.OnTap("popup-close", closeR, func() { a.dash.popup = nil })
+
+	c.Icon(t.Icon, image.Pt(card.Min.X+card.Dx()/2, card.Min.Y+80), 72, th.Text)
+	c.TextIn(image.Rect(card.Min.X+32, card.Min.Y+132, card.Max.X-32, card.Min.Y+180), ui.Bold, 30, ui.Center, t.Title, th.Text)
+	desc := t.Description
+	if !offers {
+		desc = data.WaitingMessage
+	}
+	lh := ui.LineHeight(ui.Regular, 22)
+	for j, l := range ui.Wrap(ui.Regular, 22, desc, card.Dx()-64, 4) {
+		y := card.Min.Y + 196 + j*lh
+		c.TextIn(image.Rect(card.Min.X+32, y, card.Max.X-32, y+lh), ui.Regular, 22, ui.Center, l, th.TextMuted)
+	}
+	if offers {
+		btn := image.Rect(card.Min.X+60, card.Max.Y-32-72, card.Max.X-60, card.Max.Y-32)
+		c.Button(th, "done", btn, msgDone, true, true, func() { a.complete(t) })
+	}
+}
+
+// drawExpired is the popup after the server refused the token (REQ-DSH-012).
+func (a *App) drawExpired(c *ui.Canvas, th ui.Theme) {
+	c.ClearHits()
+	b := c.Bounds()
+	c.Fill(b, th.Overlay)
+	card := image.Rect(b.Dx()/2-280, b.Dy()/2-150, b.Dx()/2+280, b.Dy()/2+150)
+	c.RoundRect(card, 20, th.Panel)
+	c.TextIn(image.Rect(card.Min.X+32, card.Min.Y+28, card.Max.X-32, card.Min.Y+80), ui.Bold, 30, ui.Center, msgSessionTitle, th.Text)
+	lh := ui.LineHeight(ui.Regular, 22)
+	for j, l := range ui.Wrap(ui.Regular, 22, msgSessionExpired, card.Dx()-64, 3) {
+		y := card.Min.Y + 96 + j*lh
+		c.TextIn(image.Rect(card.Min.X+32, y, card.Max.X-32, y+lh), ui.Regular, 22, ui.Center, l, th.TextMuted)
+	}
+	btn := image.Rect(card.Min.X+120, card.Max.Y-32-64, card.Max.X-120, card.Max.Y-32)
+	c.Button(th, "expired-close", btn, "Sluiten", true, true, a.closeExpired)
+}
+
+// drawToast is a message in a bar at the foot of the screen (REQ-ECH-017).
+func drawToast(c *ui.Canvas, msg string) {
+	b := c.Bounds()
+	w := min(ui.TextWidth(ui.Regular, 22, msg)+64, b.Dx()-2*edge)
+	r := image.Rect(b.Dx()/2-w/2, b.Max.Y-edge-24-64, b.Dx()/2+w/2, b.Max.Y-edge-24)
+	c.RoundRect(r, 32, color.RGBA{0x32, 0x32, 0x32, 0xff})
+	c.TextIn(r.Inset(24), ui.Regular, 22, ui.Center, msg, color.RGBA{0xff, 0xff, 0xff, 0xff})
+}
+
+func center(r image.Rectangle) image.Point { return r.Min.Add(r.Size().Div(2)) }

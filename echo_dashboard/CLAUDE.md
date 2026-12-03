@@ -129,7 +129,10 @@ ARM build as in PROTOCOL.md, "Files".
 3. ~~Settings and login~~: done in `internal/ui` and `internal/app` (`settings.go`, `pin.go`), with
    tests that act as the device over a real socket (`device_test.go`, `settings_test.go`). The tab
    'Updates' shows only the version until step 5.
-4. The screens.
+4. ~~The screens~~: done in `internal/app/dashboard.go`, with tests in `dashboard_test.go`. The task
+   icons come from `tools/gen_icons.py` (a cut-down Material Symbols font and the waste bin PNGs in
+   `internal/ui/icons`); run it again when the icon list changes. Lists that don't fit go in pages
+   (REQ-ECH-018).
 5. The backend's Echo upload on the upgrades page and its update API (REQ-BE-052, REQ-BE-053), then
    the self-update.
 6. CI:
