@@ -15,6 +15,7 @@ Neither app has a compiled-in backend URL. The user enters it in each app's sett
 - Commit messages are one short imperative sentence ending in a period, e.g. `Fix agenda colors, times, edit flow, and false offline banner.`
 - Never commit APKs (`*.apk` is gitignored).
 - APKs are signed with a keystore outside the repo, configured through `BUDDYPLAN_KEYSTORE*` / `BUDDYPLAN_KEY_*` in `~/.gradle/gradle.properties` (see README). Never commit keystores or passwords: the repo is public.
+- Echo Show releases are signed with an Ed25519 key outside the repo (`~/.config/buddyplan/echo-release.key`, or `BUDDYPLAN_ECHO_RELEASE_KEY` in CI). Only its public half is in `echo_dashboard/internal/update/key.go`.
 
 ## Backend
 - Run it locally with `cd backend && docker compose up --build` (port 8000, reads `backend/.env`).

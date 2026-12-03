@@ -248,8 +248,7 @@ func (a *App) drawSettings(c *ui.Canvas, th ui.Theme) {
 	case tabSysteem:
 		a.drawSysteem(c, th, content)
 	case tabUpdates:
-		c.TextIn(image.Rect(content.Min.X, content.Min.Y, content.Max.X, content.Min.Y+40), ui.Regular, ui.TextSize, ui.Left,
-			"Geïnstalleerde versie: "+a.opt.Version, th.Text)
+		a.drawUpdates(c, th, content)
 	}
 }
 

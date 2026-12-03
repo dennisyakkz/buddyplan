@@ -296,7 +296,7 @@ TITLE: Updates
 
 [REQUIREMENT]
 UID: REQ-DSH-050
-STATUS: Draft
+STATUS: Active
 TITLE: Updates from own server
 STATEMENT: >>>
 The app shall be able to update itself to a newer version published on the household's own Buddyplan server, without an app store or other distribution channel. The settings show the installed version and offer 'Controleer op updates'. When the server has a newer version, the app says so with its version and upload date and asks whether to install it; it installs only after the user confirms. It shall only install a version that comes from that server and is intact.

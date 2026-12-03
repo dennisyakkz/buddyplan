@@ -184,6 +184,10 @@ Release builds fail without them. Debug builds of the display app also use this 
 
 Do not commit built APK files; distribute them via your own release channel.
 
+### Signing the Echo Show app
+
+The Echo Show app (`echo_dashboard/`) only installs updates signed with the Ed25519 key whose public half is in `echo_dashboard/internal/update/key.go`. The private key is **never stored in this repository**; keep a backup of it. Make a key pair once with `go run ./cmd/echo-release keygen -out ~/.config/buddyplan/echo-release.key` (in `echo_dashboard/`), then put the printed public key in `key.go`. `go run ./cmd/echo-release pack` makes the release file that you upload on the backend's upgrades page; see `echo_dashboard/CLAUDE.md`.
+
 ## Optional: Afvalwijzer (Netherlands)
 
 Buddyplan includes an optional integration with Dutch household waste collection schedules via [mijnafvalwijzer.nl](https://www.mijnafvalwijzer.nl). Enable it in the web admin under **Persoonlijk → Afvalwijzer** to sync pickup dates and auto-create "buitenzetten" / "binnenzetten" tasks for family members.

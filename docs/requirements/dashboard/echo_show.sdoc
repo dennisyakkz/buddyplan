@@ -232,7 +232,7 @@ TITLE: Updates
 
 [REQUIREMENT]
 UID: REQ-ECH-030
-STATUS: Draft
+STATUS: Active
 TITLE: Self-update from own server
 STATEMENT: >>>
 'Controleer op updates' (REQ-DSH-050) shall ask the server's Echo update API (REQ-BE-053) for a newer version and, when there is one, ask 'Nieuwe versie <version> installeren?' with 'Installeren' and 'Later'. After 'Installeren' the app installs it at once, without a second confirmation: it shows 'Update wordt geïnstalleerd…', downloads the program, checks its size, SHA-256 and signature against a public key built into the app, writes it beside ``TECHO5_APP_NEW`` and renames it there, and exits with code 75. A version that fails a check is not installed, and the app says 'De update is niet geïnstalleerd: het bestand klopt niet.'.
@@ -248,10 +248,10 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-ECH-031
-STATUS: Draft
+STATUS: Active
 TITLE: No second try of a rolled back version
 STATEMENT: >>>
-When ``TECHO5_APP_ROLLED_BACK`` is set, the app shall not install a version with that SHA-256 again.
+When ``TECHO5_APP_ROLLED_BACK`` is set, the app shall not install a version with that SHA-256 again: 'Controleer op updates' says 'Versie <version> is teruggezet en wordt niet opnieuw geïnstalleerd.' and offers nothing.
 <<<
 RATIONALE: >>>
 Otherwise a version that dies at start would be downloaded and rolled back over and over.
@@ -259,5 +259,21 @@ Otherwise a version that dies at start would be downloaded and rolled back over 
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-030
+
+[REQUIREMENT]
+UID: REQ-ECH-032
+STATUS: Draft
+TITLE: Release file and signing key
+STATEMENT: >>>
+The release file shall be a zip with ``buddyplan-echo`` (the program), ``release.json`` (``version`` as X.Y.Z, ``size`` in bytes, ``sha256`` in hex) and ``release.sig``: the base64 Ed25519 signature of the text 'buddyplan-echo release', 'version <version>', 'size <size>' and 'sha256 <sha256>', each on its own line. ``cmd/echo-release`` makes the key pair and the release file, and refuses a program that is no 32-bit ARM Linux program or a key that is not the one built into the app. The private key is kept outside the repository; the public key is in ``internal/update/key.go``.
+<<<
+RATIONALE: >>>
+Signing the version with the hash keeps an old signed program from being offered as a new version.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-030
+- TYPE: Parent
+  VALUE: REQ-BE-052
 
 [[/SECTION]]

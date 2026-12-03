@@ -129,7 +129,7 @@ type running struct {
 }
 
 // start runs an app on a fresh data directory, with settings written there first.
-func start(t *testing.T, st *store.Settings) *running {
+func start(t *testing.T, st *store.Settings, opts ...func(*Options)) *running {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "be") // short: a unix socket path is limited to about 100 bytes
 	if err != nil {
@@ -143,7 +143,11 @@ func start(t *testing.T, st *store.Settings) *running {
 		}
 	}
 	r := &running{socket: filepath.Join(dir, "s"), data: data, done: make(chan error, 1)}
-	r.app, err = New(Options{Env: host.Env{Socket: r.socket, Data: data, OSVersion: "v1.0.0"}, Version: "test"})
+	o := Options{Env: host.Env{Socket: r.socket, Data: data, OSVersion: "v1.0.0"}, Version: "test"}
+	for _, f := range opts {
+		f(&o)
+	}
+	r.app, err = New(o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -323,6 +327,12 @@ func TestControlsClearOfTheEdges(t *testing.T) {
 		"day view": func() { r.app.openDayView(0, data.WeekDay{}, "") },
 		"task":     func() { r.app.closeDayView(); r.app.dash.popup = &data.TodoItem{ID: "1"} },
 		"expired":  func() { r.app.dash.popup, r.app.dash.expired = nil, true },
+		"update": func() {
+			r.app.dash.expired = false
+			r.app.showSettings(tabUpdates)
+			r.app.upd.status = msgAvailable
+			r.app.upd.offer = &api.EchoRelease{Version: "1.1.0", UploadedAt: "2026-12-03T10:15:00"}
+		},
 	}
 	for i, name := range tabNames {
 		screens["tab "+name] = func() {

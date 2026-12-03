@@ -133,9 +133,21 @@ ARM build as in PROTOCOL.md, "Files".
    icons come from `tools/gen_icons.py` (a cut-down Material Symbols font and the waste bin PNGs in
    `internal/ui/icons`); run it again when the icon list changes. Lists that don't fit go in pages
    (REQ-ECH-018).
-5. The backend's Echo upload on the upgrades page and its update API (REQ-BE-052, REQ-BE-053), then
-   the self-update.
+5. ~~Backend upload, update API and self-update~~: done. The backend's part is
+   `backend/app/services/echo_upgrade_service.py` and `/api/app/echo-upgrade*`. The app's part is
+   `internal/update` and `internal/app/updates.go`. `cmd/echo-release` makes the release file (REQ-ECH-032).
+   - The signing key is Ed25519. The private key is `~/.config/buddyplan/echo-release.key` on the
+     maintainer's machine, never in the repo. The public key is in `internal/update/key.go`.
+   - A new key means a new `key.go`. Devices on the old version then refuse releases signed with the
+     new key, so they must be updated by hand once (PROTOCOL.md, "Files").
+   - To release by hand:
+     ```
+     GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -o bin/buddyplan-echo ./cmd/buddyplan-echo
+     go run ./cmd/echo-release pack -key ~/.config/buddyplan/echo-release.key -program bin/buddyplan-echo -out buddyplan-echo-X.Y.Z.zip
+     ```
+     Then upload the zip on the backend's upgrades page.
 6. CI:
    - an `echo` job in `.github/workflows/app-tests.yml` already runs vet, test, gofmt and the ARM
      build on PRs;
-   - still to add: a release step that builds and signs the binary for the update endpoint.
+   - still to add: a release step that builds the binary and packs it with `cmd/echo-release`, with the
+     private key from the secret `BUDDYPLAN_ECHO_RELEASE_KEY` (the PEM's contents).

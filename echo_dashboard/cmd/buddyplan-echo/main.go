@@ -4,7 +4,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
+	"os"
 	"os/signal"
 	"syscall"
 
@@ -32,7 +34,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := a.Run(ctx, ln); err != nil {
+	err = a.Run(ctx, ln)
+	if errors.Is(err, app.ErrRestart) {
+		log.Print("buddyplan-echo: a new version is ready, asking the device to start it")
+		os.Exit(host.RestartCode) // REQ-ECH-030
+	}
+	if err != nil {
 		log.Fatal(err)
 	}
 	log.Print("buddyplan-echo stopped")

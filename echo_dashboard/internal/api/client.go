@@ -187,10 +187,94 @@ func (c *Client) bust(q url.Values) url.Values {
 	return q
 }
 
+// EchoRelease is the Echo Show program on the server (REQ-BE-053); Version is "" when there is none.
+type EchoRelease struct {
+	Version    string `json:"version"`
+	Size       int64  `json:"size"`
+	SHA256     string `json:"sha256"`
+	UploadedAt string `json:"uploaded_at"`
+}
+
+// EchoUpgrade asks which Echo Show program the server has.
+func (c *Client) EchoUpgrade(ctx context.Context) (EchoRelease, error) {
+	var out struct {
+		Version    *string `json:"version"`
+		Size       *int64  `json:"size"`
+		SHA256     *string `json:"sha256"`
+		UploadedAt *string `json:"uploaded_at"`
+	}
+	err := c.do(ctx, http.MethodGet, "api/app/echo-upgrade", c.bust(nil), nil, &out)
+	r := EchoRelease{}
+	if out.Version != nil {
+		r.Version = *out.Version
+	}
+	if out.Size != nil {
+		r.Size = *out.Size
+	}
+	if out.SHA256 != nil {
+		r.SHA256 = *out.SHA256
+	}
+	if out.UploadedAt != nil {
+		r.UploadedAt = *out.UploadedAt
+	}
+	return r, err
+}
+
+// EchoSignature is the release signature of the server's Echo Show program, as base64 text.
+func (c *Client) EchoSignature(ctx context.Context) (string, error) {
+	var b strings.Builder
+	if err := c.Download(ctx, "api/app/echo-upgrade/signature", &b, 1024); err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(b.String()), nil
+}
+
+// ErrTooLarge is a download longer than its limit.
+var ErrTooLarge = errors.New("api: download te groot")
+
+// Download copies the body of path to w, at most limit bytes. It has no overall time limit (a
+// program takes a while over Wi-Fi), only ctx's and the transport's connect and header timeouts.
+func (c *Client) Download(ctx context.Context, path string, w io.Writer, limit int64) error {
+	hc := c.HTTP
+	if hc == nil {
+		hc = http.DefaultClient
+	}
+	resp, err := c.send(ctx, &http.Client{Transport: hc.Transport}, http.MethodGet, path, c.bust(nil), nil)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	n, err := io.Copy(w, io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return err
+	}
+	if n > limit {
+		return ErrTooLarge
+	}
+	return nil
+}
+
 func (c *Client) do(ctx context.Context, method, path string, q url.Values, body, out any) error {
+	hc := c.HTTP
+	if hc == nil {
+		hc = http.DefaultClient
+	}
+	resp, err := c.send(ctx, hc, method, path, q, body)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if out == nil {
+		return nil
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(out)
+}
+
+// send makes a request and gives the response of a 2xx answer, an error for any other.
+func (c *Client) send(ctx context.Context, hc *http.Client, method, path string, q url.Values, body any) (*http.Response, error) {
 	base := strings.TrimRight(strings.TrimSpace(c.BaseURL()), "/")
 	if base == "" {
-		return errors.New("api: geen serveradres ingesteld")
+		return nil, errors.New("api: geen serveradres ingesteld")
 	}
 	u := base + "/" + path
 	if len(q) > 0 {
@@ -200,13 +284,13 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		rd = bytes.NewReader(b)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, u, rd)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -219,25 +303,22 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 			req.Header.Set("Authorization", "Bearer "+t)
 		}
 	}
-	hc := c.HTTP
-	if hc == nil {
-		hc = http.DefaultClient
-	}
 	resp, err := hc.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	defer resp.Body.Close()
+	var bad error
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized:
-		return ErrAuth
+		bad = ErrAuth
 	case resp.StatusCode == http.StatusForbidden:
-		return ErrForbidden
+		bad = ErrForbidden
 	case resp.StatusCode < 200 || resp.StatusCode > 299:
-		return &StatusError{Code: resp.StatusCode}
+		bad = &StatusError{Code: resp.StatusCode}
 	}
-	if out == nil {
-		return nil
+	if bad != nil {
+		resp.Body.Close()
+		return nil, bad
 	}
-	return json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(out)
+	return resp, nil
 }

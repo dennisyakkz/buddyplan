@@ -26,6 +26,19 @@ type Server struct {
 	Logins   []map[string]string // bodies of POST /api/auth/login
 	Users    []map[string]any    // GET /api/app/users; nil gives one person
 	Queries  []map[string]string // query of each request
+
+	// The Echo Show update API (REQ-BE-053): no release while Echo.Version is "".
+	Echo        EchoRelease
+	EchoProgram []byte
+	EchoSig     string
+}
+
+// EchoRelease is the answer of /api/app/echo-upgrade.
+type EchoRelease struct {
+	Version    string `json:"version"`
+	Size       int64  `json:"size"`
+	SHA256     string `json:"sha256"`
+	UploadedAt string `json:"uploaded_at"`
 }
 
 // New starts a server that accepts token.
@@ -125,6 +138,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out = map[string]any{"ok": true, "status": status}
+	case r.URL.Path == "/api/app/echo-upgrade":
+		if s.Echo.Version == "" {
+			out = map[string]any{"version": nil, "size": nil, "sha256": nil, "uploaded_at": nil}
+		} else {
+			out = s.Echo
+		}
+	case r.URL.Path == "/api/app/echo-upgrade/download":
+		_, _ = w.Write(s.EchoProgram)
+		return
+	case r.URL.Path == "/api/app/echo-upgrade/signature":
+		_, _ = w.Write([]byte(s.EchoSig))
+		return
 	case r.URL.Path == "/api/app/users":
 		out = s.Users
 		if s.Users == nil {

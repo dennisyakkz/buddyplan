@@ -21,7 +21,7 @@ An administrator shall be able to upload a new display app APK. The API shall re
 
 [REQUIREMENT]
 UID: REQ-BE-052
-STATUS: Draft
+STATUS: Active
 TITLE: Echo Show program upload
 STATEMENT: >>>
 On the same admin page as the display APK, an administrator shall be able to upload a new Echo Show app as the release file the release build makes, which holds the program, its version and its signature. The page shows the version and upload date of the current one. The backend refuses, with a Dutch message and without changing the current version, a file that is not such a release file, a program that is not a 32-bit ARM Linux program or is larger than 128 MB, and a version that is not newer than the current one.
@@ -35,7 +35,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-053
-STATUS: Draft
+STATUS: Active
 TITLE: Echo Show update API
 STATEMENT: >>>
 The API shall report to logged-in devices the version, size, SHA-256 and upload date of the current Echo Show program, or that there is none, and serve the program and its signature for download to logged-in devices.

@@ -5,6 +5,7 @@ package app
 
 import (
 	"context"
+	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"image"
@@ -38,6 +39,8 @@ type Options struct {
 	Version string
 	Now     func() time.Time // time.Now when nil
 	HTTP    *api.Client      // built from the settings when nil (tests pass their own)
+	// ReleaseKey checks updates; update.ReleaseKey when nil (tests pass their own).
+	ReleaseKey ed25519.PublicKey
 }
 
 // App is the running dashboard.
@@ -59,6 +62,9 @@ type App struct {
 	viewWeek  atomic.Pointer[string] // the Monday on screen, "" for the current week; read by the syncer
 	tracker   *data.DayTracker
 	dash      dashUI
+	upd       updatesUI
+	restarted bool               // an update is in place: Run returns ErrRestart
+	stop      context.CancelFunc // ends Run
 	dayIdle   time.Duration
 	toastTime time.Duration
 
@@ -134,6 +140,8 @@ func (a *App) post(f func()) { a.posts <- f }
 // Run serves the device on ln until ctx ends. It keeps syncing whether or not the device is connected
 // (REQ-ECH-005).
 func (a *App) Run(ctx context.Context, ln net.Listener) error {
+	ctx, a.stop = context.WithCancel(ctx)
+	defer a.stop()
 	a.ctx = ctx
 	if a.loggedIn() {
 		a.startSync(ctx)
@@ -157,12 +165,21 @@ func (a *App) Run(ctx context.Context, ln net.Listener) error {
 		select {
 		case <-ctx.Done():
 			a.shutdown()
+			if a.restarted {
+				return ErrRestart
+			}
 			return nil
 		case f := <-a.posts:
 			f()
 			a.maybeRender()
 		}
 	}
+}
+
+// restart ends Run with ErrRestart, once the new version is at TECHO5_APP_NEW.
+func (a *App) restart() {
+	a.restarted = true
+	a.stop()
 }
 
 // shutdown stops syncing and waits up to 4 seconds for files being written: the device kills the app
@@ -344,6 +361,12 @@ func (a *App) Frame(w, h int) *ui.Canvas {
 	}
 	if a.dash.toast != "" {
 		drawToast(c, a.dash.toast)
+	}
+	if a.upd.offer != nil {
+		a.drawUpdatePrompt(c, th, *a.upd.offer)
+	}
+	if a.upd.installing {
+		drawInstalling(c, th)
 	}
 	return c
 }

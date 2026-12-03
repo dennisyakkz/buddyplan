@@ -287,6 +287,9 @@ TITLE: Only verified versions are installed
 STATEMENT: >>>
 With a fake update endpoint: 'Controleer op updates' with a newer version asks to install it, and 'Later' changes nothing. After 'Installeren' a correctly signed version ends up at ``TECHO5_APP_NEW`` and the updater asks to exit with 75; a version with a wrong size, hash or signature is not written and the message says so.
 <<<
+TEST: >>>
+echo_dashboard/internal/app/updates_test.go: TestUpdateFromTheSettings, TestBadUpdateIsRefused; echo_dashboard/internal/update/update_test.go: TestInstallsAVerifiedRelease, TestRefusesBadReleases, TestNewer
+<<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-030
@@ -299,12 +302,30 @@ TITLE: Rolled back version is skipped
 STATEMENT: >>>
 With ``TECHO5_APP_ROLLED_BACK`` set to the SHA-256 the endpoint offers, the updater does not download or install it.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the self-update is built.
+TEST: >>>
+echo_dashboard/internal/update/update_test.go: TestRolledBackVersionIsSkipped; echo_dashboard/internal/app/updates_test.go: TestRolledBackUpdateIsNotOffered
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-031
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-032
+METHOD: Test
+TITLE: Release file and signing key
+STATEMENT: >>>
+The app and the backend build the same signed text. ``echo-release pack`` of a real ARM build gives a release file the backend accepts, and refuses an x86-64 program.
+<<<
+TEST: >>>
+echo_dashboard/internal/update/update_test.go: TestSignedMessage, TestReleaseKey; backend/tests/test_echo_upgrade.py: test_signed_message_is_the_apps
+<<<
+COMMENT: >>>
+``echo-release pack`` was run by hand on 2026-12-03 (ARM build accepted by the backend's check, x86-64 refused); CI does it with the release (step 6).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-032
   ROLE: Verifies
 
 [[/SECTION]]
@@ -604,6 +625,21 @@ COMMENT: >>>
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-027
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-150
+METHOD: Test
+TITLE: Updates from own server
+STATEMENT: >>>
+The tab 'Updates' shows the installed version; 'Controleer op updates' asks to log in first without a login, says when the server has nothing or nothing newer, and offers a newer version with its version and upload date, installed only after 'Installeren' and only when it checks out.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/updates_test.go: TestUpdateCheckNeedsALogin, TestUpdateFromTheSettings, TestBadUpdateIsRefused
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-050
   ROLE: Verifies
 
 [[/SECTION]]
