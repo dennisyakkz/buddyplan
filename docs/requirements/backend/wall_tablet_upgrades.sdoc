@@ -1,5 +1,5 @@
 [DOCUMENT]
-TITLE: Wall tablet upgrades
+TITLE: Wall dashboard upgrades
 OPTIONS:
   VIEW_STYLE: Table
 
@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Distribution of the wall tablet APK. UIDs: REQ-BE-050, 052 .. 059.
+Distribution of new versions of the wall dashboards: the Android tablet APK and the Echo Show program. UIDs: REQ-BE-050, 052 .. 059.
 <<<
 
 [REQUIREMENT]
@@ -18,3 +18,31 @@ TITLE: Display APK distribution
 STATEMENT: >>>
 An administrator shall be able to upload a new display app APK. The API shall report the uploaded version to the tablets and serve the APK for download to logged-in devices.
 <<<
+
+[REQUIREMENT]
+UID: REQ-BE-052
+STATUS: Draft
+TITLE: Echo Show program upload
+STATEMENT: >>>
+On the same admin page as the display APK, an administrator shall be able to upload a new Echo Show app as the release file the release build makes, which holds the program, its version and its signature. The page shows the version and upload date of the current one. The backend refuses, with a Dutch message and without changing the current version, a file that is not such a release file, a program that is not a 32-bit ARM Linux program or is larger than 128 MB, and a version that is not newer than the current one.
+<<<
+RATIONALE: >>>
+The backend does not sign: the signing key stays with the release build, and the Echo Show app checks the signature itself (REQ-ECH-030).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-050
+
+[REQUIREMENT]
+UID: REQ-BE-053
+STATUS: Draft
+TITLE: Echo Show update API
+STATEMENT: >>>
+The API shall report to logged-in devices the version, size, SHA-256 and upload date of the current Echo Show program, or that there is none, and serve the program and its signature for download to logged-in devices.
+<<<
+COMMENT: >>>
+Planned as ``GET /api/app/echo-upgrade``, ``/api/app/echo-upgrade/download`` and ``/api/app/echo-upgrade/signature``, beside ``/api/app/dashboard-upgrade``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-052

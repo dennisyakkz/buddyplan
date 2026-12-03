@@ -1,5 +1,5 @@
 [DOCUMENT]
-TITLE: Wall tablet upgrades
+TITLE: Wall dashboard upgrades
 OPTIONS:
   VIEW_STYLE: Table
 
@@ -11,3 +11,38 @@ STATEMENT: >>>
 How the requirements in ``docs/requirements/backend/wall_tablet_upgrades.sdoc`` are verified.
 <<<
 
+[VERIFICATION]
+UID: VER-BE-052
+METHOD: Test
+TITLE: Echo Show upload is checked
+STATEMENT: >>>
+An administrator uploads a valid release file: it becomes the current version. A file that is no release file, a program for another architecture, and a version not newer than the current one are refused with a Dutch message and leave the current version as it was. A non-administrator cannot upload.
+<<<
+TEST: >>>
+backend/tests/test_echo_upgrade.py
+<<<
+COMMENT: >>>
+Test names are filled in when the tests are written.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-052
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-053
+METHOD: Test
+TITLE: Echo Show update API
+STATEMENT: >>>
+Without an upload the API reports that there is none. After an upload it reports version, size, SHA-256 and date, and the downloads return the program and the signature from the release file. Without a token all three are refused.
+<<<
+TEST: >>>
+backend/tests/test_echo_upgrade.py
+<<<
+COMMENT: >>>
+Test names are filled in when the tests are written.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-053
+  ROLE: Verifies

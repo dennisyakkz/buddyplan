@@ -1,0 +1,271 @@
+[DOCUMENT]
+TITLE: Echo Show 8
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the Echo Show app (``echo_dashboard/``) meets its own requirements. Automated tests run with ``go test ./...`` in ``echo_dashboard/``; screens are tested off-device as golden PNGs in ``internal/ui/testdata``. UIDs: VER-ECH-001 ..
+
+Verifications of the generic dashboard requirements on the Echo Show are added here as each part is built. Until a generic requirement has one here, the Echo Show app does not yet meet it.
+<<<
+
+[[SECTION]]
+TITLE: Device and protocol
+
+[VERIFICATION]
+UID: VER-ECH-001
+METHOD: Test
+TITLE: Static ARM build and the socket
+STATEMENT: >>>
+CI builds ``./cmd/buddyplan-echo`` with ``GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0`` (job ``echo`` in ``.github/workflows/app-tests.yml``). A test reads the environment, listens on a socket path where a stale file was left, and accepts a hello.
+<<<
+TEST: >>>
+echo_dashboard/internal/host/host_test.go
+<<<
+COMMENT: >>>
+Test names are filled in when the tests are written. A run on the device under TECHO5 is to be demonstrated once.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-001
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-002
+METHOD: Test
+TITLE: Another protocol version is refused
+STATEMENT: >>>
+A fake device sends a hello with protocol 2. Expected: the app sends a kind 2 problem naming both versions, closes the connection, and accepts the next one.
+<<<
+TEST: >>>
+echo_dashboard/internal/host/host_test.go
+<<<
+COMMENT: >>>
+Test names are filled in when the tests are written.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-002
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-003
+METHOD: Test
+TITLE: Layout follows the hello
+STATEMENT: >>>
+Every screen renders to a golden PNG at 1280×800. A hello with another size gets only the problem message naming that size.
+<<<
+TEST: >>>
+echo_dashboard/internal/ui
+<<<
+COMMENT: >>>
+Test names are filled in when the screens are built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-003
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-004
+METHOD: Test
+TITLE: Whole screen first
+STATEMENT: >>>
+A fake device connects twice. Expected: the first message on each connection is a raw rectangle covering the whole screen from the hello.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the tests are written.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-004
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-005
+METHOD: Test
+TITLE: Sync runs without a connection
+STATEMENT: >>>
+With a fake server and no device connected, the sync loop checks for changes every minute (fake clock) and updates the cache.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the data layer is built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-005
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-006
+METHOD: Demonstration
+TITLE: Stops on SIGTERM
+STATEMENT: >>>
+Run the app under ``techo5-app-fake`` and stop the fake. Expected: ``app-fake/app.log`` shows the app stopping within 5 seconds, and the files in its data directory are complete.
+<<<
+COMMENT: >>>
+Not automated: depends on process signals and the OS's supervisor. Not yet performed.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-006
+  ROLE: Verifies
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Touch and keyboard
+
+[VERIFICATION]
+UID: VER-ECH-010
+METHOD: Test
+TITLE: Tap recognition
+STATEMENT: >>>
+A ``tap``, and a ``down``/``up`` 10 pixels apart, are taps; a ``down``/``up`` 30 pixels apart is not.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the input handling is built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-010
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-011
+METHOD: Test
+TITLE: Swipe recognition
+STATEMENT: >>>
+A horizontal swipe of 150 pixels right to left goes to the next week, left to right to the previous week; a swipe of 50 pixels, or a mostly vertical one, changes nothing.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the input handling is built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-011
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-012
+METHOD: Test
+TITLE: Controls clear of the edges
+STATEMENT: >>>
+For every screen at 1280×800, the hit areas of all controls lie at least 20 pixels from the left, top and right edges.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the screens are built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-012
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-013
+METHOD: Test
+TITLE: Settings fields and the keyboard
+STATEMENT: >>>
+Tapping each settings field sends a kind 5 message with its label and kind, and an empty value for the password. Characters, Backspace and Enter followed by done change the field; done alone leaves it as it was.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the settings are built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-013
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-014
+METHOD: Test
+TITLE: PIN on the app's own keypad
+STATEMENT: >>>
+With a PIN set, a tap on the settings button shows the keypad and sends no keyboard message (kind 5). Taps on the digits of a wrong PIN show 'Onjuiste pincode' and clear the dots; the right PIN opens the settings.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the settings are built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-014
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-DSH-011
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-015
+METHOD: Demonstration
+TITLE: TECHO5 settings from the app's settings
+STATEMENT: >>>
+On the device, open the app's settings and tap 'Systeeminstellingen openen'. Expected: the TECHO5 settings come up.
+<<<
+COMMENT: >>>
+Not automated: it is the OS that shows its settings. Waits for the protocol change (REQ-ECH-015).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-015
+  ROLE: Verifies
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Storage
+
+[VERIFICATION]
+UID: VER-ECH-020
+METHOD: Test
+TITLE: Atomic files in the data directory
+STATEMENT: >>>
+Settings, token and cache are saved in and read back from a temporary data directory. A write interrupted before the rename leaves the previous file readable.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the data layer is built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-020
+  ROLE: Verifies
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Updates
+
+[VERIFICATION]
+UID: VER-ECH-030
+METHOD: Test
+TITLE: Only verified versions are installed
+STATEMENT: >>>
+With a fake update endpoint: 'Controleer op updates' with a newer version asks to install it, and 'Later' changes nothing. After 'Installeren' a correctly signed version ends up at ``TECHO5_APP_NEW`` and the updater asks to exit with 75; a version with a wrong size, hash or signature is not written and the message says so.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the self-update is built. Also to be demonstrated once under ``techo5-app-fake``, which runs the OS's own supervisor.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-030
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-031
+METHOD: Test
+TITLE: Rolled back version is skipped
+STATEMENT: >>>
+With ``TECHO5_APP_ROLLED_BACK`` set to the SHA-256 the endpoint offers, the updater does not download or install it.
+<<<
+COMMENT: >>>
+Test file and names are filled in when the self-update is built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-031
+  ROLE: Verifies
+
+[[/SECTION]]

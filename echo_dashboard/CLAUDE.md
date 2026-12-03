@@ -56,6 +56,13 @@ repository, `github.com/dennisyakkz/techo5`, by another session. This module is 
   The OS puts it in place and rolls back a version that dies within 2 minutes.
   - Never install a version whose SHA-256 is in `TECHO5_APP_ROLLED_BACK`.
   - The OS does not verify where a binary came from, so that is the app's job.
+- **The settings PIN stays, as on the tablet** (REQ-DSH-011, REQ-ECH-014): only who knows it opens
+  the settings. Behind it come the app's settings first, with a button to the OS's settings
+  (REQ-DSH-013). The app cannot open those under protocol 1: REQ-ECH-015 waits for a protocol change
+  the user takes to the OS session.
+- **Updates are confirmed once in the app, then installed at once** (REQ-ECH-030), where the tablet
+  has Android's installer confirm a second time.
+- **Only the Echo Show 8 (1280×800) for now** (REQ-ECH-003). Another size gets a problem message.
 - **The version follows the rest of Buddyplan.** `internal/version/version.go` is set by
   `scripts/bump_version.py` like the other apps' versions.
 
@@ -72,8 +79,6 @@ repository, `github.com/dennisyakkz/techo5`, by another session. This module is 
 - All user-facing text is Dutch.
 - Test screens off-device by rendering them to PNG, for example golden-image tests in
   `internal/ui/testdata`.
-- **Open question for the user:** does the PIN for settings stay, and for what? The tablet app has one
-  (`PinEntryDialog`).
 
 ## Developing
 
@@ -108,15 +113,17 @@ ARM build as in PROTOCOL.md, "Files".
 
 ## Work still to do, in order
 
-1. **Requirements first** (`.claude/rules/requirements-first.md`):
-   - Create `docs/requirements/echo/` and `docs/verifications/echo/`, with a new UID prefix
-     (`REQ-ECH-`/`VER-ECH-`), wired into the StrictDoc config and index like the other apps.
-   - Port the dashboard requirements that apply, with a `Parent` relation to the `REQ-DSH-` ones.
-   - Get the user's agreement before writing code.
+1. **Requirements first** (`.claude/rules/requirements-first.md`): done as Draft in
+   `docs/requirements/dashboard/echo_show.sdoc` (`REQ-ECH-`), below the generic dashboard
+   requirements in `generic.sdoc` (`REQ-DSH-`). Verifications are in
+   `docs/verifications/dashboard/echo_show.sdoc`. Add a `VER-ECH-` verification for each generic
+   requirement as the part that meets it is built, and fill in the test names. Get the user's
+   agreement on the Draft requirements before writing code.
 2. Data layer and its tests (no screen).
 3. Settings and login, typed on the device.
 4. The screens.
-5. The backend's Echo update endpoint (a backend requirement too) and the self-update.
+5. The backend's Echo upload on the upgrades page and its update API (REQ-BE-052, REQ-BE-053), then
+   the self-update.
 6. CI:
    - an `echo` job in `.github/workflows/app-tests.yml` already runs vet, test, gofmt and the ARM
      build on PRs;

@@ -1,0 +1,58 @@
+[DOCUMENT]
+TITLE: Android wall tablet
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Requirements only for the Android wall tablet app in ``dashboard_app/`` (Buddyplan Display). It also meets all generic dashboard requirements (``generic.sdoc``). UIDs: REQ-TAB-001 ..; REQ-DSH-040, 042 and 043 kept their UIDs when they moved here from the single dashboard document.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-040
+STATUS: Draft
+TITLE: Always on
+STATEMENT: >>>
+While the dashboard is shown the screen shall stay on and the app shall run full screen.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-042
+STATUS: Draft
+TITLE: Home screen
+STATEMENT: >>>
+The app shall be selectable as the tablet's home screen (launcher) and offer a list of installed apps to start.
+<<<
+RATIONALE: >>>
+Turns the tablet into a simple kiosk.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-043
+STATUS: Draft
+TITLE: APK updates from own server
+STATEMENT: >>>
+The app shall get a newer display APK from the server (REQ-DSH-050) and hand it to Android's installer, which asks the user to confirm once more before it installs.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-050
+- TYPE: Parent
+  VALUE: REQ-BE-050
+
+[REQUIREMENT]
+UID: REQ-TAB-001
+STATUS: Draft
+TITLE: Battery information
+STATEMENT: >>>
+The settings shall show the tablet's battery information: charge level, charging status, which charger is connected (USB, mains, wireless), current, voltage, temperature and battery health, as far as the tablet reports them.
+<<<
+RATIONALE: >>>
+The tablet hangs on the wall on a charger for months; this shows whether the battery is still healthy.
+<<<
+COMMENT: >>>
+Existing behaviour (``BatteryInfoReader``), described here because no requirement covered it.
+<<<
