@@ -173,10 +173,11 @@ object DataRepository {
         }
     }
 
-    suspend fun login(context: Context, username: String, password: String): LoginResult? =
+    /** Logs in to [serverUrl], which is saved only after a successful login (REQ-DSH-015). */
+    suspend fun login(context: Context, serverUrl: String, username: String, password: String): LoginResult? =
         withContext(Dispatchers.IO) {
             try {
-                val api = ApiClient.getApi(context)
+                val api = ApiClient.forLogin(serverUrl)
                 val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
                 val response = api.login(
                     mapOf(

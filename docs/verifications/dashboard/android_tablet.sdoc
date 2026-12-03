@@ -210,4 +210,22 @@ RELATIONS:
   VALUE: REQ-DSH-050
   ROLE: Verifies
 
+[VERIFICATION]
+UID: VER-TAB-005
+METHOD: Test
+TITLE: Login changes nothing until it succeeds
+STATEMENT: >>>
+The URL is kept without a trailing '/', empty fields give 'Vul gebruikersnaam en wachtwoord in', and the texts are those of the requirement. ``SettingsActivity`` saves the URL, token and name and discards the cache only after ``DataRepository.login`` succeeded, which logs in with ``ApiClient.forLogin`` (no token).
+<<<
+TEST: >>>
+dashboard_app/app/src/test/java/nl/buddyplan/display/data/LoginFormTest.kt: serverUrlIsKeptWithoutTrailingSlash, emptyUserNameOrPasswordKeepsTheLoginFromStarting, messagesMatchTheRequirement
+<<<
+COMMENT: >>>
+The order in ``SettingsActivity`` is Android code and checked by inspection; on the tablet, a failed login with a changed URL is to be demonstrated once.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-015
+  ROLE: Verifies
+
 [[/SECTION]]
