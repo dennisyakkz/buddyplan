@@ -228,4 +228,19 @@ RELATIONS:
   VALUE: REQ-DSH-015
   ROLE: Verifies
 
+[VERIFICATION]
+UID: VER-TAB-006
+METHOD: Demonstration
+TITLE: Day view closes after two minutes without a touch
+STATEMENT: >>>
+Open a day, then touch the screen (without leaving the day) every minute for three minutes: the day view stays open. Then leave it alone: it closes two minutes after the last touch.
+<<<
+COMMENT: >>>
+Not automated: ``MainActivity`` restarts the wait on every touch (``dispatchTouchEvent``), which needs an Android device. Not yet performed.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-023
+  ROLE: Verifies
+
 [[/SECTION]]
