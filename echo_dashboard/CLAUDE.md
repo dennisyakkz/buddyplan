@@ -39,6 +39,10 @@ repository, `github.com/dennisyakkz/techo5`, by another session. This module is 
   - Settings, the login token and the offline cache live there.
   - That directory survives OS updates and reboots, and nothing else touches it.
 - The network is the device's Wi-Fi. The OS owns Wi-Fi, sound and the device's own settings.
+- The OS also keeps the clock right and sets the local time zone, and it has a CA certificate bundle
+  (the user's decision, 2026-12-03; PROTOCOL.md v1 doesn't say so yet). So the app uses `time.Now()`
+  in `time.Local` and Go's system certificates, and carries no time zone data or certificates of its
+  own.
 
 ## Decisions the user made (2026-12-03)
 

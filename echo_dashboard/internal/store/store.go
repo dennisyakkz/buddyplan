@@ -20,9 +20,6 @@ const (
 	cacheFile    = "cache.json"
 )
 
-// DefaultTimeZone is the zone "today" is taken in until the settings say otherwise.
-const DefaultTimeZone = "Europe/Amsterdam"
-
 // Settings are what the user set on the device, and the login.
 type Settings struct {
 	ServerURL  string `json:"server_url"`
@@ -37,8 +34,7 @@ type Settings struct {
 	UserEnabled map[int]bool   `json:"user_enabled,omitempty"`
 	UserColors  map[int]string `json:"user_colors,omitempty"`
 
-	DarkMode bool   `json:"dark_mode"`
-	TimeZone string `json:"time_zone,omitempty"`
+	DarkMode bool `json:"dark_mode"`
 }
 
 // Cache is the last dashboard data received, with the server's etag of it.
@@ -68,9 +64,6 @@ func (s Store) LoadSettings() (Settings, error) {
 		if err := s.SaveSettings(st); err != nil {
 			return st, err
 		}
-	}
-	if st.TimeZone == "" {
-		st.TimeZone = DefaultTimeZone
 	}
 	return st, nil
 }

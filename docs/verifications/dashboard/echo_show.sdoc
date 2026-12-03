@@ -104,24 +104,6 @@ RELATIONS:
   ROLE: Verifies
 
 [VERIFICATION]
-UID: VER-ECH-007
-METHOD: Test
-TITLE: Today in the set time zone, without device files
-STATEMENT: >>>
-At 23:30 UTC on 21 November, 'today' in Europe/Amsterdam is 22 November. The ARM build imports ``time/tzdata`` and ``golang.org/x/crypto/x509roots/fallback``; the CI build of ``./cmd/buddyplan-echo`` includes them.
-<<<
-TEST: >>>
-echo_dashboard/internal/data/data_test.go: TestTodayUsesTheClocksZone
-<<<
-COMMENT: >>>
-An https server on the device itself is to be demonstrated once.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REQ-ECH-007
-  ROLE: Verifies
-
-[VERIFICATION]
 UID: VER-ECH-006
 METHOD: Demonstration
 TITLE: Stops on SIGTERM

@@ -15,7 +15,7 @@ func TestSettingsAndCacheRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.DeviceID == "" || st.TimeZone != DefaultTimeZone {
+	if st.DeviceID == "" {
 		t.Fatalf("new settings %+v", st)
 	}
 	st.ServerURL, st.Token, st.UserColors = "https://planner.example", "tok", map[int]string{3: "groen"}

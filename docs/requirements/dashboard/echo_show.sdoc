@@ -10,7 +10,7 @@ IMPORT_FROM_FILE: @requirement
 STATEMENT: >>>
 Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, version 1 (``echo_dashboard/PROTOCOL.md``); these requirements ask nothing of the device beyond it.
 
-Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound and the device's own settings. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
+Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
 
 UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates.
 <<<
@@ -80,22 +80,6 @@ On ``SIGTERM`` the app shall finish writing what it keeps (REQ-ECH-020) and exit
 RATIONALE: >>>
 The device kills the app 5 seconds after ``SIGTERM``.
 <<<
-
-[REQUIREMENT]
-UID: REQ-ECH-007
-STATUS: Draft
-TITLE: Own time zone data and certificates
-STATEMENT: >>>
-The app shall carry its own time zone database and CA certificates. It takes 'today' (REQ-DSH-006) in the time zone from its settings, Europe/Amsterdam unless set otherwise, and shall reach a server address with ``https`` also when the device has no certificates of its own.
-<<<
-RATIONALE: >>>
-Protocol version 1 promises neither a time zone nor certificates on the device. With UTC alone, 'today' would be wrong until 01:00 or 02:00.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REQ-DSH-006
-- TYPE: Parent
-  VALUE: REQ-DSH-010
 
 [[/SECTION]]
 

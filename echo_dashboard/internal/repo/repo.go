@@ -52,11 +52,11 @@ type Repo struct {
 	mu     sync.Mutex
 	server Server
 	store  store.Store
-	now    func() time.Time // in the dashboard's time zone
+	now    func() time.Time // time.Now: the OS's clock and time zone
 	cache  store.Cache
 }
 
-// New loads the cache from st. now gives the time in the zone "today" is taken in.
+// New loads the cache from st. now is time.Now outside tests: "today" is the OS's local date.
 func New(server Server, st store.Store, now func() time.Time) (*Repo, error) {
 	c, err := st.LoadCache()
 	if err != nil {

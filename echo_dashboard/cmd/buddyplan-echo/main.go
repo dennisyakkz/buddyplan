@@ -11,12 +11,6 @@ import (
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/host"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/version"
-
-	// PROTOCOL.md promises neither a time zone database nor CA certificates on the device, so the
-	// binary carries its own: "today" is taken in the zone from the settings (REQ-DSH-006), and an
-	// https server address must work. The fallback roots are used only when the system has none.
-	_ "golang.org/x/crypto/x509roots/fallback"
-	_ "time/tzdata"
 )
 
 func main() {
