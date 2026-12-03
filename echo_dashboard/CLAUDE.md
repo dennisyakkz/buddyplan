@@ -1,0 +1,123 @@
+# echo_dashboard
+
+The Buddyplan wall dashboard, ported from `../dashboard_app` (Kotlin, Android) to Go. It runs on an
+**Echo Show 8 2nd gen** under TECHO5, a replacement OS. The OS is a fork maintained in its own
+repository, `github.com/dennisyakkz/techo5`, by another session. This module is only the app.
+
+## The boundary with the OS
+
+- `PROTOCOL.md` is the **only** interface with the device. It is a copy of the OS repository's
+  `docs/app-screen-protocol.md`.
+  - Never edit it, and never assume the device offers anything it doesn't describe.
+  - When the app needs something new from the OS, describe what and why, and ask the user. The user
+    takes it to the OS session, which changes the protocol there first. The copy here is then
+    replaced.
+- `internal/host` implements PROTOCOL.md from the app's side, and knows nothing about Buddyplan. Keep it
+  that way. Change it only together with a new copy of PROTOCOL.md.
+- In short, the device:
+  - starts `bin/app` (this program) from `/data/techo5-app/`, with `TECHO5_APP_*` in the environment;
+  - connects to the app's socket while the dashboard page is up;
+  - sends touches (`tap`, or `down`/`move`/`up`) and keys;
+  - shows what the app draws.
+
+  The app draws every pixel itself, sending raw RGBA rectangles. On every new connection it sends the
+  whole screen.
+- The left, top and right screen edges are the OS's gestures. Keep controls clear of the outer ~20 px.
+
+## Device facts
+
+- The screen is 1280×800 landscape. Take the size from the hello, never a constant: a Show 5 is
+  960×480.
+- Touch only, so there is no hover and no right click.
+- Text input goes through the device's keyboard (`Conn.Keyboard`). It sends one character at a time.
+- Build:
+  ```
+  GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -o bin/buddyplan-echo ./cmd/buddyplan-echo
+  ```
+  The athena's kernel is 32-bit. No cgo: the binary must be static.
+- The app runs as root, in `TECHO5_APP_DATA`, which is also `$HOME`.
+  - Settings, the login token and the offline cache live there.
+  - That directory survives OS updates and reboots, and nothing else touches it.
+- The network is the device's Wi-Fi. The OS owns Wi-Fi, sound and the device's own settings.
+
+## Decisions the user made (2026-12-03)
+
+- **Settings are typed on the device, as in the tablet app.** The backend URL and the login are typed
+  with the device's keyboard.
+  - There is no pairing code for now.
+  - Neither app has a compiled-in backend URL (root CLAUDE.md), and this one doesn't either.
+- **Updates come from the backend, through an endpoint of its own for the Echo app.** It is to be
+  designed, like `/api/app/dashboard-upgrade` for the APK. The app:
+  - asks the endpoint;
+  - downloads the new version and verifies it, with a hash and a signature it trusts;
+  - writes it to `TECHO5_APP_NEW` (write beside it, then rename);
+  - exits with code 75.
+
+  The OS puts it in place and rolls back a version that dies within 2 minutes.
+  - Never install a version whose SHA-256 is in `TECHO5_APP_ROLLED_BACK`.
+  - The OS does not verify where a binary came from, so that is the app's job.
+- **The version follows the rest of Buddyplan.** `internal/version/version.go` is set by
+  `scripts/bump_version.py` like the other apps' versions.
+
+## Porting dashboard_app
+
+| Port | Drop (Android only) |
+|---|---|
+| API client (`data/api`), models, `DashboardSyncManager` (etag poll every minute, retry backoff), cache (Room becomes a JSON file in the data dir), `WeekDates`, `ColorPalette`, `DayTracker`, task approval, and the unit tests in `app/src/test` | APK self-update (`DashboardUpgradeManager`, install receivers, `InstallConfirmActivity`), the Apps launcher tab, `BatteryInfoReader` |
+| Screens: to-do list, week calendar (prev/today/next, swipe), day view, task popup with "Klaar", analog clock, connection status, settings (connection/login, users and colors, dark mode) | |
+
+- Draw with `image/draw` and `golang.org/x/image/font/opentype`. The brand fonts are in
+  `internal/ui/fonts` (from `dashboard_app/app/src/main/res/font`). Colors come from
+  `brand/brandbook.md`.
+- All user-facing text is Dutch.
+- Test screens off-device by rendering them to PNG, for example golden-image tests in
+  `internal/ui/testdata`.
+- **Open question for the user:** does the PIN for settings stay, and for what? The tablet app has one
+  (`PinEntryDialog`).
+
+## Developing
+
+From this directory:
+
+```
+go vet ./... && go test ./... && gofmt -l .
+```
+
+`gofmt -l` must print nothing.
+
+To run it like the device does, get the OS's fake once and run the app under it:
+
+```
+git clone https://github.com/dennisyakkz/techo5 /tmp/techo5
+(cd /tmp/techo5/echod && go build -o ~/.local/bin/techo5-app-fake ./cmd/techo5-app-fake)
+
+go build -o bin/buddyplan-echo ./cmd/buddyplan-echo
+techo5-app-fake -app ./bin/buddyplan-echo        # then open http://127.0.0.1:8080
+```
+
+The fake:
+- runs the OS's own supervisor;
+- shows the screen in the browser, where a click is a tap, a drag is down/move/up, and the browser's
+  keyboard stands in for the device's;
+- logs what the device would refuse.
+
+Its output is in `app-fake/app.log`. Add `-size 960x480` for a Show 5.
+
+To try it on the device, ask the user for the device's address. Never put it in the repo. Then copy the
+ARM build as in PROTOCOL.md, "Files".
+
+## Work still to do, in order
+
+1. **Requirements first** (`.claude/rules/requirements-first.md`):
+   - Create `docs/requirements/echo/` and `docs/verifications/echo/`, with a new UID prefix
+     (`REQ-ECH-`/`VER-ECH-`), wired into the StrictDoc config and index like the other apps.
+   - Port the dashboard requirements that apply, with a `Parent` relation to the `REQ-DSH-` ones.
+   - Get the user's agreement before writing code.
+2. Data layer and its tests (no screen).
+3. Settings and login, typed on the device.
+4. The screens.
+5. The backend's Echo update endpoint (a backend requirement too) and the self-update.
+6. CI:
+   - an `echo` job in `.github/workflows/app-tests.yml` already runs vet, test, gofmt and the ARM
+     build on PRs;
+   - still to add: a release step that builds and signs the binary for the update endpoint.

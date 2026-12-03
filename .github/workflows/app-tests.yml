@@ -5,12 +5,14 @@ on:
     paths:
       - "mobile_app/**"
       - "dashboard_app/**"
+      - "echo_dashboard/**"
       - ".github/workflows/app-tests.yml"
   push:
     branches: [main]
     paths:
       - "mobile_app/**"
       - "dashboard_app/**"
+      - "echo_dashboard/**"
       - ".github/workflows/app-tests.yml"
 
 permissions:
@@ -56,3 +58,28 @@ jobs:
 
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
+
+  echo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: echo_dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: echo_dashboard/go.mod
+          cache-dependency-path: echo_dashboard/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Format
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; echo "not gofmt'd"; exit 1; }
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build for the Echo Show (32-bit ARM, static)
+        run: GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -o /dev/null ./cmd/buddyplan-echo

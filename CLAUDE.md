@@ -2,10 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Buddyplan (formerly "fiona"; the folder, APK names and some local files still use the old name) is a family planner with three parts:
+Buddyplan (formerly "fiona"; the folder, APK names and some local files still use the old name) is a family planner with four parts:
 - `backend/`: FastAPI + SQLAlchemy + SQLite + Alembic. It serves the Jinja2 web admin (cookie `buddyplan_session`) and the REST API under `/api` (Bearer tokens from `POST /api/auth/login`).
 - `mobile_app/`: a Flutter app (Riverpod, Dio, Drift offline cache).
 - `dashboard_app/`: a **native Kotlin Android** app for the wall tablet (Views/XML, Room, Retrofit). It is not Flutter.
+- `echo_dashboard/`: the same wall dashboard in **Go**, for an Echo Show running the TECHO5 OS fork. It is its own Go module; read `echo_dashboard/CLAUDE.md` before working in it.
 
 Neither app has a compiled-in backend URL. The user enters it in each app's settings.
 
@@ -45,10 +46,10 @@ Neither app has a compiled-in backend URL. The user enters it in each app's sett
 
 ## Cross-cutting
 - All user-facing text is **Dutch**, hardcoded with no l10n files. This includes backend error messages. Keep new strings in Dutch.
-- The brand palette lives in `brand/brandbook.md` and is mirrored in `backend/tailwind.config.js`, `mobile_app/lib/ui/buddyplan_colors.dart` and `dashboard_app/app/src/main/res/values{,-night}/colors.xml`. Keep all of them in sync.
-- Version numbers (mobile `pubspec.yaml`, dashboard `versionName`/`versionCode`, `BUDDYPLAN_VERSION` in compose/README/docs) match the latest `vX.Y.Z` tag. Change them only with `scripts/bump_version.py` (`--check` verifies them).
+- The brand palette lives in `brand/brandbook.md` and is mirrored in `backend/tailwind.config.js`, `mobile_app/lib/ui/buddyplan_colors.dart`, `dashboard_app/app/src/main/res/values{,-night}/colors.xml` and `echo_dashboard/internal/ui`. Keep all of them in sync.
+- Version numbers (mobile `pubspec.yaml`, dashboard `versionName`/`versionCode`, `echo_dashboard/internal/version`, `BUDDYPLAN_VERSION` in compose/README/docs) match the latest `vX.Y.Z` tag. Change them only with `scripts/bump_version.py` (`--check` verifies them).
 - The material-icons JSON is duplicated in `backend/app/static/data/` and `mobile_app/assets/data/`. Update both copies.
-- API changes affect both apps. Check the mobile (`/api/mobile/*`, `/api/tasks`, `/api/task-approvals`, `/api/agenda`, `/api/app/*`, `/api/ai/*`) and dashboard (`/api/dashboard*`, `/api/app/*`, `/api/mobile/tasks`, `/api/tasks/{id}/complete`) clients.
+- API changes affect all apps. The Echo dashboard uses the dashboard's endpoints. Check the mobile (`/api/mobile/*`, `/api/tasks`, `/api/task-approvals`, `/api/agenda`, `/api/app/*`, `/api/ai/*`) and dashboard (`/api/dashboard*`, `/api/app/*`, `/api/mobile/tasks`, `/api/tasks/{id}/complete`) clients.
 
 ## Release
 - Publishing a GitHub Release tagged `vX.Y.Z` triggers `.github/workflows/publish-backend.yml`, which pushes `ghcr.io/dennisyakkz/buddyplan-backend:X.Y.Z`.
