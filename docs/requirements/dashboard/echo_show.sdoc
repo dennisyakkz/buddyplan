@@ -163,6 +163,17 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-013
 
+[REQUIREMENT]
+UID: REQ-ECH-016
+STATUS: Draft
+TITLE: Settings on the Echo Show
+STATEMENT: >>>
+The settings (REQ-DSH-014) shall have the tablet's tabs without 'Apps'. The tab 'Systeem' has 'Donkere modus' and 'Systeeminstellingen openen' (REQ-ECH-015), and nothing about the battery. At login the device name sent to the server is 'Echo Show 8 (<device name>)', with the name from the device's hello.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-014
+
 [[/SECTION]]
 
 [[SECTION]]

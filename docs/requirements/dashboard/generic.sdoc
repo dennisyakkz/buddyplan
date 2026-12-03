@@ -53,6 +53,49 @@ RELATIONS:
   VALUE: REQ-DSH-011
 
 [REQUIREMENT]
+UID: REQ-DSH-014
+STATUS: Draft
+TITLE: Settings screen
+STATEMENT: >>>
+The dashboard shall have a settings button that opens 'Instellingen' (after the PIN, REQ-DSH-011). It has the tabs 'Connectie', 'Taken', 'Beveiliging', 'Systeem' and 'Updates', and '✕' to return to the dashboard. While no server and login are set up, the app opens the settings on 'Connectie' by itself.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-010
+
+[REQUIREMENT]
+UID: REQ-DSH-015
+STATUS: Draft
+TITLE: Logging in
+STATEMENT: >>>
+The tab 'Connectie' shall have the fields 'Server URL', 'Gebruikersnaam' and 'Wachtwoord', the status 'Ingelogd als: <name>' or 'Niet ingelogd', and the button 'Inloggen'.
+- With an empty user name or password it shows 'Vul gebruikersnaam en wachtwoord in'.
+- While logging in it shows 'Bezig met inloggen…' and the button cannot be pressed again.
+- The app logs in as a wall dashboard (device type 'dashboard').
+- On success it keeps the server URL without a trailing '/', the token and the name, shows 'Succesvol ingelogd', empties the user name and password, and discards the cached data of the previous login.
+- On failure it shows 'Inloggen mislukt. Controleer URL en gegevens.' and keeps the previous server URL, login and cached data.
+<<<
+COMMENT: >>>
+The tablet saves the URL and discards its cache as soon as 'Inloggen' is tapped, also when the login then fails; this requirement asks for it only after a successful login.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-010
+- TYPE: Parent
+  VALUE: REQ-BE-012
+
+[REQUIREMENT]
+UID: REQ-DSH-016
+STATUS: Draft
+TITLE: Persons on the dashboard
+STATEMENT: >>>
+The tab 'Taken' shall show 'Gebruikers ophalen…' and then the persons from the server, each with a switch whether they are shown on the dashboard (on for a person not seen before), and their colour as a swatch with 'Kleur: <label> (wijzigen via webprofiel)'. When fetching fails it shows 'Ophalen mislukt. Controleer server-URL en login.'; without persons, 'Geen gebruikers met takensysteem gevonden.'.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-025
+
+[REQUIREMENT]
 UID: REQ-DSH-012
 STATUS: Draft
 TITLE: Expired session
@@ -128,7 +171,7 @@ UID: REQ-DSH-025
 STATUS: Draft
 TITLE: Per-person visibility and colour
 STATEMENT: >>>
-The settings shall allow choosing per person whether they are shown and in which colour.
+The settings shall allow choosing per person whether they are shown. Each person is shown in their profile colour, which is set in their web profile.
 <<<
 
 [REQUIREMENT]
@@ -136,7 +179,7 @@ UID: REQ-DSH-041
 STATUS: Draft
 TITLE: Dark mode
 STATEMENT: >>>
-The app shall offer a dark mode.
+The app shall offer a dark mode, switched with 'Donkere modus' on the tab 'Systeem'; it applies to the dashboard and the settings at once.
 <<<
 
 [[/SECTION]]

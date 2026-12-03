@@ -1,15 +1,15 @@
 // Command buddyplan-echo is the Buddyplan wall dashboard for an Echo Show running TECHO5. The device
-// starts it and shows its screen (../../PROTOCOL.md). For now it shows a placeholder: the port of
-// dashboard_app is still to be built (../../CLAUDE.md).
+// starts it and shows its screen (../../PROTOCOL.md).
 package main
 
 import (
-	"errors"
-	"image"
+	"context"
 	"log"
+	"os/signal"
+	"syscall"
 
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/app"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/host"
-	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/version"
 )
 
@@ -19,34 +19,21 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("buddyplan-echo %s on TECHO5 %s (protocol %d), data in %s", version.Version, env.OSVersion, env.Protocol, env.Data)
+
+	// The device sends SIGTERM when it stops, and kills the app 5 seconds later (REQ-ECH-006).
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+
+	a, err := app.New(app.Options{Env: env, Version: version.Version})
+	if err != nil {
+		log.Fatal(err)
+	}
 	ln, err := host.Listen(env.Socket)
 	if err != nil {
 		log.Fatal(err)
 	}
-	for {
-		c, err := host.Accept(ln)
-		if errors.Is(err, host.ErrProtocol) {
-			log.Print(err)
-			continue
-		}
-		if err != nil {
-			log.Fatal(err)
-		}
-		serve(c, env)
+	if err := a.Run(ctx, ln); err != nil {
+		log.Fatal(err)
 	}
-}
-
-// serve is one connection: the whole screen first, then whatever the device sends until it lets go.
-func serve(c *host.Conn, env host.Env) {
-	defer c.Close()
-	frame := image.NewRGBA(image.Rect(0, 0, c.Hello.W, c.Hello.H))
-	ui.Placeholder(frame, version.Version, env.OSVersion)
-	if err := c.DrawRaw(frame, frame.Rect); err != nil {
-		return
-	}
-	for {
-		if _, err := c.Next(); err != nil {
-			return
-		}
-	}
+	log.Print("buddyplan-echo stopped")
 }

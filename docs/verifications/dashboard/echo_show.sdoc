@@ -24,10 +24,7 @@ STATEMENT: >>>
 CI builds ``./cmd/buddyplan-echo`` with ``GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0`` (job ``echo`` in ``.github/workflows/app-tests.yml``). A test reads the environment, listens on a socket path where a stale file was left, and accepts a hello.
 <<<
 TEST: >>>
-echo_dashboard/internal/host/host_test.go
-<<<
-COMMENT: >>>
-Test names are filled in when the tests are written. A run on the device under TECHO5 is to be demonstrated once.
+echo_dashboard/internal/host/host_test.go: TestRawPicturesAndTouches; echo_dashboard/internal/app/device_test.go: TestWholeScreenOnEveryConnection
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -42,10 +39,7 @@ STATEMENT: >>>
 A fake device sends a hello with protocol 2. Expected: the app sends a kind 2 problem naming both versions, closes the connection, and accepts the next one.
 <<<
 TEST: >>>
-echo_dashboard/internal/host/host_test.go
-<<<
-COMMENT: >>>
-Test names are filled in when the tests are written.
+echo_dashboard/internal/host/host_test.go: TestAnotherProtocolIsRefused; echo_dashboard/internal/app/device_test.go: TestOtherProtocolVersion
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -60,10 +54,7 @@ STATEMENT: >>>
 Every screen renders to a golden PNG at 1280×800. A hello with another size gets only the problem message naming that size.
 <<<
 TEST: >>>
-echo_dashboard/internal/ui
-<<<
-COMMENT: >>>
-Test names are filled in when the screens are built.
+echo_dashboard/internal/app/device_test.go: TestOtherScreenSizeIsNotSupported
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -77,8 +68,8 @@ TITLE: Whole screen first
 STATEMENT: >>>
 A fake device connects twice. Expected: the first message on each connection is a raw rectangle covering the whole screen from the hello.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the tests are written.
+TEST: >>>
+echo_dashboard/internal/app/device_test.go: TestWholeScreenOnEveryConnection, TestChangedRectangle
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -105,13 +96,16 @@ RELATIONS:
 
 [VERIFICATION]
 UID: VER-ECH-006
-METHOD: Demonstration
+METHOD: Test
 TITLE: Stops on SIGTERM
 STATEMENT: >>>
-Run the app under ``techo5-app-fake`` and stop the fake. Expected: ``app-fake/app.log`` shows the app stopping within 5 seconds, and the files in its data directory are complete.
+When asked to stop (SIGTERM in ``main``), the app stops syncing, closes the connection, waits at most 4 seconds for files being written, and returns; files are only ever replaced by a rename (VER-ECH-020).
+<<<
+TEST: >>>
+echo_dashboard/internal/app/device_test.go: TestStopsWhenAsked
 <<<
 COMMENT: >>>
-Not automated: depends on process signals and the OS's supervisor. Not yet performed.
+The signal itself is wired in ``cmd/buddyplan-echo/main.go``; a stop under techo5-app-fake is to be demonstrated once.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -130,8 +124,8 @@ TITLE: Tap recognition
 STATEMENT: >>>
 A ``tap``, and a ``down``/``up`` 10 pixels apart, are taps; a ``down``/``up`` 30 pixels apart is not.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the input handling is built.
+TEST: >>>
+echo_dashboard/internal/app/input_test.go: TestTapRecognition
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -145,8 +139,8 @@ TITLE: Swipe recognition
 STATEMENT: >>>
 A horizontal swipe of 150 pixels right to left goes to the next week, left to right to the previous week; a swipe of 50 pixels, or a mostly vertical one, changes nothing.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the input handling is built.
+TEST: >>>
+echo_dashboard/internal/app/input_test.go: TestSwipeRecognition
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -160,8 +154,8 @@ TITLE: Controls clear of the edges
 STATEMENT: >>>
 For every screen at 1280×800, the hit areas of all controls lie at least 20 pixels from the left, top and right edges.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the screens are built.
+TEST: >>>
+echo_dashboard/internal/app/device_test.go: TestControlsClearOfTheEdges
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -175,8 +169,8 @@ TITLE: Settings fields and the keyboard
 STATEMENT: >>>
 Tapping each settings field sends a kind 5 message with its label and kind, and an empty value for the password. Characters, Backspace and Enter followed by done change the field; done alone leaves it as it was.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the settings are built.
+TEST: >>>
+echo_dashboard/internal/app/input_test.go: TestTypingWithTheDevicesKeyboard
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -190,8 +184,8 @@ TITLE: PIN on the app's own keypad
 STATEMENT: >>>
 With a PIN set, a tap on the settings button shows the keypad and sends no keyboard message (kind 5). Taps on the digits of a wrong PIN show 'Onjuiste pincode' and clear the dots; the right PIN opens the settings.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the settings are built.
+TEST: >>>
+echo_dashboard/internal/app/device_test.go: TestPinBeforeSettings, TestNoPinWithoutLogin
 <<<
 RELATIONS:
 - TYPE: Parent

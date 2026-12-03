@@ -126,7 +126,10 @@ ARM build as in PROTOCOL.md, "Files".
 2. ~~Data layer and its tests~~: done in `internal/data`, `palette`, `api`, `store`, `repo` and
    `syncer`; `internal/fakeserver` stands in for the backend in tests. Test comments name the
    `VER-ECH-` they belong to (`VER-ECH-1nn` verifies `REQ-DSH-0nn`). Not yet wired into `main`.
-3. Settings and login, typed on the device.
+3. Settings and login, typed on the device. Done so far: `internal/ui` (canvas, theme, widgets),
+   `internal/app` (event loop, connection, touch and keyboard, PIN keypad, `main` wiring and
+   SIGTERM), with tests that act as the device over a real socket (`device_test.go`). Still to do:
+   the settings tabs, once REQ-DSH-014 .. 016 and REQ-ECH-016 are agreed.
 4. The screens.
 5. The backend's Echo upload on the upgrades page and its update API (REQ-BE-052, REQ-BE-053), then
    the self-update.
