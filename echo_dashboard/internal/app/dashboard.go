@@ -345,14 +345,34 @@ func (a *App) drawHome(c *ui.Canvas, th ui.Theme) {
 	}
 }
 
-func (a *App) drawTasks(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
-	c.TextIn(image.Rect(r.Min.X+20, r.Min.Y, r.Max.X, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, "Taken", th.Text)
-	btn := image.Rect(r.Max.X-12-56, r.Min.Y+8, r.Max.X-12, r.Min.Y+64)
-	c.Symbol("settings", center(btn), 32, th.Text)
-	c.OnTap("settings", btn, a.openSettings)
-	a.drawStatus(c, th, image.Rect(btn.Min.X-8-56, btn.Min.Y, btn.Min.X-8, btn.Max.Y))
+// panelHeader draws a panel's teal header bar, as the tablet's header_todo and header_calendar, and
+// returns it.
+func panelHeader(c *ui.Canvas, th ui.Theme, panel image.Rectangle) image.Rectangle {
+	bar := image.Rect(panel.Min.X, panel.Min.Y, panel.Max.X, panel.Min.Y+panelHead)
+	c.RoundRect(bar, 16, th.Header)
+	c.Fill(image.Rect(bar.Min.X, bar.Min.Y+16, bar.Max.X, bar.Max.Y), th.Header) // square at the bottom
+	return bar
+}
 
-	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead, r.Max.X-12, r.Max.Y-12)
+// navButton is a button on a header bar, as the tablet's cal_nav_button_background: translucent
+// white with a white edge.
+func navButton(c *ui.Canvas, th ui.Theme, id string, r image.Rectangle, label string, action func()) {
+	c.RoundRect(r, 8, color.RGBA{0xff, 0xff, 0xff, 0x33})
+	c.RoundRect(r.Inset(1), 7, th.Header)
+	c.RoundRect(r.Inset(1), 7, color.RGBA{0xff, 0xff, 0xff, 0x1a})
+	c.TextIn(r, ui.Bold, 22, ui.Center, label, th.OnPrimary)
+	c.OnTap(id, r, action)
+}
+
+func (a *App) drawTasks(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
+	bar := panelHeader(c, th, r)
+	c.TextIn(bar, ui.Bold, 28, ui.Center, "Taken", th.OnPrimary)
+	btn := image.Rect(r.Max.X-12-56, r.Min.Y+8, r.Max.X-12, r.Min.Y+64)
+	c.Symbol("settings", center(btn), 32, th.OnPrimary)
+	c.OnTap("settings", btn, a.openSettings)
+	a.drawStatus(c, th, image.Rect(r.Min.X+12, btn.Min.Y, r.Min.X+12+56, btn.Max.Y)) // top left, as on the tablet
+
+	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead+12, r.Max.X-12, r.Max.Y-12)
 	a.dash.tasksArea = list
 	items := a.visibleTodos()
 	per, pages, page := paginate(len(items), list.Dy(), tileH+tileGap, &a.dash.taskPage)
@@ -444,14 +464,14 @@ func (a *App) drawStatus(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	}
 	switch a.syncState {
 	case syncer.Offline:
-		c.Symbol("cloud_off", center(r), 32, th.Text)
+		c.Symbol("cloud_off", center(r), 32, th.OnPrimary)
 		c.OnTap("connection", r, a.refresh)
 	case syncer.Syncing:
 		step := int(time.Now().UnixMilli()/int64(spinInterval/time.Millisecond)) % 8
 		p := center(r)
 		for i := range 8 {
 			a := float64(i)*math.Pi/4 - math.Pi/2
-			col := th.TextMuted
+			col := th.OnPrimary
 			col.A = uint8(60 + 195*((i-step+8)%8)/7)
 			c.Circle(image.Pt(p.X+int(12*math.Cos(a)), p.Y+int(12*math.Sin(a))), 3, col)
 		}
@@ -459,7 +479,8 @@ func (a *App) drawStatus(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 }
 
 func (a *App) drawAgenda(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
-	c.TextIn(image.Rect(r.Min.X+20, r.Min.Y, r.Max.X, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, "Agenda", th.Text)
+	bar := panelHeader(c, th, r)
+	c.TextIn(image.Rect(bar.Min.X+20, bar.Min.Y, bar.Max.X, bar.Max.Y), ui.Bold, 28, ui.Left, "Agenda", th.OnPrimary)
 	x := r.Max.X - 12
 	for _, b := range []struct {
 		id, label string
@@ -470,14 +491,12 @@ func (a *App) drawAgenda(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 		{"week-prev", "◀", func() { a.moveWeek(-1) }},
 	} {
 		w := max(64, ui.TextWidth(ui.Bold, 22, b.label)+40)
-		br := image.Rect(x-w, r.Min.Y+10, x, r.Min.Y+62)
-		c.RoundRect(br, ui.Radius, th.Primary)
-		c.TextIn(br, ui.Bold, 22, ui.Center, b.label, th.OnPrimary)
-		c.OnTap(b.id, br, b.do)
+		br := image.Rect(x-w, r.Min.Y+12, x, r.Min.Y+60)
+		navButton(c, th, b.id, br, b.label, b.do)
 		x = br.Min.X - 8
 	}
 
-	grid := image.Rect(r.Min.X+12, r.Min.Y+panelHead, r.Max.X-12, r.Max.Y-12)
+	grid := image.Rect(r.Min.X+12, r.Min.Y+panelHead+12, r.Max.X-12, r.Max.Y-12)
 	a.dash.calArea = grid
 	if !a.hasData {
 		return
@@ -573,11 +592,12 @@ func drawChips(c *ui.Canvas, th ui.Theme, r image.Rectangle, items []data.Calend
 // drawDayView is one day's items with a clock each (REQ-DSH-023).
 func (a *App) drawDayView(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	dv := a.dash.day
-	back := image.Rect(r.Min.X+12, r.Min.Y+10, r.Min.X+12+170, r.Min.Y+62)
-	c.Button(th, "day-back", back, "← Terug", false, true, a.closeDayView)
-	c.TextIn(image.Rect(back.Max.X+20, r.Min.Y, r.Max.X-20, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, data.DayTitle(dv.day), th.Text)
+	panelHeader(c, th, r)
+	back := image.Rect(r.Min.X+12, r.Min.Y+12, r.Min.X+12+160, r.Min.Y+60)
+	navButton(c, th, "day-back", back, "← Terug", a.closeDayView)
+	c.TextIn(image.Rect(back.Max.X+20, r.Min.Y, r.Max.X-20, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, data.DayTitle(dv.day), th.OnPrimary)
 
-	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead, r.Max.X-12, r.Max.Y-12)
+	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead+12, r.Max.X-12, r.Max.Y-12)
 	a.dash.dayArea = list
 	events := data.DayEvents(a.dashboard.Calendar, dv.index, dv.person)
 	if len(events) == 0 {

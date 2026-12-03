@@ -113,7 +113,7 @@ UID: REQ-DSH-020
 STATUS: Active
 TITLE: Week overview
 STATEMENT: >>>
-The right part of the screen (three quarters of its width) shall be the panel 'Agenda' with the week calendar: a header row with each day's name and date as the server formats them, then one row per person the server sends, with their name in the first column. Each cell lists the person's agenda items of that day as chips with the item's text, in the item's colour label (REQ-BE-040 .. 043), or grey without one, with a thin border in the chip's text colour so a chip stays visible on today's column. Today's column is highlighted: its header in teal, its cells light teal.
+The right part of the screen (three quarters of its width) shall be the panel 'Agenda', under a teal header bar (dark teal in dark mode) with 'Agenda' in white on the left, with the week calendar: a header row with each day's name and date as the server formats them, then one row per person the server sends, with their name in the first column. Each cell lists the person's agenda items of that day as chips with the item's text, in the item's colour label (REQ-BE-040 .. 043), or grey without one, with a thin border in the chip's text colour so a chip stays visible on today's column. Today's column is highlighted: its header in teal, its cells light teal.
 <<<
 
 [REQUIREMENT]
@@ -121,7 +121,7 @@ UID: REQ-DSH-021
 STATUS: Active
 TITLE: Today's tasks
 STATEMENT: >>>
-The left part of the screen (a quarter of its width) shall be the panel 'Taken' with the settings button and a tile per task of today, in the server's order. A tile shows the task's icon (a Material Symbol or one of the waste bin icons), title and description, on the colour of the task's person. Tasks of persons hidden in the settings (REQ-DSH-016) are left out.
+The left part of the screen (a quarter of its width) shall be the panel 'Taken', under a teal header bar (dark teal in dark mode) with 'Taken' in white in the middle and the settings button in white on the right, with a tile per task of today, in the server's order. A tile shows the task's icon (a Material Symbol or one of the waste bin icons), title and description, on the colour of the task's person. Tasks of persons hidden in the settings (REQ-DSH-016) are left out.
 - A done task is greyed out, its title struck through, with a thumbs-up, and cannot be tapped.
 - A task waiting for approval shows '⏳ Wacht op bevestiging' in place of its description (REQ-DSH-026).
 <<<
@@ -170,7 +170,7 @@ UID: REQ-DSH-024
 STATUS: Active
 TITLE: Week navigation
 STATEMENT: >>>
-The panel 'Agenda' shall have '◀', 'Vandaag' and '▶' in its header: '◀' and '▶', or a swipe over the calendar, go to the previous or next week, and 'Vandaag' back to the current week.
+The panel 'Agenda' shall have '◀', 'Vandaag' and '▶' in its header, as translucent white buttons with white text: '◀' and '▶', or a swipe over the calendar, go to the previous or next week, and 'Vandaag' back to the current week.
 <<<
 
 [REQUIREMENT]
@@ -194,7 +194,7 @@ UID: REQ-DSH-027
 STATUS: Active
 TITLE: Connection status
 STATEMENT: >>>
-Until the first data is there the app shall show 'Verbinding maken…'. After that a small indicator in a corner shows the connection: a spinner while refreshing, a 'no connection' icon while offline (REQ-DSH-005), nothing while connected. Tapping the offline icon refreshes at once.
+Until the first data is there the app shall show 'Verbinding maken…'. After that a small indicator in white at the top left, on the header of 'Taken', shows the connection: a spinner while refreshing, a 'no connection' icon while offline (REQ-DSH-005), nothing while connected. Tapping the offline icon refreshes at once.
 <<<
 RELATIONS:
 - TYPE: Parent
