@@ -170,7 +170,7 @@ STATEMENT: >>>
 Tapping each settings field sends a kind 5 message with its label and kind, and an empty value for the password. Characters, Backspace and Enter followed by done change the field; done alone leaves it as it was.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/input_test.go: TestTypingWithTheDevicesKeyboard
+echo_dashboard/internal/app/input_test.go: TestTypingWithTheDevicesKeyboard; echo_dashboard/internal/app/settings_test.go: TestFirstLogin
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -185,7 +185,7 @@ STATEMENT: >>>
 With a PIN set, a tap on the settings button shows the keypad and sends no keyboard message (kind 5). Taps on the digits of a wrong PIN show 'Onjuiste pincode' and clear the dots; the right PIN opens the settings.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/device_test.go: TestPinBeforeSettings, TestNoPinWithoutLogin
+echo_dashboard/internal/app/device_test.go: TestPinBeforeSettings, TestNoPinWithoutLogin; echo_dashboard/internal/app/settings_test.go: TestChoosingAPin
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -202,12 +202,24 @@ TITLE: TECHO5 settings from the app's settings
 STATEMENT: >>>
 On the device, open the app's settings and tap 'Systeeminstellingen openen'. Expected: the TECHO5 settings come up.
 <<<
-COMMENT: >>>
-Not automated: it is the OS that shows its settings. Waits for the protocol change (REQ-ECH-015).
-<<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-015
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-016
+METHOD: Test
+TITLE: The Echo Show's settings
+STATEMENT: >>>
+The settings have the tabs 'Connectie', 'Taken', 'Beveiliging', 'Systeem' and 'Updates', all controls clear of the edges; the login sends 'Echo Show 8 (<device name>)'.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/device_test.go: TestControlsClearOfTheEdges; echo_dashboard/internal/app/settings_test.go: TestFirstLogin
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-016
   ROLE: Verifies
 
 [[/SECTION]]
@@ -241,9 +253,6 @@ METHOD: Test
 TITLE: Only verified versions are installed
 STATEMENT: >>>
 With a fake update endpoint: 'Controleer op updates' with a newer version asks to install it, and 'Later' changes nothing. After 'Installeren' a correctly signed version ends up at ``TECHO5_APP_NEW`` and the updater asks to exit with 75; a version with a wrong size, hash or signature is not written and the message says so.
-<<<
-COMMENT: >>>
-Test file and names are filled in when the self-update is built. Also to be demonstrated once under ``techo5-app-fake``, which runs the OS's own supervisor.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -355,6 +364,21 @@ RELATIONS:
   ROLE: Verifies
 
 [VERIFICATION]
+UID: VER-ECH-111
+METHOD: Test
+TITLE: Settings PIN
+STATEMENT: >>>
+With a PIN and a login the settings ask the PIN; a wrong one shows 'Onjuiste pincode', the right one opens the settings, '✕' returns; without a login there is no PIN. A PIN is chosen on the tab 'Beveiliging' and asked from then on; turning the protection off removes it.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/device_test.go: TestPinBeforeSettings, TestNoPinWithoutLogin; echo_dashboard/internal/app/settings_test.go: TestChoosingAPin
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-011
+  ROLE: Verifies
+
+[VERIFICATION]
 UID: VER-ECH-112
 METHOD: Test
 TITLE: Refused token
@@ -406,6 +430,72 @@ echo_dashboard/internal/repo/repo_test.go: TestCacheSurvivesARestart
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-030
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-114
+METHOD: Test
+TITLE: Settings screen
+STATEMENT: >>>
+Without a login the app opens the settings on 'Connectie'; the settings button opens them, after the PIN when one is set, and '✕' returns.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/settings_test.go: TestFirstLogin; echo_dashboard/internal/app/device_test.go: TestPinBeforeSettings
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-014
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-115
+METHOD: Test
+TITLE: Logging in
+STATEMENT: >>>
+Empty fields give 'Vul gebruikersnaam en wachtwoord in'. A login with typed fields keeps the URL without '/', the token and the name, empties the fields, sends no token and device type 'dashboard', and starts syncing. A failed login shows 'Inloggen mislukt. Controleer URL en gegevens.' and keeps the URL, the token and the cache.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/settings_test.go: TestFirstLogin, TestFailedLoginKeepsEverything
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-015
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-116
+METHOD: Test
+TITLE: Persons on the dashboard
+STATEMENT: >>>
+The tab 'Taken' lists the persons with their colour, each shown by default; a switch hides one and is kept; a failed fetch shows the error.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/settings_test.go: TestPersonsTab
+<<<
+COMMENT: >>>
+That hidden persons are left off the dashboard is verified with the screens.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-016
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-DSH-025
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-141
+METHOD: Test
+TITLE: Dark mode
+STATEMENT: >>>
+'Donkere modus' on the tab 'Systeem' redraws the screen in the dark theme at once and is kept in the settings.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/settings_test.go: TestDarkMode
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-041
   ROLE: Verifies
 
 [[/SECTION]]

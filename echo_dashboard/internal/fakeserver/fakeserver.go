@@ -23,6 +23,8 @@ type Server struct {
 	Status   map[string]int      // path → status code to answer instead
 	Complete map[string]string   // task ID → status ("done" or "waiting")
 	Requests []string            // paths, in order
+	Logins   []map[string]string // bodies of POST /api/auth/login
+	Users    []map[string]any    // GET /api/app/users; nil gives one person
 	Queries  []map[string]string // query of each request
 }
 
@@ -75,6 +77,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/api/auth/login":
 		var body map[string]string
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		body["authorization"] = r.Header.Get("Authorization")
+		s.Logins = append(s.Logins, body)
 		if body["username"] != "ouder" || body["password"] != "geheim" || body["device_type"] != "dashboard" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -122,7 +126,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		out = map[string]any{"ok": true, "status": status}
 	case r.URL.Path == "/api/app/users":
-		out = []map[string]any{{"id": 1, "name": "Ouder", "profile_color": "groen"}}
+		out = s.Users
+		if s.Users == nil {
+			out = []map[string]any{{"id": 1, "name": "Ouder", "profile_color": "groen"}}
+		}
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		return

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"image/color"
 	"strings"
 )
 
@@ -31,10 +32,26 @@ func (c *Canvas) Header(th Theme, title string) image.Rectangle {
 func (c *Canvas) HeaderButton(th Theme, id string, right int, label string, action func()) int {
 	w := TextWidth(Bold, ButtonSize, label) + 2*24
 	r := image.Rect(right-w, 24, right, HeaderH-16)
-	c.RoundRect(r, Radius, th.Pressed)
+	c.RoundRect(r, Radius, headerButtonColor(th))
 	c.TextIn(r, Bold, ButtonSize, Center, label, th.OnPrimary)
 	c.OnTap(id, r, action)
 	return r.Min.X
+}
+
+// CloseButton puts ✕ in the header bar, right-aligned at right.
+func (c *Canvas) CloseButton(th Theme, id string, right int, action func()) {
+	r := image.Rect(right-72, 24, right, HeaderH-16)
+	c.RoundRect(r, Radius, headerButtonColor(th))
+	c.Cross(r, 18, 3, th.OnPrimary)
+	c.OnTap(id, r, action)
+}
+
+// headerButtonColor stands out from the header in both modes.
+func headerButtonColor(th Theme) color.RGBA {
+	if th.Dark {
+		return th.Primary
+	}
+	return th.Pressed
 }
 
 // Button draws a button; a disabled one is drawn muted and takes no taps.

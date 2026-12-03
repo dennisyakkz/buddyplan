@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"image"
 
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/syncer"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
@@ -33,7 +32,7 @@ func (a *App) drawHome(c *ui.Canvas, th ui.Theme) {
 // openSettings asks the PIN first when one is set and the app is logged in (REQ-DSH-011).
 func (a *App) openSettings() {
 	if !a.loggedIn() || !a.settings.PinEnabled || a.settings.Pin == "" {
-		a.view = viewSettings
+		a.showSettings(tabConnectie)
 		return
 	}
 	a.pin = &pinPad{
@@ -42,18 +41,10 @@ func (a *App) openSettings() {
 			if pin != a.settings.Pin {
 				return false, "Onjuiste pincode"
 			}
-			a.pin, a.view = nil, viewSettings
+			a.pin = nil
+			a.showSettings(tabConnectie)
 			return true, ""
 		},
 		onCancel: func() { a.pin = nil },
 	}
-}
-
-// drawSettings is a stand-in until the settings' requirements are agreed (REQ-DSH-014 .. 016).
-func (a *App) drawSettings(c *ui.Canvas, th ui.Theme) {
-	c.Fill(c.Bounds(), th.Background)
-	body := c.Header(th, "Instellingen")
-	c.HeaderButton(th, "close", c.Bounds().Max.X-ui.Margin, "✕", func() { a.view = viewHome })
-	c.TextIn(image.Rect(body.Min.X+ui.Margin*2, body.Min.Y, body.Max.X, body.Min.Y+120), ui.Regular, ui.TextSize, ui.Left,
-		"De instellingen worden gebouwd.", th.TextMuted)
 }

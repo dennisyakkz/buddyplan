@@ -75,7 +75,14 @@ func (p *pinPad) draw(c *ui.Canvas, th ui.Theme) {
 			fg = th.Error
 		}
 		c.RoundRect(r, ui.Radius, bg)
-		c.TextIn(r, ui.Bold, 36, ui.Center, l, fg)
+		switch l {
+		case "⌫":
+			c.Backspace(r, 40, 3, fg)
+		case "✕":
+			c.Cross(r, 26, 4, fg)
+		default:
+			c.TextIn(r, ui.Bold, 36, ui.Center, l, fg)
+		}
 		var act func()
 		switch l {
 		case "⌫":

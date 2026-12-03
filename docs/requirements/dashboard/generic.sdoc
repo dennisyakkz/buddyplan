@@ -29,7 +29,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-DSH-011
-STATUS: Draft
+STATUS: Active
 TITLE: Settings PIN
 STATEMENT: >>>
 The settings shall offer 'Instellingen beveiligen met pincode', with a PIN of exactly 4 digits ('Voer een geldige 4-cijferige pincode in' otherwise). While a PIN is set and the app is logged in, opening the settings (also from the expired-session message, REQ-DSH-012) first asks the PIN on a numeric keypad that shows four dots and no digits. The right PIN opens the settings; a wrong one shows 'Onjuiste pincode' and clears the dots; 'Annuleren' returns to the dashboard. Turning the protection off removes the PIN. Without a login the settings open without a PIN, so a new device can be set up.
@@ -40,7 +40,7 @@ Children use the dashboard; only someone who knows the PIN may change its settin
 
 [REQUIREMENT]
 UID: REQ-DSH-013
-STATUS: Draft
+STATUS: Active
 TITLE: Device settings from the app's settings
 STATEMENT: >>>
 The settings first show the app's own settings. They shall offer 'Systeeminstellingen openen', which opens the device's own settings.
@@ -54,7 +54,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-DSH-014
-STATUS: Draft
+STATUS: Active
 TITLE: Settings screen
 STATEMENT: >>>
 The dashboard shall have a settings button that opens 'Instellingen' (after the PIN, REQ-DSH-011). It has the tabs 'Connectie', 'Taken', 'Beveiliging', 'Systeem' and 'Updates', and '✕' to return to the dashboard. While no server and login are set up, the app opens the settings on 'Connectie' by itself.
@@ -65,7 +65,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-DSH-015
-STATUS: Draft
+STATUS: Active
 TITLE: Logging in
 STATEMENT: >>>
 The tab 'Connectie' shall have the fields 'Server URL', 'Gebruikersnaam' and 'Wachtwoord', the status 'Ingelogd als: <name>' or 'Niet ingelogd', and the button 'Inloggen'.
@@ -76,7 +76,7 @@ The tab 'Connectie' shall have the fields 'Server URL', 'Gebruikersnaam' and 'Wa
 - On failure it shows 'Inloggen mislukt. Controleer URL en gegevens.' and keeps the previous server URL, login and cached data.
 <<<
 COMMENT: >>>
-The tablet saves the URL and discards its cache as soon as 'Inloggen' is tapped, also when the login then fails; this requirement asks for it only after a successful login.
+Until 2026-12-03 the tablet saved the URL and discarded its cache as soon as 'Inloggen' was tapped, also when the login then failed; it now logs in to the typed URL first, without sending the current token.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -86,7 +86,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-DSH-016
-STATUS: Draft
+STATUS: Active
 TITLE: Persons on the dashboard
 STATEMENT: >>>
 The tab 'Taken' shall show 'Gebruikers ophalen…' and then the persons from the server, each with a switch whether they are shown on the dashboard (on for a person not seen before), and their colour as a swatch with 'Kleur: <label> (wijzigen via webprofiel)'. When fetching fails it shows 'Ophalen mislukt. Controleer server-URL en login.'; without persons, 'Geen gebruikers met takensysteem gevonden.'.
@@ -168,7 +168,7 @@ The user shall be able to go to the previous or next week with buttons or by swi
 
 [REQUIREMENT]
 UID: REQ-DSH-025
-STATUS: Draft
+STATUS: Active
 TITLE: Per-person visibility and colour
 STATEMENT: >>>
 The settings shall allow choosing per person whether they are shown. Each person is shown in their profile colour, which is set in their web profile.
@@ -176,7 +176,7 @@ The settings shall allow choosing per person whether they are shown. Each person
 
 [REQUIREMENT]
 UID: REQ-DSH-041
-STATUS: Draft
+STATUS: Active
 TITLE: Dark mode
 STATEMENT: >>>
 The app shall offer a dark mode, switched with 'Donkere modus' on the tab 'Systeem'; it applies to the dashboard and the settings at once.

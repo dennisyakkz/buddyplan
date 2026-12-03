@@ -61,3 +61,6 @@ func (ed *editor) key(e host.Event) bool {
 
 // cancel forgets the typing.
 func (ed *editor) cancel() { ed.in, ed.buf, ed.finish = nil, nil, false }
+
+// hostFieldDown takes the device's keyboard away.
+var hostFieldDown = host.Field{Up: false}

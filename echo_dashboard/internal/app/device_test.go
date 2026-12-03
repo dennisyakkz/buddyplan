@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/api"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/host"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/store"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
@@ -157,7 +158,7 @@ func start(t *testing.T, st *store.Settings) *running {
 // onLoop runs f on the app's goroutine and waits for it.
 func (r *running) onLoop(f func()) {
 	done := make(chan struct{})
-	r.app.post(func() { f(); close(done) })
+	r.app.post(func() { f(); r.app.dirty = true; close(done) }) // a change made here is drawn too
 	<-done
 }
 
@@ -206,12 +207,12 @@ func TestWholeScreenOnEveryConnection(t *testing.T) {
 		if m.kind != 7 || m.rect != image.Rect(0, 0, 1280, 800) || m.text != "" {
 			t.Fatalf("connection %d: first message kind %d %v %s", i, m.kind, m.rect, m.text)
 		}
-		d.tap(r.hit(t, "settings"))
+		d.tap(r.hit(t, "tab:Systeem"))
 		m = d.next()
 		if m.kind != 7 || m.rect == image.Rect(0, 0, 1280, 800) || m.rect.Empty() {
 			t.Errorf("connection %d: update kind %d %v", i, m.kind, m.rect)
 		}
-		r.onLoop(func() { r.app.view = viewHome })
+		r.onLoop(func() { r.app.set.tab = tabConnectie })
 		d.c.Close()
 	}
 }
@@ -284,17 +285,35 @@ func TestNoPinWithoutLogin(t *testing.T) {
 	r := start(t, &store.Settings{DeviceID: "d", PinEnabled: true, Pin: "1234"})
 	d := dial(t, r.socket, show8)
 	d.next()
+	d.tap(r.hit(t, "close"))
 	d.tap(r.hit(t, "settings"))
-	r.hit(t, "close")
+	r.hit(t, "tab:Connectie")
+	r.eventually(t, "settings without PIN", func() bool { return r.app.pin == nil && r.app.view == viewSettings })
 }
 
 // VER-ECH-012 (REQ-ECH-012): no control within 20 pixels of the left, top or right edge.
 func TestControlsClearOfTheEdges(t *testing.T) {
 	r := start(t, &store.Settings{Token: "tok", DeviceID: "d", PinEnabled: true, Pin: "1234"})
 	screens := map[string]func(){
-		"home":     func() { r.app.view, r.app.pin = viewHome, nil },
-		"settings": func() { r.app.view, r.app.pin = viewSettings, nil },
-		"pin":      func() { r.app.view = viewHome; r.app.openSettings() },
+		"home": func() { r.app.view, r.app.pin = viewHome, nil },
+		"pin":  func() { r.app.view = viewHome; r.app.openSettings() },
+		"taken": func() {
+			r.app.pin = nil
+			r.app.showSettings(tabTaken)
+			r.app.set.usersState = usersLoaded
+			for i := range 30 {
+				r.app.set.users = append(r.app.set.users, api.AppUser{ID: i, Name: "Persoon", ProfileColor: "groen"})
+			}
+			r.app.settings.UserEnabled = map[int]bool{}
+		},
+		"choose pin": func() { r.app.showSettings(tabBeveiliging); r.app.set.pinOn = true; r.app.choosePin() },
+	}
+	for i, name := range tabNames {
+		screens["tab "+name] = func() {
+			r.app.pin = nil
+			r.app.showSettings(settingsTab(i))
+			r.app.set.pinOn, r.app.set.feedback = true, msgLoginFailed
+		}
 	}
 	for name, set := range screens {
 		r.onLoop(func() {

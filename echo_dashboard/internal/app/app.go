@@ -57,6 +57,7 @@ type App struct {
 	hasData   bool
 
 	view    view
+	set     settingsUI
 	pin     *pinPad
 	editor  editor
 	gesture Recognizer
@@ -69,6 +70,7 @@ type App struct {
 	lastFrame   time.Time
 	frameTimer  *time.Timer
 
+	ctx   context.Context // Run's, for work started from the loop
 	posts chan func()
 	bg    sync.WaitGroup // background work that writes files, waited for on stop (REQ-ECH-006)
 }
@@ -107,6 +109,10 @@ func New(opt Options) (*App, error) {
 	if d, ok := a.repo.Cached(a.viewMonday()); ok {
 		a.dashboard, a.hasData = d, true // last known data before any request (REQ-DSH-030)
 	}
+	a.ctx = context.Background()
+	if !a.loggedIn() {
+		a.showSettings(tabConnectie) // nothing set up yet (REQ-DSH-014)
+	}
 	return a, nil
 }
 
@@ -122,6 +128,7 @@ func (a *App) post(f func()) { a.posts <- f }
 // Run serves the device on ln until ctx ends. It keeps syncing whether or not the device is connected
 // (REQ-ECH-005).
 func (a *App) Run(ctx context.Context, ln net.Listener) error {
+	a.ctx = ctx
 	if a.loggedIn() {
 		a.startSync(ctx)
 	}

@@ -59,6 +59,16 @@ func MigrateStoredColor(value string) string {
 	return Labels[0]
 }
 
+// MigrateStoredColorOrEmpty is the label of the first colour given that is known, "" when none is.
+func MigrateStoredColorOrEmpty(colors ...string) string {
+	for _, c := range colors {
+		if l := HexToLabel(c); l != "" {
+			return l
+		}
+	}
+	return ""
+}
+
 // HexToLabel maps a label, a legacy palette colour or the nearest brand background to a label, or ""
 // when it is none of these.
 func HexToLabel(hex string) string {
