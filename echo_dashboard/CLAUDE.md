@@ -119,7 +119,9 @@ ARM build as in PROTOCOL.md, "Files".
    `docs/verifications/dashboard/echo_show.sdoc`. Add a `VER-ECH-` verification for each generic
    requirement as the part that meets it is built, and fill in the test names. Get the user's
    agreement on the Draft requirements before writing code.
-2. Data layer and its tests (no screen).
+2. ~~Data layer and its tests~~: done in `internal/data`, `palette`, `api`, `store`, `repo` and
+   `syncer`; `internal/fakeserver` stands in for the backend in tests. Test comments name the
+   `VER-ECH-` they belong to (`VER-ECH-1nn` verifies `REQ-DSH-0nn`). Not yet wired into `main`.
 3. Settings and login, typed on the device.
 4. The screens.
 5. The backend's Echo upload on the upgrades page and its update API (REQ-BE-052, REQ-BE-053), then

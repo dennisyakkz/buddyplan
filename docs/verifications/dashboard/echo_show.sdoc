@@ -8,9 +8,9 @@ IMPORT_FROM_FILE: @verification
 
 [TEXT]
 STATEMENT: >>>
-How the Echo Show app (``echo_dashboard/``) meets its own requirements. Automated tests run with ``go test ./...`` in ``echo_dashboard/``; screens are tested off-device as golden PNGs in ``internal/ui/testdata``. UIDs: VER-ECH-001 ..
+How the Echo Show app (``echo_dashboard/``) meets the generic dashboard requirements and its own. Automated tests run with ``go test ./...`` in ``echo_dashboard/``; screens are tested off-device as golden PNGs in ``internal/ui/testdata``. UIDs: VER-ECH-001 .. 099 for the Echo Show requirements (same number as the REQ-ECH- they verify), VER-ECH-1nn for the generic requirement REQ-DSH-0nn.
 
-Verifications of the generic dashboard requirements on the Echo Show are added here as each part is built. Until a generic requirement has one here, the Echo Show app does not yet meet it.
+Verifications of the generic requirements are added as each part is built. Until a generic requirement has one here, the Echo Show app does not yet meet it.
 <<<
 
 [[SECTION]]
@@ -90,14 +90,35 @@ UID: VER-ECH-005
 METHOD: Test
 TITLE: Sync runs without a connection
 STATEMENT: >>>
-With a fake server and no device connected, the sync loop checks for changes every minute (fake clock) and updates the cache.
+The sync loop runs on its own goroutine with a fake clock and no device: it syncs, waits a minute, and syncs again; nothing in it depends on a screen connection.
+<<<
+TEST: >>>
+echo_dashboard/internal/syncer/syncer_test.go: TestRunShowsStatesAndWaits, TestKickSyncsAtOnceAndForces
 <<<
 COMMENT: >>>
-Test file and names are filled in when the data layer is built.
+That ``main`` starts the loop independently of the connection is to be checked when it is wired in (step 3).
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-005
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-007
+METHOD: Test
+TITLE: Today in the set time zone, without device files
+STATEMENT: >>>
+At 23:30 UTC on 21 November, 'today' in Europe/Amsterdam is 22 November. The ARM build imports ``time/tzdata`` and ``golang.org/x/crypto/x509roots/fallback``; the CI build of ``./cmd/buddyplan-echo`` includes them.
+<<<
+TEST: >>>
+echo_dashboard/internal/data/data_test.go: TestTodayUsesTheClocksZone
+<<<
+COMMENT: >>>
+An https server on the device itself is to be demonstrated once.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-007
   ROLE: Verifies
 
 [VERIFICATION]
@@ -225,8 +246,8 @@ TITLE: Atomic files in the data directory
 STATEMENT: >>>
 Settings, token and cache are saved in and read back from a temporary data directory. A write interrupted before the rename leaves the previous file readable.
 <<<
-COMMENT: >>>
-Test file and names are filled in when the data layer is built.
+TEST: >>>
+echo_dashboard/internal/store/store_test.go: TestSettingsAndCacheRoundTrip, TestInterruptedWriteLeavesThePreviousFile
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -266,6 +287,149 @@ Test file and names are filled in when the self-update is built.
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-031
+  ROLE: Verifies
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Generic requirements on the Echo Show
+
+[VERIFICATION]
+UID: VER-ECH-101
+METHOD: Test
+TITLE: Change check every minute
+STATEMENT: >>>
+While the server answers, the next sync is one minute later; while it fails, the waits grow from 10 seconds to 5 minutes and then return to a minute. An unchanged etag costs one request.
+<<<
+TEST: >>>
+echo_dashboard/internal/syncer/syncer_test.go: TestPolicyDelays, TestEveryTenthCheckIsAFullReload; echo_dashboard/internal/repo/repo_test.go: TestSyncReloadsOnlyWhenTheEtagChanges
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-001
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-102
+METHOD: Test
+TITLE: Changes appear at the next check
+STATEMENT: >>>
+After the fake server's etag changes, the next sync reloads and returns the changed calendar.
+<<<
+TEST: >>>
+echo_dashboard/internal/repo/repo_test.go: TestSyncReloadsOnlyWhenTheEtagChanges
+<<<
+COMMENT: >>>
+That the screen redraws with it is verified with the screens.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-002
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-104
+METHOD: Test
+TITLE: Request chunks and cache retention
+STATEMENT: >>>
+Week lists are split into chunks of at most 12 weeks, gaps and duplicates are handled, and only weeks near today or the viewed week are kept; no request to the fake server exceeds 12 weeks.
+<<<
+TEST: >>>
+echo_dashboard/internal/data/data_test.go: TestChunksFitTheBackendRangeLimit, TestChunksSplitOnGapsAndDropDuplicates, TestKeepsWeeksNearTodayOrTheViewedWeek; echo_dashboard/internal/repo/repo_test.go: TestRequestsFitAndTheCacheStaysBounded
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-004
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-105
+METHOD: Test
+TITLE: Failed refresh keeps the cache, shown offline
+STATEMENT: >>>
+When tasks fail to load after the calendar loaded, or the server is gone, the sync fails as a whole and the cached data stays; the sync loop then shows the cache and the offline state.
+<<<
+TEST: >>>
+echo_dashboard/internal/repo/repo_test.go: TestFailureKeepsTheCache; echo_dashboard/internal/syncer/syncer_test.go: TestRunShowsStatesAndWaits
+<<<
+COMMENT: >>>
+The offline indicator itself is verified with the screens.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-005
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-106
+METHOD: Test
+TITLE: Today follows the clock
+STATEMENT: >>>
+The day tracker reports the screen as outdated once the clock's day differs from the day it was drawn on. A new day reloads the data with the same etag, and today's tasks are those of the new day.
+<<<
+TEST: >>>
+echo_dashboard/internal/data/data_test.go: TestDayTracker; echo_dashboard/internal/repo/repo_test.go: TestNewDayReloadsAndShowsItsTasks
+<<<
+COMMENT: >>>
+The check every 30 seconds that redraws on a new day is verified with the screens.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-006
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-112
+METHOD: Test
+TITLE: Refused token
+STATEMENT: >>>
+When the server refuses the token, the sync reports that a login is needed, the cache stays, and the sync loop calls its login callback.
+<<<
+TEST: >>>
+echo_dashboard/internal/repo/repo_test.go: TestRefusedTokenAsksForLogin; echo_dashboard/internal/syncer/syncer_test.go: TestRunShowsStatesAndWaits
+<<<
+COMMENT: >>>
+The expired-session message is verified with the screens.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-012
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-122
+METHOD: Test
+TITLE: Completing and waiting for approval
+STATEMENT: >>>
+Completing a task marks it done, or waiting when the server answers 'waiting'; a refused task gives 'not allowed', no server gives 'failed'. A waiting task offers no 'done' button, and the approval message is the tablet's.
+<<<
+TEST: >>>
+echo_dashboard/internal/repo/repo_test.go: TestCompletingATask; echo_dashboard/internal/data/data_test.go: TestWaitingTaskIsNeitherDoneNorOpen, TestWaitingTaskHasNoDoneButton, TestApprovalMessageAfterCompleting
+<<<
+COMMENT: >>>
+The task popup is verified with the screens.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-022
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-DSH-026
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-130
+METHOD: Test
+TITLE: Last data after a restart
+STATEMENT: >>>
+A new repository on the same data directory, with the server gone, gives the last synced week and today's tasks, and the nearest cached week for a week never loaded.
+<<<
+TEST: >>>
+echo_dashboard/internal/repo/repo_test.go: TestCacheSurvivesARestart
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-030
   ROLE: Verifies
 
 [[/SECTION]]

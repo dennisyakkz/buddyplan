@@ -1,0 +1,243 @@
+// Package api is the client for the endpoints of the Buddyplan backend the wall dashboard uses, the
+// same ones as dashboard_app's BuddyplanApi.
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/data"
+)
+
+// ErrAuth is a request the server refused because the token is missing, expired or revoked (401).
+var ErrAuth = errors.New("api: niet ingelogd")
+
+// ErrForbidden is a request the server refused for this account (403).
+var ErrForbidden = errors.New("api: geen rechten")
+
+// StatusError is any other answer outside 2xx.
+type StatusError struct{ Code int }
+
+func (e *StatusError) Error() string { return fmt.Sprintf("api: server antwoordde %d", e.Code) }
+
+// Client talks to one server. BaseURL and Token are read on every request, so settings can change
+// while it is in use.
+type Client struct {
+	BaseURL func() string
+	Token   func() string
+	HTTP    *http.Client
+	// Now makes the cache-busting parameter; time.Now when nil.
+	Now func() time.Time
+}
+
+// NewHTTPClient has the tablet's timeouts: 5 s to connect, 10 s to read.
+func NewHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: 15 * time.Second,
+		Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
+			TLSHandshakeTimeout:   5 * time.Second,
+			ResponseHeaderTimeout: 10 * time.Second,
+		},
+	}
+}
+
+// Login asks for a token for this device (device type "dashboard", so the backend treats it as a wall
+// dashboard).
+type Login struct {
+	Token    string `json:"token"`
+	PersonID int    `json:"person_id"`
+	Name     string `json:"name"`
+}
+
+// AppUser is a person the dashboard can show.
+type AppUser struct {
+	ID           int    `json:"id"`
+	Name         string `json:"name"`
+	ProfileColor string `json:"profile_color"`
+}
+
+type task struct {
+	ID                 string  `json:"id"`
+	Title              string  `json:"title"`
+	Description        *string `json:"description"`
+	Icon               *string `json:"icon"`
+	PersonID           *int    `json:"person_id"`
+	ProfileColor       *string `json:"profile_color"`
+	Date               string  `json:"date"`
+	Completed          bool    `json:"completed"`
+	WaitingForApproval bool    `json:"waiting_for_approval"`
+	NeedsApproval      bool    `json:"needs_approval"`
+}
+
+type dashboardRange struct {
+	Weeks []struct {
+		WeekStart string                `json:"week_start"`
+		WeekDays  []data.WeekDay        `json:"weekDays"`
+		Calendar  []data.PersonCalendar `json:"calendar"`
+	} `json:"weeks"`
+	WeekDays []data.WeekDay        `json:"weekDays"`
+	Calendar []data.PersonCalendar `json:"calendar"`
+}
+
+// Login logs in with a user name and password.
+func (c *Client) Login(ctx context.Context, username, password, deviceID, deviceName string) (Login, error) {
+	var out Login
+	err := c.do(ctx, http.MethodPost, "api/auth/login", nil, map[string]string{
+		"username": username, "password": password,
+		"device_id": deviceID, "device_name": deviceName, "device_type": "dashboard",
+	}, &out)
+	return out, err
+}
+
+// Etag is the server's current version of all dashboard data.
+func (c *Client) Etag(ctx context.Context) (string, error) {
+	var out struct {
+		Etag string `json:"etag"`
+	}
+	err := c.do(ctx, http.MethodGet, "api/dashboard/etag", c.bust(nil), nil, &out)
+	return out.Etag, err
+}
+
+// DashboardRange gives the calendar weeks from start to end (at most 12 weeks), keyed by Monday.
+func (c *Client) DashboardRange(ctx context.Context, start, end string) (map[string]data.WeekCalendar, error) {
+	var out dashboardRange
+	q := url.Values{"start_date": {start}, "end_date": {end}}
+	if err := c.do(ctx, http.MethodGet, "api/dashboard", c.bust(q), nil, &out); err != nil {
+		return nil, err
+	}
+	weeks := map[string]data.WeekCalendar{}
+	if len(out.Weeks) == 0 {
+		// An older backend answers with one week.
+		if out.WeekDays == nil || out.Calendar == nil {
+			return nil, errors.New("api: dashboard zonder weken")
+		}
+		weeks[data.MondayOf(start)] = data.WeekCalendar{WeekDays: out.WeekDays, Calendar: out.Calendar}
+		return weeks, nil
+	}
+	for _, w := range out.Weeks {
+		weeks[w.WeekStart] = data.WeekCalendar{WeekDays: w.WeekDays, Calendar: w.Calendar}
+	}
+	return weeks, nil
+}
+
+// Tasks gives the task occurrences from start to end.
+func (c *Client) Tasks(ctx context.Context, start, end string) ([]data.CachedTask, error) {
+	var raw []task
+	q := url.Values{"start": {start}, "end": {end}}
+	if err := c.do(ctx, http.MethodGet, "api/mobile/tasks", c.bust(q), nil, &raw); err != nil {
+		return nil, err
+	}
+	out := make([]data.CachedTask, 0, len(raw))
+	for _, t := range raw {
+		ct := data.CachedTask{
+			ID: t.ID, Title: t.Title, Icon: "default", PersonID: t.PersonID, Date: t.Date,
+			Completed: t.Completed, WaitingForApproval: t.WaitingForApproval, NeedsApproval: t.NeedsApproval,
+		}
+		if t.Description != nil {
+			ct.Description = *t.Description
+		}
+		if t.Icon != nil {
+			ct.Icon = *t.Icon
+		}
+		if t.ProfileColor != nil {
+			ct.ProfileColor = *t.ProfileColor
+		}
+		out = append(out, ct)
+	}
+	return out, nil
+}
+
+// CompleteTask reports today's occurrence of a task as done; the status is "done" or "waiting".
+func (c *Client) CompleteTask(ctx context.Context, id string) (string, error) {
+	var out struct {
+		Status string `json:"status"`
+	}
+	err := c.do(ctx, http.MethodPost, "api/tasks/"+url.PathEscape(id)+"/complete", nil, nil, &out)
+	return out.Status, err
+}
+
+// AppUsers lists the people the dashboard can show.
+func (c *Client) AppUsers(ctx context.Context) ([]AppUser, error) {
+	var out []AppUser
+	err := c.do(ctx, http.MethodGet, "api/app/users", nil, nil, &out)
+	return out, err
+}
+
+func (c *Client) bust(q url.Values) url.Values {
+	if q == nil {
+		q = url.Values{}
+	}
+	now := time.Now
+	if c.Now != nil {
+		now = c.Now
+	}
+	q.Set("_", strconv.FormatInt(now().UnixMilli(), 10))
+	return q
+}
+
+func (c *Client) do(ctx context.Context, method, path string, q url.Values, body, out any) error {
+	base := strings.TrimRight(strings.TrimSpace(c.BaseURL()), "/")
+	if base == "" {
+		return errors.New("api: geen serveradres ingesteld")
+	}
+	u := base + "/" + path
+	if len(q) > 0 {
+		u += "?" + q.Encode()
+	}
+	var rd io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		rd = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, u, rd)
+	if err != nil {
+		return err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Cache-Control", "no-cache")
+	req.Header.Set("Pragma", "no-cache")
+	if c.Token != nil {
+		if t := c.Token(); t != "" {
+			req.Header.Set("Authorization", "Bearer "+t)
+		}
+	}
+	hc := c.HTTP
+	if hc == nil {
+		hc = http.DefaultClient
+	}
+	resp, err := hc.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	switch {
+	case resp.StatusCode == http.StatusUnauthorized:
+		return ErrAuth
+	case resp.StatusCode == http.StatusForbidden:
+		return ErrForbidden
+	case resp.StatusCode < 200 || resp.StatusCode > 299:
+		return &StatusError{Code: resp.StatusCode}
+	}
+	if out == nil {
+		return nil
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(out)
+}

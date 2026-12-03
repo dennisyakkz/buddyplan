@@ -81,6 +81,22 @@ RATIONALE: >>>
 The device kills the app 5 seconds after ``SIGTERM``.
 <<<
 
+[REQUIREMENT]
+UID: REQ-ECH-007
+STATUS: Draft
+TITLE: Own time zone data and certificates
+STATEMENT: >>>
+The app shall carry its own time zone database and CA certificates. It takes 'today' (REQ-DSH-006) in the time zone from its settings, Europe/Amsterdam unless set otherwise, and shall reach a server address with ``https`` also when the device has no certificates of its own.
+<<<
+RATIONALE: >>>
+Protocol version 1 promises neither a time zone nor certificates on the device. With UTC alone, 'today' would be wrong until 01:00 or 02:00.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-006
+- TYPE: Parent
+  VALUE: REQ-DSH-010
+
 [[/SECTION]]
 
 [[SECTION]]
