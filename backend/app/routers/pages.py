@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 from app.config import APP_NAME_DISPLAY
 from app.database import SessionLocal
 from app.services.dashboard_service import PersonService
+from app.version import version_label
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
@@ -29,6 +30,7 @@ def static_url(path: str) -> str:
 
 
 templates.env.globals["static_url"] = static_url
+templates.env.globals["version_label"] = version_label  # REQ-BE-073
 
 
 def _login_or_setup_url() -> str:
