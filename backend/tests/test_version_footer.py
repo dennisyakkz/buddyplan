@@ -23,8 +23,11 @@ def browser() -> TestClient:
 def footer(browser: TestClient, path: str = "/admin/upgrades") -> str:
     page = browser.get(path)
     assert page.status_code == 200, path
-    start = page.text.index('<footer class="admin-version">') + len('<footer class="admin-version">')
-    return page.text[start : page.text.index("</footer>", start)]
+    nav_end = page.text.index("</nav>", page.text.index('<nav class="admin-nav"'))  # directly below the panel
+    marker = '<div class="admin-version">'
+    start = page.text.index(marker, nav_end) + len(marker)
+    assert page.text[nav_end + len("</nav>") : start - len(marker)].strip() == ""
+    return page.text[start : page.text.index("</div>", start)]
 
 
 def test_footer_shows_the_version(browser, monkeypatch):

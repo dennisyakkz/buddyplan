@@ -41,8 +41,7 @@
     <main class="main-content{% if page in ['login', 'setup'] %} auth-main{% endif %}">
         {% if page == 'admin' %}<div class="admin-layout">{% include "_admin_nav.html" %}<div class="admin-body">{% endif %}
         {% block content %}{% endblock %}
-        {% if page == 'admin' %}</div></div>
-        <footer class="admin-version">{{ version_label() }}</footer>{% endif %}
+        {% if page == 'admin' %}</div></div>{% endif %}
     </main>
 
     <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>

@@ -8,6 +8,7 @@
     ('/admin/meldingen', 'Meldingen', 'notifications'),
     ('/admin/upgrades', 'Upgrades', 'system_update'),
 ] %}
+<div class="admin-side">
 <nav class="admin-nav" aria-label="Admin">
     {% for href, label, icon in sections %}
     {% if href == '/admin' %}
@@ -20,3 +21,6 @@
     </a>
     {% endfor %}
 </nav>
+{# The running version, directly below the panel (REQ-BE-073) #}
+<div class="admin-version">{{ version_label() }}</div>
+</div>
