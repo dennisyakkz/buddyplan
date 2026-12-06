@@ -201,9 +201,13 @@ For an item imported from an iCal feed, every agenda endpoint shall give the sam
 
 So every view shows this title: the week calendar and the day view of the wall dashboards, the glance file, the mobile app's agenda views and detail screen, and the web agenda with its details.
 
-When the feed has 'Omschrijving verbergen' on, the title from the feed is left out everywhere: the shown title is the feed's prefix alone (for example 'Werk'), or the feed's label when it has no prefix, or 'Afspraak' when it has neither. The views show the times beside it, as for any item; the dashboard's week calendar text stays '<prefix>: <times>' (for example 'Werk: 17:00-20:30').
+When the feed has 'Omschrijving verbergen' on, the title from the feed is left out everywhere: the shown title is the feed's prefix alone, without ':' (for example 'Werk'), or the feed's label when it has no prefix, or 'Afspraak' when it has neither.
 
-The stored title stays the one from the feed, so a changed rule shows at once, without a new import. 'Tijden tonen' (REQ-BE-041) shapes only the dashboard's week calendar text (``text``); the other views always show the times.
+The dashboard's week calendar text (``text``) is the same for every item: the times first, then the shown title, for example '12:00 Voetbal uit tegen SV Other JO15-2', '10:30-11:30 Werk: Overleg' and, with 'Omschrijving verbergen', '17:00-20:30 Werk'. Without times it is the shown title alone. 'Tijden tonen' (REQ-BE-041) decides only whether this text has the times of a feed's items (a manual item always has them); the other views always show the times.
+
+'Tijden tonen' and 'Omschrijving verbergen' are independent: the feed forms in the profile and in the admin always show both switches, and either can be on without the other.
+
+The stored title stays the one from the feed, so a changed rule shows at once, without a new import.
 
 A change to a feed's settings, and a new backend version (REQ-BE-073), shall change the dashboard etag (REQ-BE-001), so the wall dashboards reload and show the titles as the running backend gives them.
 <<<

@@ -61,7 +61,7 @@ def test_prefix_in_every_view(client, admin_headers, make_user):
     _feed, item = add_feed_item(person["id"], "Overleg", prefix="Werk", show_times=True)
     found = views(client, admin_headers, person, item)
     assert titles(found) == {"Werk: Overleg"}
-    assert found["text"] == "Werk: 10:30-11:30 Overleg"
+    assert found["text"] == "10:30-11:30 Werk: Overleg"
 
 
 def test_voetbal_rules_with_prefix(client, admin_headers, make_user):
@@ -81,7 +81,14 @@ def test_hide_title_in_every_view(client, admin_headers, make_user):
     person, _ = make_user("Dienst")
     _feed, item = add_feed_item(person["id"], "productief", prefix="Werk", show_times=True, hide_title=True)
     found = views(client, admin_headers, person, item)
-    assert found["text"] == "Werk: 10:30-11:30"
+    assert found["text"] == "10:30-11:30 Werk"
+    assert titles(found) == {"Werk"}
+
+    # 'Omschrijving verbergen' without 'Tijden tonen': the prefix alone, everywhere.
+    person, _ = make_user("Zonder tijden")
+    _feed, item = add_feed_item(person["id"], "productief", prefix="Werk", hide_title=True)
+    found = views(client, admin_headers, person, item)
+    assert found["text"] == "Werk"
     assert titles(found) == {"Werk"}
 
     person, _ = make_user("Label")
