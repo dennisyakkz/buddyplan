@@ -8,6 +8,7 @@ from icalendar import Calendar
 from sqlalchemy.orm import Session
 
 from app.models import AgendaItem, PersonCalendarFeed, utcnow
+from app.services.recurrence import span_last_date
 from app.services.voetbal_feed import apply_feed_detection, drop_refereed_duplicates
 
 logger = logging.getLogger(__name__)
@@ -230,6 +231,7 @@ def _event_to_agenda_item(feed: PersonCalendarFeed, event) -> AgendaItem | None:
         end_time = None  # REQ-BE-049: voetbal.nl items only have a start time
 
     repeat_type, weekdays, end_date = _parse_recurrence(event, anchor)
+    last_date = None if event.get("RRULE") else _span_last_date(event)
 
     return AgendaItem(
         person_id=feed.person_id,
@@ -238,12 +240,33 @@ def _event_to_agenda_item(feed: PersonCalendarFeed, event) -> AgendaItem | None:
         repeat_weekdays=json.dumps(weekdays),
         anchor_date=anchor,
         end_date=end_date,
+        last_date=last_date,
         start_time=start_time,
         end_time=end_time,
         source="ical",
         external_uid=uid[:255],
         feed_id=feed.id,
     )
+
+
+def _span_last_date(event) -> date | None:
+    """The last date of a multi-day event (REQ-BE-110), from DTEND or DTSTART + DURATION."""
+    start = event.get("DTSTART").dt
+    dtend = event.get("DTEND")
+    if dtend is not None:
+        end = dtend.dt
+    elif event.get("DURATION") is not None:
+        end = start + event.get("DURATION").dt
+    else:
+        return None
+    return span_last_date(_to_local(start), _to_local(end))
+
+
+def _to_local(value):
+    """A datetime with a time zone in local time; a date or a floating time as it is."""
+    if isinstance(value, datetime) and value.tzinfo:
+        return value.astimezone(TZ)
+    return value
 
 
 def _to_local_date(value) -> date:

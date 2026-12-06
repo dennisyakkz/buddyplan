@@ -162,7 +162,7 @@ UID: REQ-DSH-023
 STATUS: Active
 TITLE: Day detail
 STATEMENT: >>>
-Tapping a day's header shall open the day view of all persons in place of the week calendar; tapping a person's cell opens it for that person only. It has the title of the date in Dutch, as 'Maandag 3 december', and '← Terug' to return to the week. Each item is a row in its colour (grey without one) with an analogue clock at its start time (an empty space without one), the person's name, the title and, muted, '(start-end)'. Items without a time come first, then by start time, then by title; without items it says 'Geen items'. The day view closes itself after two minutes without a touch on the screen, and when the week changes.
+Tapping a day's header shall open the day view of all persons in place of the week calendar; tapping a person's cell opens it for that person only. It has the title of the date in Dutch, as 'Maandag 3 december', and '← Terug' to return to the week. Each item is a row in its colour (grey without one) with an analogue clock at its start time (an empty space without one), the person's name, the title and, muted, '(start-end)', '(start)', or '(tot end)' for an item with only an end time (the last day of a multi-day item, REQ-BE-111). Items without a time come first, then by start time, then by title; without items it says 'Geen items'. The day view closes itself after two minutes without a touch on the screen, and when the week changes.
 <<<
 
 [REQUIREMENT]

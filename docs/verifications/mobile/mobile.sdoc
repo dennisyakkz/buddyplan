@@ -227,3 +227,18 @@ RELATIONS:
   ROLE: Verifies
 
 [[/SECTION]]
+
+[VERIFICATION]
+UID: VER-MOB-014
+METHOD: Test
+TITLE: Time labels of agenda items
+STATEMENT: >>>
+``CalendarEvent`` labels its times '16:00–17:00', '16:00' with only a start, 'tot 16:00' with only an end, and nothing without times.
+<<<
+TEST: >>>
+mobile_app/test/models_test.dart: CalendarEvent time labels
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-013
+  ROLE: Verifies

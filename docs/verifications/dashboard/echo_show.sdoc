@@ -280,7 +280,7 @@ UID: VER-ECH-021
 METHOD: Test
 TITLE: Glance file contents and when it is written
 STATEMENT: >>>
-From a cache with tasks of two persons (one switched off), a task waiting for approval, a done task, and agenda items with and without times over more than 7 days, the app writes ``glance.json`` in a temporary share directory. It is compared with a golden file: format 1, at most 7 days ascending from today, the switched-off person's tasks left out, the states 'open', 'done' and 'waiting', agenda items without a time first, an item from 22:00 to 01:00 only on its start date with ``end`` 01:00, colours as ``#RRGGBB``, and no token or server URL anywhere in the file. A sync with the same data does not rewrite it until 10 minutes have passed; a new day and a failed sync (``offline`` true) do. A logout removes it, and without ``TECHO5_APP_SHARE`` no file is written. The golden file also parses as the protocol's example of format 1.
+From a cache with tasks of two persons (one switched off), a task waiting for approval, a done task, and agenda items with and without times over more than 7 days, the app writes ``glance.json`` in a temporary share directory. It is compared with a golden file: format 1, at most 7 days ascending from today, the switched-off person's tasks left out, the states 'open', 'done' and 'waiting', agenda items without a time first, an item from 22:00 to 01:00 only on its start date with ``end`` 01:00, a multi-day item from Friday 19:00 to Sunday 16:00 on all three days with ``start`` 19:00 and no ``end``, no times, and no ``start`` with ``end`` 16:00, colours as ``#RRGGBB``, and no token or server URL anywhere in the file. A sync with the same data does not rewrite it until 10 minutes have passed; a new day and a failed sync (``offline`` true) do. A logout removes it, and without ``TECHO5_APP_SHARE`` no file is written. The golden file also parses as the protocol's example of format 1.
 <<<
 TEST: >>>
 echo_dashboard/internal/glance/glance_test.go: TestGlanceGolden, TestGlanceWrittenOnlyWhenNeeded, TestGlanceRemovedOnLogout, TestNoShareDirNoGlance
@@ -602,10 +602,10 @@ UID: VER-ECH-123
 METHOD: Test
 TITLE: Day view
 STATEMENT: >>>
-A day's header opens the day of everyone, a person's cell that person's day, titled as 'Maandag 7 december', items without a time first, then by time and title. '← Terug' closes it; it stays open while the screen is touched, closes after the idle time without a touch, and closes when the week changes.
+A day's header opens the day of everyone, a person's cell that person's day, titled as 'Maandag 7 december', items without a time first, then by time and title, with the suffix '(start-end)', '(start)' or '(tot end)' for an item with only an end time. '← Terug' closes it; it stays open while the screen is touched, closes after the idle time without a touch, and closes when the week changes.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/dashboard_test.go: TestDayView; echo_dashboard/internal/data/dayview_test.go: TestDayTitle, TestDayEventsOrderAndFilter
+echo_dashboard/internal/app/dashboard_test.go: TestDayView; echo_dashboard/internal/data/dayview_test.go: TestDayTitle, TestDayEventsOrderAndFilter; echo_dashboard/internal/data/data_test.go: TestDigitalTimeSuffix
 <<<
 RELATIONS:
 - TYPE: Parent

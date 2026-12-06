@@ -124,7 +124,7 @@ def mobile_calendar(
 
     from app.models import AgendaItem as _AgendaItem
     from app.models import PersonCalendarFeed as _PersonCalendarFeed
-    from app.services.agenda_display import feed_for_item
+    from app.services.agenda_display import feed_for_item, item_times
     from app.services.recurrence import occurs_on_date as _occurs
 
     if (end - start).days > 180:
@@ -136,11 +136,12 @@ def mobile_calendar(
     cursor = start
     while cursor <= end:
         for item in items:
-            if _occurs(item.repeat_type, item.get_weekdays(), item.anchor_date, item.end_date, cursor):
+            if _occurs(item.repeat_type, item.get_weekdays(), item.anchor_date, item.end_date, cursor, item.last_date):
                 feed = feed_for_item(item, feeds)
                 prefix = (feed.prefix or "").strip() if feed else ""
                 # Mobile UI renders start/end times separately; keep title clean.
                 title = feed_item_title(item, feed)
+                start_time, end_time = item_times(item, cursor)  # REQ-BE-111
                 if prefix:
                     title = f"{prefix}: {title}"
                 result.append(
@@ -149,8 +150,8 @@ def mobile_calendar(
                         "title": title,
                         "person_id": item.person_id,
                         "date": cursor.isoformat(),
-                        "start_time": item.start_time,
-                        "end_time": item.end_time,
+                        "start_time": start_time,
+                        "end_time": end_time,
                         "source": item.source,
                     }
                 )

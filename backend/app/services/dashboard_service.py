@@ -212,7 +212,12 @@ class DashboardService:
                 day_events = []
                 for item in person_items:
                     if not occurs_on_date(
-                        item.repeat_type, item.get_weekdays(), item.anchor_date, item.end_date, day_date
+                        item.repeat_type,
+                        item.get_weekdays(),
+                        item.anchor_date,
+                        item.end_date,
+                        day_date,
+                        item.last_date,
                     ):
                         continue
                     feed = feed_for_item(item, feeds)
@@ -227,6 +232,7 @@ class DashboardService:
                         prefix=prefix,
                         color=color_label,
                         color_label=color_label,
+                        target=day_date,
                     )
                     day_events.append(text)
                 day_events.sort(key=agenda_event_sort_key)
@@ -418,7 +424,11 @@ class AgendaService:
 
     def get_for_date(self, person_id: int, target: date) -> list[AgendaItem]:
         items = self.list_for_person(person_id)
-        return [i for i in items if occurs_on_date(i.repeat_type, i.get_weekdays(), i.anchor_date, i.end_date, target)]
+        return [
+            i
+            for i in items
+            if occurs_on_date(i.repeat_type, i.get_weekdays(), i.anchor_date, i.end_date, target, i.last_date)
+        ]
 
     def feed_maps_for_person(
         self, person_id: int
@@ -455,6 +465,7 @@ class AgendaService:
             "repeat_weekdays": item.get_weekdays(),
             "anchor_date": item.anchor_date.isoformat() if item.anchor_date else None,
             "end_date": item.end_date.isoformat() if item.end_date else None,
+            "last_date": item.last_date.isoformat() if item.last_date else None,
             "start_time": item.start_time,
             "end_time": item.end_time,
             "sort_order": item.sort_order,

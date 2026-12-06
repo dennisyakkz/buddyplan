@@ -24,7 +24,7 @@ func TestDisplayTitlePrefersTitleOverText(t *testing.T) {
 func TestDigitalTimeSuffix(t *testing.T) {
 	eq(t, CalendarItem{StartTime: "16:00", EndTime: "17:00"}.DigitalTimeSuffix(), "(16:00-17:00)")
 	eq(t, CalendarItem{StartTime: "16:00"}.DigitalTimeSuffix(), "(16:00)")
-	eq(t, CalendarItem{EndTime: "17:00"}.DigitalTimeSuffix(), "(17:00)")
+	eq(t, CalendarItem{EndTime: "17:00"}.DigitalTimeSuffix(), "(tot 17:00)")
 	eq(t, CalendarItem{}.DigitalTimeSuffix(), "")
 }
 

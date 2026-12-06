@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Manual items, iCal (incl. voetbal.nl) and Google Calendar. UIDs: REQ-BE-040 .. 049, REQ-BE-051.
+Manual items, iCal (incl. voetbal.nl) and Google Calendar. UIDs: REQ-BE-040 .. 049, REQ-BE-051, REQ-BE-110 .. 119.
 <<<
 
 [REQUIREMENT]
@@ -143,3 +143,45 @@ TITLE: Imported items are read-only
 STATEMENT: >>>
 Agenda items imported from iCal or Google shall not be editable through Buddyplan (HTTP 403).
 <<<
+
+[REQUIREMENT]
+UID: REQ-BE-110
+STATUS: Active
+TITLE: Multi-day imported items
+STATEMENT: >>>
+A non-repeating item imported from an iCal feed (REQ-BE-041) or Google Calendar (REQ-BE-042) shall occur on every date from its start date to its last date when it is an all-day item of more than one day, or a timed item that lasts 24 hours or more.
+
+- The last date of an all-day item is the day before its end date (the end date of an all-day event is exclusive in iCal and Google).
+- The last date of a timed item is the local date of its end, or the day before when it ends at exactly 00:00.
+
+A timed item shorter than 24 hours occurs only on its start date, also when it runs past midnight. A repeating imported item occurs only on the dates its repetition gives, whatever its length.
+<<<
+RATIONALE: >>>
+A holiday of a week or a weekend away showed only on its first day, in every app.
+<<<
+COMMENT: >>>
+Until now the end date of an imported item was ignored. Google feeds are synced in full once after the update, so that items imported earlier get their last date.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-041
+- TYPE: Parent
+  VALUE: REQ-BE-042
+
+[REQUIREMENT]
+UID: REQ-BE-111
+STATUS: Active
+TITLE: Times of a multi-day item per date
+STATEMENT: >>>
+For each date of a multi-day item (REQ-BE-110), the dashboard and agenda API (``/api/dashboard*``, ``/api/mobile/calendar``) shall give:
+
+- on the start date, the start time and no end time;
+- on the dates in between, no times;
+- on the last date, no start time and the end time.
+
+An all-day item has no times on any date. The item's display text shall show an item that has an end time but no start time as 'tot <end> <title>', for example 'tot 16:00 Weekend weg', where it now shows no time. This applies only where times are shown (REQ-BE-041's choice to show times).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-110
+

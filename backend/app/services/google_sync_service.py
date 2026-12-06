@@ -15,6 +15,7 @@ from app.services.google_calendar_service import (
     list_calendars,
     refresh_access_token,
 )
+from app.services.recurrence import span_last_date
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +143,7 @@ def _apply_events(
         if not anchor_date:
             continue
 
-        end_date = _parse_date(end)
+        last_date = span_last_date(_parse_moment(start), _parse_moment(end))
         start_time = _parse_time(start)
         end_time = _parse_time(end)
 
@@ -163,7 +164,8 @@ def _apply_events(
         if existing:
             existing.title = title
             existing.anchor_date = anchor_date
-            existing.end_date = end_date if end_date and end_date != anchor_date else None
+            existing.end_date = None
+            existing.last_date = last_date
             existing.start_time = start_time
             existing.end_time = end_time
             existing.event_color = event_color
@@ -175,7 +177,8 @@ def _apply_events(
                     repeat_type="once",
                     repeat_weekdays="[]",
                     anchor_date=anchor_date,
-                    end_date=end_date if end_date and end_date != anchor_date else None,
+                    end_date=None,
+                    last_date=last_date,
                     start_time=start_time,
                     end_time=end_time,
                     source="gcal",
@@ -253,6 +256,22 @@ def _parse_date(dt_obj: dict) -> date | None:
             dt = datetime.fromisoformat(dt_obj["dateTime"])
             return dt.astimezone(tz).date()
         except (ValueError, TypeError, ImportError):
+            return None
+    return None
+
+
+def _parse_moment(dt_obj: dict) -> date | datetime | None:
+    """An event's start or end: a date for an all-day event, else a local datetime."""
+    if not dt_obj:
+        return None
+    if "date" in dt_obj:
+        return _parse_date(dt_obj)
+    if "dateTime" in dt_obj:
+        try:
+            from zoneinfo import ZoneInfo
+
+            return datetime.fromisoformat(dt_obj["dateTime"]).astimezone(ZoneInfo(_TZ_NAME))
+        except (ValueError, TypeError):
             return None
     return None
 
