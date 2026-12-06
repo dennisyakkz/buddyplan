@@ -192,3 +192,51 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-111
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-056
+METHOD: Test
+TITLE: Feed title rules in every view
+STATEMENT: >>>
+A feed with prefix 'Werk' and an item 'Overleg', and a voetbal.nl feed with prefix 'JO15' in home/away mode: every endpoint gives the same shown title. The endpoints are ``/api/dashboard`` ``title``, ``/api/mobile/calendar``, ``/api/mobile/calendar/{id}`` and ``/api/agenda``. The titles are 'Werk: Overleg' and 'JO15: Voetbal thuis tegen SV Other JO15-2'. With 'Omschrijving verbergen' on, only the dashboard ``text`` leaves the title out. Changing the prefix changes the etag and every title at once; the stored title is unchanged.
+<<<
+TEST: >>>
+backend/tests/test_feed_title_rules.py: test_prefix_in_every_view, test_voetbal_rules_with_prefix, test_hide_title_only_on_the_week_calendar, test_changed_prefix_shows_at_once
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-112
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-057
+METHOD: Test
+TITLE: Imported items are read-only in the API
+STATEMENT: >>>
+PUT and DELETE on an iCal and a Google item answer 403 with the message, and the item is unchanged; a manual item can be changed.
+<<<
+TEST: >>>
+backend/tests/test_feed_title_rules.py: test_imported_items_are_read_only
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-043
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-058
+METHOD: Demonstration
+TITLE: Imported items are read-only in the web agenda
+STATEMENT: >>>
+In the web agenda, a day with an imported item and a manual item:
+
+- the imported item shows only 'ⓘ', which opens 'Agenda-item' with the shown title, the date, the times, the feed sentence and only 'Sluiten';
+- the manual item keeps '✎' and '✕', and they work.
+<<<
+COMMENT: >>>
+The web agenda is client-side JavaScript and the repository has no JavaScript test runner; the API side is tested in VER-BE-057. Performed on 2026-12-06 on a local backend with a feed item (prefix 'Werk') and a manual item: as expected.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-043
+  ROLE: Verifies
