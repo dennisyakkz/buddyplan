@@ -3,9 +3,6 @@ name: Publish backend image
 on:
   release:
     types: [published]
-  # Every merge to main publishes a beta (REQ-BE-074).
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -28,36 +25,24 @@ jobs:
         with:
           fetch-depth: 0 # the tags and history for scripts/build_info.py
 
-      # The version shown in the admin (REQ-BE-073) and the image tags (REQ-BE-074).
-      - name: Resolve version and image tag
+      # The version and date shown in the admin footer (REQ-BE-073).
+      - name: Resolve build info
+        id: build
+        run: python3 scripts/build_info.py | tee -a "$GITHUB_OUTPUT"
+
+      - name: Resolve image tag
         id: meta
         run: |
-          python3 scripts/build_info.py | tee -a "$GITHUB_OUTPUT"
-          eval "$(python3 scripts/build_info.py)"
-          EXTRA=""
-          SKIP=false
-          case "${{ github.event_name }}" in
-            release)
-              TAG="${{ github.event.release.tag_name }}"
-              if [ "$beta" != "0" ] || [ "v$version" != "$TAG" ]; then
-                echo "::error::The release $TAG is not the tagged commit ($image_tag)."
-                exit 1
-              fi
-              EXTRA=latest
-              ;;
-            push)
-              # The tagged commit itself is published by its release.
-              if [ "$beta" = "0" ]; then SKIP=true; fi
-              TAG="$image_tag"
-              EXTRA=beta
-              ;;
-            *)
-              TAG="${{ inputs.tag }}"
-              ;;
-          esac
-          echo "tag=${TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "extra=$EXTRA" >> "$GITHUB_OUTPUT"
-          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+            PUSH_LATEST=true
+          else
+            TAG="${{ inputs.tag }}"
+            PUSH_LATEST=false
+          fi
+          VERSION="${TAG#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "push_latest=$PUSH_LATEST" >> "$GITHUB_OUTPUT"
 
       - name: Lowercase owner for GHCR
         run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
@@ -65,9 +50,9 @@ jobs:
       - name: Prepare image tags
         id: tags
         run: |
-          TAGS="ghcr.io/${OWNER}/${IMAGE_NAME}:${{ steps.meta.outputs.tag }}"
-          if [ -n "${{ steps.meta.outputs.extra }}" ]; then
-            TAGS="${TAGS},ghcr.io/${OWNER}/${IMAGE_NAME}:${{ steps.meta.outputs.extra }}"
+          TAGS="ghcr.io/${OWNER}/${IMAGE_NAME}:${{ steps.meta.outputs.version }}"
+          if [ "${{ steps.meta.outputs.push_latest }}" = "true" ]; then
+            TAGS="${TAGS},ghcr.io/${OWNER}/${IMAGE_NAME}:latest"
           fi
           echo "list=${TAGS}" >> "$GITHUB_OUTPUT"
 
@@ -80,13 +65,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
-        if: steps.meta.outputs.skip != 'true'
         uses: docker/build-push-action@v6
         with:
           context: ./backend
           push: true
           tags: ${{ steps.tags.outputs.list }}
           build-args: |
-            BUDDYPLAN_BUILD_VERSION=${{ steps.meta.outputs.version }}
-            BUDDYPLAN_BUILD_BETA=${{ steps.meta.outputs.beta }}
-            BUDDYPLAN_BUILD_DATE=${{ steps.meta.outputs.date }}
+            BUDDYPLAN_BUILD_VERSION=${{ steps.build.outputs.version }}
+            BUDDYPLAN_BUILD_BETA=${{ steps.build.outputs.beta }}
+            BUDDYPLAN_BUILD_DATE=${{ steps.build.outputs.date }}

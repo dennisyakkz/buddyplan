@@ -66,13 +66,10 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-074
-STATUS: Active
-TITLE: Release and beta images
+STATUS: Draft
+TITLE: Release image
 STATEMENT: >>>
-The backend image shall be built with the version information of REQ-BE-073 and published on ghcr.io:
-
-- a published GitHub Release ``vX.Y.Z`` publishes ``buddyplan-backend:X.Y.Z`` and ``:latest`` (as now);
-- every merge to ``main`` that is not a release publishes a beta ``buddyplan-backend:X.Y.Z-bN`` and ``:beta``, where X.Y.Z is the latest release tag and N as in REQ-BE-073. A beta never becomes ``:latest``.
+The backend image shall be published on ghcr.io only when a GitHub Release ``vX.Y.Z`` is published, once, as ``buddyplan-backend:X.Y.Z`` and ``:latest``. It is built with the version information of REQ-BE-073 for that release. A merge to ``main`` publishes nothing on ghcr.io; it is deployed as the development version through Coolify, which builds from the repository.
 <<<
 RELATIONS:
 - TYPE: Parent
