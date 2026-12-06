@@ -37,7 +37,9 @@ type Settings struct {
 	DarkMode bool `json:"dark_mode"`
 }
 
-// Cache is the last dashboard data received, with the server's etag of it.
+// Cache is the last dashboard data received, with the server's etag of it. The OS never reads it; it
+// reads glance.json, made from it (REQ-ECH-021). A change here that alters glance.json must be
+// reported to the OS side (echo_dashboard/CLAUDE.md, "The glance file is a contract with the OS").
 type Cache struct {
 	Etag       string      `json:"etag,omitempty"`
 	LastSyncMs int64       `json:"last_sync_ms,omitempty"`

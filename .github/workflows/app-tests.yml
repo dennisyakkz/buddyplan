@@ -72,6 +72,9 @@ jobs:
           go-version-file: echo_dashboard/go.mod
           cache-dependency-path: echo_dashboard/go.sum
 
+      - name: PROTOCOL.md is the pinned techo5 protocol
+        run: tools/sync_protocol.sh --check
+
       - name: Vet
         run: go vet ./...
 
