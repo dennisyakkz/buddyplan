@@ -66,7 +66,7 @@ STATEMENT: >>>
 After a merge to ``main``, the admin footer of Coolify's development build shows 'Buddyplan v<latest tag> b<N> <date>'.
 <<<
 COMMENT: >>>
-The publishing runs only in GitHub Actions and the development build only in Coolify, and there is no container tool where the tests run; the version computation both use is tested in VER-BE-059.
+The publishing runs only in GitHub Actions and the development build only in Coolify, and there is no container tool where the tests run; the version computation both use is tested in VER-BE-059. Performed on 2026-12-06: after the merges of #40 and #41 no image was published, and the user confirmed Coolify's development build showed the right beta version.
 <<<
 RELATIONS:
 - TYPE: Parent

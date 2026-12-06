@@ -66,7 +66,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-074
-STATUS: Draft
+STATUS: Active
 TITLE: Release image
 STATEMENT: >>>
 The backend image shall be published on ghcr.io only when a GitHub Release ``vX.Y.Z`` is published, once, as ``buddyplan-backend:X.Y.Z`` and ``:latest``. It is built with the version information of REQ-BE-073 for that release. A merge to ``main`` publishes nothing on ghcr.io; Coolify builds it from the repository as the development version.

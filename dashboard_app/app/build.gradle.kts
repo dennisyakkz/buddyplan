@@ -12,8 +12,8 @@ android {
         applicationId = "nl.buddyplan.display"
         minSdk = 23
         targetSdk = 33
-        versionCode = 900
-        versionName = "0.9.0"
+        versionCode = 901
+        versionName = "0.9.1"
     }
 
     // The signing key never lives in this (public) repo. Put BUDDYPLAN_KEYSTORE,
