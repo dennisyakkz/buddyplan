@@ -225,6 +225,32 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-030
 
+[REQUIREMENT]
+UID: REQ-ECH-021
+STATUS: Draft
+TITLE: Glance file for the device's home screen
+STATEMENT: >>>
+The app shall publish what it has of the tasks and the agenda in ``glance.json`` in the directory named by ``TECHO5_APP_SHARE``, in the glance format the protocol defines (format 1), so that the device's home screen cards can show them without a connection or login of their own:
+
+- ``days``: today and the next days up to 7, as far as the cache has them, ascending by local date. Each day has its tasks in the dashboard's order, with ``state`` 'open', 'done' or 'waiting' (REQ-DSH-026), the icon name and the person's colour as ``#RRGGBB``. It also has its agenda items, ordered as in the day view (items without a time first, then by start time), with title, start and end (``HH:MM`` or null), the person's row name and the colour.
+- Tasks of persons switched off in the settings (REQ-DSH-016) are left out; the agenda has every person, as on the dashboard (REQ-DSH-020).
+- ``updated_at`` (when written), ``synced_at`` (last fresh data from the server) and ``offline`` (the last try to reach the server failed, REQ-DSH-005).
+- No token, server URL or other setting.
+
+The file shall be written beside its place and then renamed (as REQ-ECH-020), only when its content changes, at the start of a new day and at least every 10 minutes while syncing works, and removed after a logout or a change of server, and while the app is not set up. Without ``TECHO5_APP_SHARE`` the app writes no glance file.
+<<<
+RATIONALE: >>>
+The OS must not read the app's cache, whose format is internal to the app, nor get its own login. A small file with a format fixed in the protocol lets the OS draw its cards from the app's data, also while the app's page is not shown.
+<<<
+COMMENT: >>>
+Blocked: protocol version 1 has no share directory or glance file. Asked of the TECHO5 OS as a protocol change in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 2); nothing is written until the protocol describes it. Read-only: ticking off a task on the home screen is not part of it. The glance format is a contract with the OS: any change to what the app writes must be reported to the OS side (``echo_dashboard/CLAUDE.md``).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-020
+- TYPE: Parent
+  VALUE: REQ-DSH-030
+
 [[/SECTION]]
 
 [[SECTION]]

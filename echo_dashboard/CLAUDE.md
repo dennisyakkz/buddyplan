@@ -8,10 +8,36 @@ repository, `github.com/dennisyakkz/techo5`, by another session. This module is 
 
 - `PROTOCOL.md` is the **only** interface with the device. It is a copy of the OS repository's
   `docs/app-screen-protocol.md`.
-  - Never edit it, and never assume the device offers anything it doesn't describe.
-  - When the app needs something new from the OS, describe what and why, and ask the user. The user
-    takes it to the OS session, which changes the protocol there first. The copy here is then
-    replaced.
+  - Never edit it by hand, and never assume the device offers anything it doesn't describe.
+  - `tools/sync_protocol.sh <tag>` writes it from techo5 at that tag and pins the commit in
+    `PROTOCOL.ref`. `tools/sync_protocol.sh --check` (in CI) fails when the copy differs from the pin.
+  - The OS side changes the protocol first, in a techo5 tag. The app takes it over only from a tag,
+    together with the code and requirements that depend on it.
+
+## Talking to the OS side
+
+Requests and questions between this app and the TECHO5 OS go through the **private** repository
+`dennisyakkz/buddyplan-techo5-requests`. They never go as files the user carries, and never in the
+public repositories. Its README has the workflow and the labels.
+
+- **At the start of each session** in `echo_dashboard/`, list the open issues there:
+  ```
+  gh issue list -R dennisyakkz/buddyplan-techo5-requests --state all --limit 20
+  ```
+  Tell the user about:
+  - new `os-request` issues and new comments;
+  - `app-request` issues the OS side closed. Those usually mean a new protocol tag to take over with
+    `tools/sync_protocol.sh`.
+- **When the app needs something new from the OS:**
+  1. Write the issue with label `app-request`, in English, self-contained: what, why, the proposed
+     protocol text, the rollout order, and everything the OS side needs to build it.
+  2. Show it to the user and get their agreement **before** creating it.
+  3. Note the issue in the requirement that waits on it (as for REQ-ECH-021).
+- **Answering the OS side:** comment on the issue. Follow `os-request` issues only after the user
+  agrees.
+- Nothing secret or personal in issues: no device address, tokens, keys or real names.
+- When the OS closes a request, take the tag over with the sync script. Then adapt the code and
+  requirements, and comment on the issue with the app's commit or PR.
 - `internal/host` implements PROTOCOL.md from the app's side, and knows nothing about Buddyplan. Keep it
   that way. Change it only together with a new copy of PROTOCOL.md.
 - In short, the device:
@@ -23,6 +49,31 @@ repository, `github.com/dennisyakkz/techo5`, by another session. This module is 
   The app draws every pixel itself, sending raw RGBA rectangles. On every new connection it sends the
   whole screen.
 - The left, top and right screen edges are the OS's gestures. Keep controls clear of the outer ~20 px.
+
+## The glance file is a contract with the OS
+
+The device's home screen cards show Buddyplan tasks and agenda items from `glance.json`, which the app
+writes in `TECHO5_APP_SHARE` (REQ-ECH-021, requested in issue 2 of
+`dennisyakkz/buddyplan-techo5-requests`). The OS reads it and builds its own integration on it.
+The format is fixed in PROTOCOL.md, not in this repo.
+
+- Never let the OS read `cache.json` or `settings.json`. The glance file is written from the cache by
+  its own code (`internal/glance`). That way the cache format can change without the OS noticing,
+  *as long as the glance file stays the same*.
+- **Whenever a change could alter what lands in `glance.json`, tell the user explicitly, in the
+  summary, that the OS integration has to be adapted.** Say what changed, and propose the `app-request`
+  issue that tells the OS side (see "Talking to the OS side"). This covers changes to:
+  - the glance writer;
+  - the cache format (`store.Cache`, the models in `internal/data`);
+  - the sync window;
+  - the backend fields the app caches;
+  - filtering, ordering or colours.
+
+  It applies to a field added, removed, renamed, no longer filled in or meaning something else, and
+  to a change in when the file is written. The golden file in `internal/glance/testdata` changing is
+  the sign.
+- A change that breaks a reader needs a new `format` number, written in the OS's protocol first. Until
+  the OS reads the new format, keep writing the old one.
 
 ## Device facts
 
@@ -151,3 +202,8 @@ ARM build as in PROTOCOL.md, "Files".
      build on PRs;
    - still to add: a release step that builds the binary and packs it with `cmd/echo-release`, with the
      private key from the secret `BUDDYPLAN_ECHO_RELEASE_KEY` (the PEM's contents).
+7. **Glance file for the home screen** (REQ-ECH-021, Draft): waits for the OS to add it to the protocol
+   (issue 2 in `dennisyakkz/buddyplan-techo5-requests`).
+   - Then take the protocol over with `tools/sync_protocol.sh <tag>`, and adjust REQ-ECH-002 if the
+     hello version goes to 2. The app must accept both 1 and 2 before the OS sends 2.
+   - Then build `internal/glance` with the tests named in VER-ECH-021.

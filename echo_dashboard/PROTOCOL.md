@@ -1,7 +1,8 @@
 <!--
-A COPY. The original is docs/app-screen-protocol.md in github.com/dennisyakkz/techo5 (the TECHO5 OS
-fork), copied at protocol version 1 on 2026-12-03. Do not edit it here: ask the user for a change, which
-is made there first and copied over. Paths below such as echod/... are in that repository.
+A COPY, written by tools/sync_protocol.sh: never edit it by hand. The original is docs/app-screen-protocol.md in
+github.com/dennisyakkz/techo5 (the TECHO5 OS fork), here at v1.6.63.1 (68ab2a5d4003b79cf737822265661653960292f4), protocol version 1.
+Ask for changes in the private github.com/dennisyakkz/buddyplan-techo5-requests; once one is in a
+techo5 tag, run tools/sync_protocol.sh <tag>. Paths below such as echod/... are in that repository.
 -->
 
 # The app screen protocol
