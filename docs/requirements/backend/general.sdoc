@@ -50,7 +50,7 @@ Every admin page of the web admin shall show, small and muted at the bottom left
 
 - a release: 'Buddyplan v<X.Y.Z> <dd-mm-yyyy>', for example 'Buddyplan v0.9.0 20-12-2026';
 - a beta, a build of ``main`` after release X.Y.Z: 'Buddyplan v<X.Y.Z> b<N> <dd-mm-yyyy>', for example 'Buddyplan v0.9.0 b2 21-12-2026', where N is the number of merges to ``main`` since the tag ``vX.Y.Z``. The next release starts again without a beta number;
-- a backend run without this build information (a local build): 'Buddyplan dev'.
+- a backend run without this build information (``uvicorn`` from the source tree): 'Buddyplan dev'.
 
 The date is the date of the commit the backend was built from: for a release the merge of its release PR, for a beta the merge it was built from.
 <<<
@@ -58,7 +58,7 @@ RATIONALE: >>>
 Nowhere could one see which version runs, so after an update it was unclear whether it took effect.
 <<<
 COMMENT: >>>
-The version is fixed when the image is built (REQ-BE-074), not at run time: the image holds no git history.
+The version is fixed when the image is built (REQ-BE-074), not at run time: the image holds no git history. A local build of the Dockerfile shows the version of ``main`` on GitHub, as Coolify's does.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -69,7 +69,9 @@ UID: REQ-BE-074
 STATUS: Draft
 TITLE: Release image
 STATEMENT: >>>
-The backend image shall be published on ghcr.io only when a GitHub Release ``vX.Y.Z`` is published, once, as ``buddyplan-backend:X.Y.Z`` and ``:latest``. It is built with the version information of REQ-BE-073 for that release. A merge to ``main`` publishes nothing on ghcr.io; it is deployed as the development version through Coolify, which builds from the repository.
+The backend image shall be published on ghcr.io only when a GitHub Release ``vX.Y.Z`` is published, once, as ``buddyplan-backend:X.Y.Z`` and ``:latest``. It is built with the version information of REQ-BE-073 for that release. A merge to ``main`` publishes nothing on ghcr.io; Coolify builds it from the repository as the development version.
+
+That build has no git history in its build context (``backend/``), so the image's build asks GitHub's API for the latest ``vX.Y.Z`` tag in ``main``'s history, the number of merges since it, and the date of ``main``'s commit. It does this again after every merge, so every build of ``main`` shows its beta (REQ-BE-073). When GitHub cannot be asked, the build still succeeds and the footer shows 'Buddyplan dev'.
 <<<
 RELATIONS:
 - TYPE: Parent

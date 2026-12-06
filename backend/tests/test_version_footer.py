@@ -85,3 +85,64 @@ def test_build_info_from_git(tmp_path):
 
     subprocess.run(["git", "tag", "v0.9.1"], cwd=repo, check=True)
     assert module.build_info(str(repo))["image_tag"] == "0.9.1"  # a release starts again
+
+
+def _github_script():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "build_info_github.py"
+    spec = importlib.util.spec_from_file_location("build_info_github", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _commit_json(sha: str, parents: list[str], when: str = "2026-12-21T23:30:00Z") -> dict:
+    return {"sha": sha, "parents": [{"sha": p} for p in parents], "commit": {"committer": {"date": when}}}
+
+
+def test_build_info_from_github():
+    """A build of main without git history (Coolify) gets the version from GitHub's API."""
+    module = _github_script()
+    # main: tag T (v0.9.0) <- M1 (merge of F1) <- M2 (merge of F2); the feature commits are second parents.
+    commits = {
+        "M2": _commit_json("M2", ["M1", "F2"]),
+        "F2": _commit_json("F2", ["M1"]),
+        "M1": _commit_json("M1", ["T", "F1"]),
+        "F1": _commit_json("F1", ["T"]),
+    }
+    tags = [
+        {"name": "v0.9.0", "commit": {"sha": "T"}},
+        {"name": "v0.8.0", "commit": {"sha": "OLD"}},
+        {"name": "v1.0.0", "commit": {"sha": "OTHER"}},  # not in main's history
+        {"name": "nightly", "commit": {"sha": "M2"}},
+    ]
+    behind = {"OTHER"}
+
+    def get(path: str):
+        if path.startswith("/tags"):
+            return tags
+        base, head = path.removeprefix("/compare/").split("...")
+        if base in behind:
+            return {"status": "diverged", "commits": []}
+        if base == head:
+            return {"status": "identical", "commits": []}
+        order = ["F1", "M1", "F2", "M2"]
+        return {"status": "ahead", "commits": [commits[c] for c in order[: order.index(head) + 1]]}
+
+    # 23:30 UTC on 21 December is 22 December in the Netherlands.
+    assert module.build_info(get, commits["M2"]) == {"version": "0.9.0", "beta": 2, "date": "2026-12-22"}
+    assert module.build_info(get, commits["M1"])["beta"] == 1
+    assert module.build_info(get, _commit_json("T", ["OLD"])) == {"version": "0.9.0", "beta": 0, "date": "2026-12-22"}
+
+
+def test_footer_from_the_build_info_file(browser, monkeypatch, tmp_path):
+    """REQ-BE-073: a build of main shows the version from build_info.json."""
+    from app import version
+
+    for name in ("BUDDYPLAN_BUILD_VERSION", "BUDDYPLAN_BUILD_BETA", "BUDDYPLAN_BUILD_DATE"):
+        monkeypatch.delenv(name, raising=False)
+    info = tmp_path / "build_info.json"
+    monkeypatch.setattr(version, "BUILD_INFO_FILE", info)
+    info.write_text('{"version": "0.9.0", "beta": 3, "date": "2026-12-22"}')
+    assert footer(browser) == "Buddyplan v0.9.0 b3 22-12-2026"
+    info.write_text("{}")  # GitHub could not be asked
+    assert footer(browser) == "Buddyplan dev"
