@@ -150,11 +150,11 @@ function showFeedEditModal(feed, onSave) {
                     </label>
                 </div>
             </div>
-            <div class="form-group" id="feed-edit-hide-title-row" style="${showTimes ? "" : "display:none"}">
+            <div class="form-group" id="feed-edit-hide-title-row">
                 <div class="toggle">
                     <div>
                         <div style="font-weight:600;font-size:14px">Omschrijving verbergen</div>
-                        <div style="color:#888;font-size:12px;margin-top:2px">De naam van het agenda-item niet tonen, alleen de tijden</div>
+                        <div style="color:#888;font-size:12px;margin-top:2px">Alleen de prefix tonen in plaats van de omschrijving uit de agenda (zonder prefix: het label)</div>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="feed-edit-hide-title" ${hideTitle ? "checked" : ""}>
@@ -175,12 +175,6 @@ function showFeedEditModal(feed, onSave) {
         document.querySelectorAll("#feed-color-swatches .color-swatch").forEach(s => s.classList.remove("selected"));
         swatch.classList.add("selected");
         document.getElementById("feed-edit-color").value = swatch.dataset.color;
-    });
-    document.getElementById("feed-edit-show-times").addEventListener("change", (e) => {
-        document.getElementById("feed-edit-hide-title-row").style.display = e.target.checked ? "" : "none";
-        if (!e.target.checked) {
-            document.getElementById("feed-edit-hide-title").checked = false;
-        }
     });
     if (feed.is_voetbal) {
         document.getElementById("feed-edit-referee-compact").addEventListener("change", (e) => {

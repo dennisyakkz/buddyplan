@@ -65,7 +65,9 @@ def test_feed_items_follow_feed_settings():
     ical = item(start="10:00", end="11:00", source="ical")
     assert build_agenda_display_text(ical, feed(prefix="School")) == "School: Voetbal"
     assert build_agenda_display_text(ical, feed(show_times=True)) == "10:00-11:00 Voetbal"
-    assert build_agenda_display_text(ical, feed(prefix="Werk", show_times=True, hide_title=True)) == "Werk: 10:00-11:00"
+    # REQ-BE-112: times first, then the shown title; with hide_title the prefix alone
+    assert build_agenda_display_text(ical, feed(prefix="Werk", show_times=True)) == "10:00-11:00 Werk: Voetbal"
+    assert build_agenda_display_text(ical, feed(prefix="Werk", show_times=True, hide_title=True)) == "10:00-11:00 Werk"
 
 
 def test_events_sort_by_start_time_with_all_day_last():

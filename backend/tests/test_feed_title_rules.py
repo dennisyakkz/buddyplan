@@ -61,7 +61,7 @@ def test_prefix_in_every_view(client, admin_headers, make_user):
     _feed, item = add_feed_item(person["id"], "Overleg", prefix="Werk", show_times=True)
     found = views(client, admin_headers, person, item)
     assert titles(found) == {"Werk: Overleg"}
-    assert found["text"] == "Werk: 10:30-11:30 Overleg"
+    assert found["text"] == "10:30-11:30 Werk: Overleg"
 
 
 def test_voetbal_rules_with_prefix(client, admin_headers, make_user):
@@ -77,12 +77,40 @@ def test_voetbal_rules_with_prefix(client, admin_headers, make_user):
     assert titles(views(client, admin_headers, person, item)) == {"JO15: Voetbal thuis tegen SV Other JO15-2"}
 
 
-def test_hide_title_only_on_the_week_calendar(client, admin_headers, make_user):
+def test_hide_title_in_every_view(client, admin_headers, make_user):
     person, _ = make_user("Dienst")
-    _feed, item = add_feed_item(person["id"], "Dienst", prefix="Werk", show_times=True, hide_title=True)
+    _feed, item = add_feed_item(person["id"], "productief", prefix="Werk", show_times=True, hide_title=True)
     found = views(client, admin_headers, person, item)
-    assert found["text"] == "Werk: 10:30-11:30"
-    assert titles(found) == {"Werk: Dienst"}
+    assert found["text"] == "10:30-11:30 Werk"
+    assert titles(found) == {"Werk"}
+
+    # 'Omschrijving verbergen' without 'Tijden tonen': the prefix alone, everywhere.
+    person, _ = make_user("Zonder tijden")
+    _feed, item = add_feed_item(person["id"], "productief", prefix="Werk", hide_title=True)
+    found = views(client, admin_headers, person, item)
+    assert found["text"] == "Werk"
+    assert titles(found) == {"Werk"}
+
+    person, _ = make_user("Label")
+    _feed, item = add_feed_item(person["id"], "productief", show_times=True, hide_title=True)  # label "F"
+    assert titles(views(client, admin_headers, person, item)) == {"F"}
+
+    person, _ = make_user("Leeg")
+    _feed, item = add_feed_item(person["id"], "productief", show_times=True, hide_title=True)
+    db = SessionLocal()
+    try:
+        db.get(PersonCalendarFeed, _feed).label = ""
+        db.commit()
+    finally:
+        db.close()
+    assert titles(views(client, admin_headers, person, item)) == {"Afspraak"}
+
+
+def test_new_version_changes_the_etag(client, admin_headers, monkeypatch):
+    monkeypatch.setenv("BUDDYPLAN_BUILD_VERSION", "0.9.0")
+    before = client.get("/api/dashboard/etag", headers=admin_headers).json()["etag"]
+    monkeypatch.setenv("BUDDYPLAN_BUILD_VERSION", "0.9.1")
+    assert client.get("/api/dashboard/etag", headers=admin_headers).json()["etag"] != before
 
 
 def test_changed_prefix_shows_at_once(client, admin_headers, make_user):

@@ -38,6 +38,7 @@ from app.services.recurrence import (
     week_dates,
 )
 from app.services.voetbal_feed import effective_club
+from app.version import version_label
 
 
 def _hash_password(password: str) -> str:
@@ -85,6 +86,9 @@ class DashboardService:
         approvals = self.db.query(func.count(TaskApproval.id), func.max(TaskApproval.updated_at)).one()
         waiting = self.db.query(func.count(TaskApproval.id)).filter(TaskApproval.status == "waiting").scalar()
         parts.append(f"approvals:{approvals[0]}:{approvals[1]}:{waiting}")
+
+        # A new backend may give other titles for the same data (REQ-BE-112), so the version counts.
+        parts.append(f"version:{version_label()}")
 
         return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
 
