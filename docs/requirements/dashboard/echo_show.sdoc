@@ -1,0 +1,279 @@
+[DOCUMENT]
+TITLE: Echo Show 8
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, version 1 (``echo_dashboard/PROTOCOL.md``); these requirements ask nothing of the device beyond it.
+
+Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
+
+UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates.
+<<<
+
+[[SECTION]]
+TITLE: Device and protocol
+
+[REQUIREMENT]
+UID: REQ-ECH-001
+STATUS: Active
+TITLE: Runs as the TECHO5 app
+STATEMENT: >>>
+The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol version 1: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
+<<<
+RATIONALE: >>>
+The Echo Show 8's kernel is 32-bit and the device offers no shared libraries to an app.
+<<<
+
+[REQUIREMENT]
+UID: REQ-ECH-002
+STATUS: Active
+TITLE: Other protocol version
+STATEMENT: >>>
+When the device's hello names another protocol version than 1, the app shall send a problem message naming both versions (for example 'Deze app spreekt protocol 1, het apparaat 2.') and close that connection, and keep waiting for the next one.
+<<<
+
+[REQUIREMENT]
+UID: REQ-ECH-003
+STATUS: Active
+TITLE: Screen size from the device
+STATEMENT: >>>
+For now the app supports only the Echo Show 8, at the 1280×800 its layout is designed for. It shall take the size from the device's hello, never from a constant. At another size it shall show only the problem message 'Dit scherm (<width>×<height>) wordt nog niet ondersteund.'.
+<<<
+COMMENT: >>>
+Other Echo Show models (a Show 5 is 960×480) may follow later.
+<<<
+
+[REQUIREMENT]
+UID: REQ-ECH-004
+STATUS: Active
+TITLE: Whole screen on every connection
+STATEMENT: >>>
+On every new connection from the device the app shall first send the whole screen. After that it sends only what changed, at most about 30 updates per second.
+<<<
+RATIONALE: >>>
+The device keeps nothing of an earlier connection's picture.
+<<<
+
+[REQUIREMENT]
+UID: REQ-ECH-005
+STATUS: Active
+TITLE: Keep syncing without a screen
+STATEMENT: >>>
+The app shall keep checking the server for changes while the device has no connection to it (the dashboard page is not shown), so the page shows current data as soon as it appears.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-001
+
+[REQUIREMENT]
+UID: REQ-ECH-006
+STATUS: Active
+TITLE: Stop when asked
+STATEMENT: >>>
+On ``SIGTERM`` the app shall finish writing what it keeps (REQ-ECH-020) and exit within 5 seconds.
+<<<
+RATIONALE: >>>
+The device kills the app 5 seconds after ``SIGTERM``.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Touch and keyboard
+
+[REQUIREMENT]
+UID: REQ-ECH-010
+STATUS: Active
+TITLE: Taps
+STATEMENT: >>>
+The app shall treat as a tap both a ``tap`` from the device and a ``down`` followed by an ``up`` that moved less than 20 pixels from it. All controls work with a tap; nothing needs hover, a long press or a right click.
+<<<
+RATIONALE: >>>
+The device sends a touch that lingers a moment as ``down``/``up``, not as ``tap``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-022
+- TYPE: Parent
+  VALUE: REQ-DSH-023
+
+[REQUIREMENT]
+UID: REQ-ECH-011
+STATUS: Active
+TITLE: Swipe between weeks
+STATEMENT: >>>
+On the week calendar, a ``down``, ``move`` and ``up`` that travels at least 100 pixels mostly horizontally shall go to the next week (right to left) or the previous week (left to right).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-024
+
+[REQUIREMENT]
+UID: REQ-ECH-012
+STATUS: Active
+TITLE: Clear of the OS's edges
+STATEMENT: >>>
+No control shall lie within 20 pixels of the left, top or right edge of the screen.
+<<<
+RATIONALE: >>>
+Swipes from those edges belong to the OS (back to the clock, its settings, its drawer) and never reach the app.
+<<<
+
+[REQUIREMENT]
+UID: REQ-ECH-013
+STATUS: Active
+TITLE: Typing settings on the device
+STATEMENT: >>>
+The server URL, user name and password shall be typed with the device's keyboard: tapping the field opens it with the field's Dutch label and its kind (``url``, ``text``, ``password``). For the password the keyboard starts empty and the field is emptied. 'Klaar' keeps what was typed; 'Annuleren' (or the keyboard closing by itself) keeps the field as it was.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-010
+
+[REQUIREMENT]
+UID: REQ-ECH-014
+STATUS: Active
+TITLE: PIN keypad drawn by the app
+STATEMENT: >>>
+The PIN (REQ-DSH-011) shall be asked and chosen on a numeric keypad the app draws itself, as on the tablet, not with the device's keyboard.
+<<<
+RATIONALE: >>>
+The device's keyboard shows what is typed at the top of the screen; a PIN must not be readable over someone's shoulder.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-011
+
+[REQUIREMENT]
+UID: REQ-ECH-015
+STATUS: Draft
+TITLE: Open the TECHO5 settings
+STATEMENT: >>>
+'Systeeminstellingen openen' in the app's settings shall bring up the TECHO5 settings, as the swipe down from the top does.
+<<<
+COMMENT: >>>
+Blocked: protocol version 1 has no way for the app to open the OS's settings. Asked of the TECHO5 OS as a protocol change; until then the button is not shown.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-013
+
+[REQUIREMENT]
+UID: REQ-ECH-016
+STATUS: Active
+TITLE: Settings on the Echo Show
+STATEMENT: >>>
+The settings (REQ-DSH-014) shall have the tablet's tabs without 'Apps'. The tab 'Systeem' has 'Donkere modus' and 'Systeeminstellingen openen' (REQ-ECH-015), and nothing about the battery. At login the device name sent to the server is 'Echo Show 8 (<device name>)', with the name from the device's hello.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-014
+
+[REQUIREMENT]
+UID: REQ-ECH-017
+STATUS: Active
+TITLE: Task icons and messages on the Echo Show
+STATEMENT: >>>
+The app shall carry the task icons itself: the Material Symbols Rounded (filled) of the icon list (``material-icons.json``) and the four waste bin icons, and draw the tablet's default icon for an unknown one. A message the tablet shows as a toast is shown in a bar at the foot of the screen for four seconds.
+<<<
+RATIONALE: >>>
+The device has no fonts or icons for the app, and no toasts.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-021
+- TYPE: Parent
+  VALUE: REQ-DSH-022
+
+[REQUIREMENT]
+UID: REQ-ECH-018
+STATUS: Active
+TITLE: Pages instead of scrolling
+STATEMENT: >>>
+When today's tasks or the day view's items don't fit, the app shall show them a page at a time: a swipe up over them shows the next page, a swipe down the previous one, and dots below them show how many pages there are and which one is on screen.
+<<<
+RATIONALE: >>>
+The tablet scrolls these lists. The device sends the touches but the app draws every pixel itself, so whole pages are simpler and send fewer frames than smooth scrolling.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-021
+- TYPE: Parent
+  VALUE: REQ-DSH-023
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Storage
+
+[REQUIREMENT]
+UID: REQ-ECH-020
+STATUS: Active
+TITLE: Kept in the app's data directory
+STATEMENT: >>>
+The settings, the login token and the cached dashboard data shall be kept as files in ``TECHO5_APP_DATA``, each written beside its place and then renamed, so a power cut leaves either the old or the new file.
+<<<
+RATIONALE: >>>
+That directory survives reboots and OS updates, and nothing else writes there.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-030
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Updates
+
+[REQUIREMENT]
+UID: REQ-ECH-030
+STATUS: Active
+TITLE: Self-update from own server
+STATEMENT: >>>
+'Controleer op updates' (REQ-DSH-050) shall ask the server's Echo update API (REQ-BE-053) for a newer version and, when there is one, ask 'Nieuwe versie <version> installeren?' with 'Installeren' and 'Later'. After 'Installeren' the app installs it at once, without a second confirmation: it shows 'Update wordt geïnstalleerd…', downloads the program, checks its size, SHA-256 and signature against a public key built into the app, writes it beside ``TECHO5_APP_NEW`` and renames it there, and exits with code 75. A version that fails a check is not installed, and the app says 'De update is niet geïnstalleerd: het bestand klopt niet.'.
+<<<
+RATIONALE: >>>
+One confirmation in the app takes the place of the tablet's confirmation in Android's installer. The OS puts the new version in place and rolls it back when it dies, but does not check where it came from.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-050
+- TYPE: Parent
+  VALUE: REQ-BE-053
+
+[REQUIREMENT]
+UID: REQ-ECH-031
+STATUS: Active
+TITLE: No second try of a rolled back version
+STATEMENT: >>>
+When ``TECHO5_APP_ROLLED_BACK`` is set, the app shall not install a version with that SHA-256 again: 'Controleer op updates' says 'Versie <version> is teruggezet en wordt niet opnieuw geïnstalleerd.' and offers nothing.
+<<<
+RATIONALE: >>>
+Otherwise a version that dies at start would be downloaded and rolled back over and over.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-030
+
+[REQUIREMENT]
+UID: REQ-ECH-032
+STATUS: Draft
+TITLE: Release file and signing key
+STATEMENT: >>>
+The release file shall be a zip with ``buddyplan-echo`` (the program), ``release.json`` (``version`` as X.Y.Z, ``size`` in bytes, ``sha256`` in hex) and ``release.sig``: the base64 Ed25519 signature of the text 'buddyplan-echo release', 'version <version>', 'size <size>' and 'sha256 <sha256>', each on its own line. ``cmd/echo-release`` makes the key pair and the release file, and refuses a program that is no 32-bit ARM Linux program or a key that is not the one built into the app. The private key is kept outside the repository; the public key is in ``internal/update/key.go``.
+<<<
+RATIONALE: >>>
+Signing the version with the hash keeps an old signed program from being offered as a new version.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-030
+- TYPE: Parent
+  VALUE: REQ-BE-052
+
+[[/SECTION]]

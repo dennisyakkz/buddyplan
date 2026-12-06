@@ -310,6 +310,21 @@ class DashboardUpgrade(Base):
     file_path: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class EchoUpgrade(Base):
+    """An uploaded Echo Show program (REQ-BE-052); the newest row is the current one."""
+
+    __tablename__ = "echo_upgrades"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    version: Mapped[str] = mapped_column(String(20), nullable=False)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Base64 Ed25519 signature made by the release build; checked by the Echo Show app (REQ-ECH-030)
+    signature: Mapped[str] = mapped_column(Text, nullable=False)
+    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class AiConfig(Base):
     """AI buddy settings (REQ-BE-081, REQ-BE-082); a single row."""
 

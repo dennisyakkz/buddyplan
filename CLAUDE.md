@@ -2,10 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Buddyplan (formerly "fiona"; the folder, APK names and some local files still use the old name) is a family planner with three parts:
+Buddyplan (formerly "fiona"; the folder, APK names and some local files still use the old name) is a family planner with four parts:
 - `backend/`: FastAPI + SQLAlchemy + SQLite + Alembic. It serves the Jinja2 web admin (cookie `buddyplan_session`) and the REST API under `/api` (Bearer tokens from `POST /api/auth/login`).
 - `mobile_app/`: a Flutter app (Riverpod, Dio, Drift offline cache).
 - `dashboard_app/`: a **native Kotlin Android** app for the wall tablet (Views/XML, Room, Retrofit). It is not Flutter.
+- `echo_dashboard/`: the same wall dashboard in **Go**, for an Echo Show running the TECHO5 OS fork. It is its own Go module; read `echo_dashboard/CLAUDE.md` before working in it.
 
 Neither app has a compiled-in backend URL. The user enters it in each app's settings.
 
@@ -14,6 +15,7 @@ Neither app has a compiled-in backend URL. The user enters it in each app's sett
 - Commit messages are one short imperative sentence ending in a period, e.g. `Fix agenda colors, times, edit flow, and false offline banner.`
 - Never commit APKs (`*.apk` is gitignored).
 - APKs are signed with a keystore outside the repo, configured through `BUDDYPLAN_KEYSTORE*` / `BUDDYPLAN_KEY_*` in `~/.gradle/gradle.properties` (see README). Never commit keystores or passwords: the repo is public.
+- Echo Show releases are signed with an Ed25519 key outside the repo (`~/.config/buddyplan/echo-release.key`, or `BUDDYPLAN_ECHO_RELEASE_KEY` in CI). Only its public half is in `echo_dashboard/internal/update/key.go`.
 
 ## Backend
 - Run it locally with `cd backend && docker compose up --build` (port 8000, reads `backend/.env`).
@@ -41,14 +43,15 @@ Neither app has a compiled-in backend URL. The user enters it in each app's sett
 ## Requirements
 - Formal requirements live in `docs/requirements/<backend|mobile|dashboard>/*.sdoc` (UIDs `REQ-BE-`, `REQ-MOB-`, `REQ-DSH-`) and how each is verified in `docs/verifications/<app>/*.sdoc` (`VER-...`, linked with a `Parent` relation and `ROLE: Verifies`). Format is StrictDoc 0.30 (`[[SECTION]]`, grammars imported as `@requirement` / `@verification` via `docs/strictdoc_config.py`).
 - Backend requirements are split into one document per feature (`docs/requirements/backend/<feature>.sdoc`, each with a UID block of ten). `backend.sdoc` is the index: it lists the features and includes each file with `[DOCUMENT_FROM_FILE]`, so the export shows one document. `docs/verifications/backend/` mirrors the same file names. A new feature gets a requirements file and a verifications file, both added to their index.
+- Dashboard requirements are split by device: `generic.sdoc` (`REQ-DSH-`, every dashboard) with `android_tablet.sdoc` (`REQ-TAB-`, `dashboard_app/`) and `echo_show.sdoc` (`REQ-ECH-`, `echo_dashboard/`) below it; a device requirement names the generic one it refines as `Parent`. `dashboard.sdoc` is the index. Verifications are per device (`VER-TAB-`, `VER-ECH-`), also for the generic requirements. UIDs are permanent, so REQ-DSH-040/042/043 and the older `VER-DSH-` kept theirs when they moved to the tablet files.
 - Validate with `pip install -r docs/requirements-docs.txt` and `strictdoc export docs --output-dir /tmp/sdoc` (fails on unknown UIDs); `python docs/requirements_coverage.py` lists requirements without a verification. CI: `.github/workflows/requirements.yml`. Write requirements before new behaviour: see `.claude/rules/requirements-first.md`.
 
 ## Cross-cutting
 - All user-facing text is **Dutch**, hardcoded with no l10n files. This includes backend error messages. Keep new strings in Dutch.
-- The brand palette lives in `brand/brandbook.md` and is mirrored in `backend/tailwind.config.js`, `mobile_app/lib/ui/buddyplan_colors.dart` and `dashboard_app/app/src/main/res/values{,-night}/colors.xml`. Keep all of them in sync.
-- Version numbers (mobile `pubspec.yaml`, dashboard `versionName`/`versionCode`, `BUDDYPLAN_VERSION` in compose/README/docs) match the latest `vX.Y.Z` tag. Change them only with `scripts/bump_version.py` (`--check` verifies them).
+- The brand palette lives in `brand/brandbook.md` and is mirrored in `backend/tailwind.config.js`, `mobile_app/lib/ui/buddyplan_colors.dart`, `dashboard_app/app/src/main/res/values{,-night}/colors.xml` and `echo_dashboard/internal/ui`. Keep all of them in sync.
+- Version numbers (mobile `pubspec.yaml`, dashboard `versionName`/`versionCode`, `echo_dashboard/internal/version`, `BUDDYPLAN_VERSION` in compose/README/docs) match the latest `vX.Y.Z` tag. Change them only with `scripts/bump_version.py` (`--check` verifies them).
 - The material-icons JSON is duplicated in `backend/app/static/data/` and `mobile_app/assets/data/`. Update both copies.
-- API changes affect both apps. Check the mobile (`/api/mobile/*`, `/api/tasks`, `/api/task-approvals`, `/api/agenda`, `/api/app/*`, `/api/ai/*`) and dashboard (`/api/dashboard*`, `/api/app/*`, `/api/mobile/tasks`, `/api/tasks/{id}/complete`) clients.
+- API changes affect all apps. The Echo dashboard uses the dashboard's endpoints. Check the mobile (`/api/mobile/*`, `/api/tasks`, `/api/task-approvals`, `/api/agenda`, `/api/app/*`, `/api/ai/*`) and dashboard (`/api/dashboard*`, `/api/app/*`, `/api/mobile/tasks`, `/api/tasks/{id}/complete`) clients.
 
 ## Release
 - Publishing a GitHub Release tagged `vX.Y.Z` triggers `.github/workflows/publish-backend.yml`, which pushes `ghcr.io/dennisyakkz/buddyplan-backend:X.Y.Z`.

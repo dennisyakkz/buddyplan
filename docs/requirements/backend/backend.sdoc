@@ -31,7 +31,7 @@ Requirements for the FastAPI backend and web admin in ``backend/``, split into o
    * - Agenda
      - ``agenda.sdoc``
      - REQ-BE-040 .. 049, REQ-BE-051
-   * - Wall tablet upgrades
+   * - Wall dashboard upgrades
      - ``wall_tablet_upgrades.sdoc``
      - REQ-BE-050, 052 .. 059
    * - Afvalwijzer (optional)

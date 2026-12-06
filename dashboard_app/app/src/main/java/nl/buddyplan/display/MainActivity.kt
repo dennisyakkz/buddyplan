@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -138,6 +139,12 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         cancelInstallWatch()
         super.onDestroy()
+    }
+
+    // REQ-DSH-023: the day view closes after two minutes without a touch, so every touch restarts the wait.
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (dayViewOpen && ev.actionMasked == MotionEvent.ACTION_DOWN) scheduleDayViewAutoClose()
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -434,7 +441,7 @@ class MainActivity : AppCompatActivity() {
     private fun scheduleDayViewAutoClose() {
         dayViewAutoCloseJob?.cancel()
         dayViewAutoCloseJob = lifecycleScope.launch {
-            delay(120_000)
+            delay(DAY_VIEW_IDLE_MS)
             if (dayViewOpen) {
                 closeDayView()
             }
@@ -583,6 +590,8 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** How often the screen checks whether a new day started (REQ-DSH-006: within one minute). */
         private const val DAY_CHECK_INTERVAL_MS = 30_000L
+        /** The day view closes after this long without a touch (REQ-DSH-023). */
+        private const val DAY_VIEW_IDLE_MS = 120_000L
         private const val TAG = "MainActivity"
     }
 }

@@ -21,6 +21,27 @@
         <span id="upload-status" style="color:var(--text-muted);font-size:13px"></span>
     </div>
 </section>
+
+<div class="page-header">
+    <h1>Echo Show</h1>
+</div>
+
+<section class="settings-section">
+    <h2 class="section-title">Huidige versie</h2>
+    <div id="echo-status" style="color:var(--text-muted);font-size:14px">Laden…</div>
+</section>
+
+<section class="settings-section">
+    <h2 class="section-title">Nieuw releasebestand uploaden</h2>
+    <p style="color:var(--text-muted);font-size:13px;margin:0 0 16px">
+        Upload het releasebestand (.zip) van de Echo Show-app, zoals de release-build het maakt. De Echo Show controleert zelf de handtekening; alleen een nieuwere versie wordt geaccepteerd.
+    </p>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="echo-file" accept=".zip,application/zip">
+        <button id="btn-echo-upload" class="btn btn-primary">Uploaden</button>
+        <span id="echo-upload-status" style="color:var(--text-muted);font-size:13px"></span>
+    </div>
+</section>
 {% endblock %}
 
 {% block scripts %}

@@ -37,6 +37,9 @@ def rules(version: str) -> dict[str, list[tuple[str, str]]]:
             (r"versionCode = \d+", f"versionCode = {code}"),
             (r'versionName = "[^"]*"', f'versionName = "{version}"'),
         ],
+        "echo_dashboard/internal/version/version.go": [
+            (r'const Version = "[^"]*"', f'const Version = "{version}"'),
+        ],
         "backend/docker-compose.prod.yml": [
             (rf"\(e\.g\. {SEMVER}\)", f"(e.g. {version})"),
             (rf"buddyplan-backend:{SEMVER}", f"buddyplan-backend:{version}"),

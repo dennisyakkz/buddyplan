@@ -47,6 +47,24 @@ object ApiClient {
         }
     }
 
+    /**
+     * A client for logging in to [baseUrl] before it is saved (REQ-DSH-015). It sends no token, so
+     * the token of the current login never goes to another server.
+     */
+    fun forLogin(baseUrl: String): BuddyplanApi {
+        val okHttp = OkHttpClient.Builder()
+            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
+        return Retrofit.Builder()
+            .baseUrl(baseUrl.trimEnd('/') + "/")
+            .client(okHttp)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(BuddyplanApi::class.java)
+    }
+
     fun invalidate() {
         clients.clear()
     }

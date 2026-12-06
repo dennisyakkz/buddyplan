@@ -136,18 +136,32 @@ object ColorPalette {
         context: Context,
         label: String,
         cornerRadiusDp: Float = 12f,
+        outlined: Boolean = false,
     ): GradientDrawable? {
         val colors = chipColors(context, label) ?: return null
-        return chipDrawableFromColors(context, colors.first, cornerRadiusDp)
+        return chipDrawableFromColors(context, colors.first, cornerRadiusDp).also {
+            if (outlined) outline(context, it, colors.second)
+        }
     }
 
     fun defaultChipDrawable(
         context: Context,
         cornerRadiusDp: Float = 12f,
+        outlined: Boolean = false,
     ): GradientDrawable {
         val colors = defaultChipColors(context)
-        return chipDrawableFromColors(context, colors.first, cornerRadiusDp)
+        return chipDrawableFromColors(context, colors.first, cornerRadiusDp).also {
+            if (outlined) outline(context, it, colors.second)
+        }
     }
+
+    /** A thin border in the chip's text colour, so a chip stays visible on today's column (REQ-DSH-020). */
+    private fun outline(context: Context, drawable: GradientDrawable, textColor: Int) {
+        val width = context.resources.displayMetrics.density.toInt().coerceAtLeast(1)
+        drawable.setStroke(width, (textColor and 0x00FFFFFF) or (CHIP_OUTLINE_ALPHA shl 24))
+    }
+
+    private const val CHIP_OUTLINE_ALPHA = 0x66
 
     private fun chipDrawableFromColors(
         context: Context,

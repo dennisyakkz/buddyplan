@@ -1,0 +1,308 @@
+[DOCUMENT]
+TITLE: Generic dashboard requirements
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+What every wall dashboard shall do, on whichever device it runs: the Android wall tablet (``dashboard_app/``) and the Echo Show 8 (``echo_dashboard/``). Each implementation shall meet every requirement here; device-specific requirements are in ``android_tablet.sdoc`` and ``echo_show.sdoc`` and name the generic requirement they refine as ``Parent``. UIDs: REQ-DSH-001 .. 059.
+
+The status of an Active requirement here reflects the Android tablet app, which was the only implementation when it was set. Until the Echo Show app meets it, that shows in the Echo Show verifications.
+<<<
+
+[[SECTION]]
+TITLE: Setup
+
+[REQUIREMENT]
+UID: REQ-DSH-010
+STATUS: Draft
+TITLE: Configurable server and login
+STATEMENT: >>>
+The app shall have no built-in server address; the server URL and the household account are entered in the settings.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-012
+
+[REQUIREMENT]
+UID: REQ-DSH-011
+STATUS: Active
+TITLE: Settings PIN
+STATEMENT: >>>
+The settings shall offer 'Instellingen beveiligen met pincode', with a PIN of exactly 4 digits ('Voer een geldige 4-cijferige pincode in' otherwise). While a PIN is set and the app is logged in, opening the settings (also from the expired-session message, REQ-DSH-012) first asks the PIN on a numeric keypad that shows four dots and no digits. The right PIN opens the settings; a wrong one shows 'Onjuiste pincode' and clears the dots; 'Annuleren' returns to the dashboard. Turning the protection off removes the PIN. Without a login the settings open without a PIN, so a new device can be set up.
+<<<
+RATIONALE: >>>
+Children use the dashboard; only someone who knows the PIN may change its settings.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-013
+STATUS: Active
+TITLE: Device settings from the app's settings
+STATEMENT: >>>
+The settings first show the app's own settings. They shall offer 'Systeeminstellingen openen', which opens the device's own settings.
+<<<
+RATIONALE: >>>
+The dashboard fills the screen; the PIN-protected settings are the way to the device's settings.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-011
+
+[REQUIREMENT]
+UID: REQ-DSH-014
+STATUS: Active
+TITLE: Settings screen
+STATEMENT: >>>
+The dashboard shall have a settings button that opens 'Instellingen' (after the PIN, REQ-DSH-011). It has the tabs 'Connectie', 'Taken', 'Beveiliging', 'Systeem' and 'Updates', and '✕' to return to the dashboard. While no server and login are set up, the app opens the settings on 'Connectie' by itself.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-010
+
+[REQUIREMENT]
+UID: REQ-DSH-015
+STATUS: Active
+TITLE: Logging in
+STATEMENT: >>>
+The tab 'Connectie' shall have the fields 'Server URL', 'Gebruikersnaam' and 'Wachtwoord', the status 'Ingelogd als: <name>' or 'Niet ingelogd', and the button 'Inloggen'.
+- With an empty user name or password it shows 'Vul gebruikersnaam en wachtwoord in'.
+- While logging in it shows 'Bezig met inloggen…' and the button cannot be pressed again.
+- The app logs in as a wall dashboard (device type 'dashboard').
+- On success it keeps the server URL without a trailing '/', the token and the name, shows 'Succesvol ingelogd', empties the user name and password, and discards the cached data of the previous login.
+- On failure it shows 'Inloggen mislukt. Controleer URL en gegevens.' and keeps the previous server URL, login and cached data.
+<<<
+COMMENT: >>>
+Until 2026-12-03 the tablet saved the URL and discarded its cache as soon as 'Inloggen' was tapped, also when the login then failed; it now logs in to the typed URL first, without sending the current token.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-010
+- TYPE: Parent
+  VALUE: REQ-BE-012
+
+[REQUIREMENT]
+UID: REQ-DSH-016
+STATUS: Active
+TITLE: Persons on the dashboard
+STATEMENT: >>>
+The tab 'Taken' shall show 'Gebruikers ophalen…' and then the persons from the server, each with a switch whether their tasks are shown in the panel 'Taken' (on for a person not seen before; the agenda shows every person the server sends, REQ-DSH-020), and their colour as a swatch with 'Kleur: <label> (wijzigen via webprofiel)'. When fetching fails it shows 'Ophalen mislukt. Controleer server-URL en login.'; without persons, 'Geen gebruikers met takensysteem gevonden.'.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-025
+
+[REQUIREMENT]
+UID: REQ-DSH-012
+STATUS: Active
+TITLE: Expired session
+STATEMENT: >>>
+When the server rejects the token, the app shall forget the token, keep showing the cached data, and show the popup 'Sessie verlopen' with 'Sessie verlopen, u moet opnieuw inloggen.' and 'Sluiten'. 'Sluiten' opens the settings on 'Connectie', after the PIN when one is set (REQ-DSH-011).
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Display
+
+[REQUIREMENT]
+UID: REQ-DSH-020
+STATUS: Active
+TITLE: Week overview
+STATEMENT: >>>
+The right part of the screen (three quarters of its width) shall be the panel 'Agenda', under a teal header bar (dark teal in dark mode) with 'Agenda' in white on the left, with the week calendar: a header row with each day's name and date as the server formats them, then one row per person the server sends, with their name in the first column. Each cell lists the person's agenda items of that day as chips with the item's text, in the item's colour label (REQ-BE-040 .. 043), or grey without one, with a thin border in the chip's text colour so a chip stays visible on today's column. Today's column is highlighted: its header in teal, its cells light teal.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-021
+STATUS: Active
+TITLE: Today's tasks
+STATEMENT: >>>
+The left part of the screen (a quarter of its width) shall be the panel 'Taken', under a teal header bar (dark teal in dark mode) with 'Taken' in white in the middle and the settings button in white on the right, with a tile per task of today, in the server's order. A tile shows the task's icon (a Material Symbol or one of the waste bin icons), title and description, on the colour of the task's person. Tasks of persons hidden in the settings (REQ-DSH-016) are left out.
+- A done task is greyed out, its title struck through, with a thumbs-up, and cannot be tapped.
+- A task waiting for approval shows '⏳ Wacht op bevestiging' in place of its description (REQ-DSH-026).
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-022
+STATUS: Active
+TITLE: Complete with one tap
+STATEMENT: >>>
+Tapping an open task shall show a popup with its icon, title and description, the button 'Ik heb het gedaan' and '✕'; '✕' or a tap beside the popup closes it. 'Ik heb het gedaan' closes the popup and marks today's occurrence as done; the tile shows it as done at once, or as waiting when the task needs approval (REQ-BE-035). The server's answer decides:
+- done: the task stays done;
+- waiting: the task shows as waiting (REQ-DSH-026) and the app says 'De taak wordt na bevestiging afgemeld';
+- refused: the task shows as open again and the app says 'Je mag deze taak niet afvinken.';
+- no answer: the task shows as open again and the app says 'Afvinken is niet gelukt. Probeer het later opnieuw.'.
+A message shows for a few seconds.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-032
+- TYPE: Parent
+  VALUE: REQ-BE-024
+
+[REQUIREMENT]
+UID: REQ-DSH-026
+STATUS: Active
+TITLE: Tasks waiting for approval
+STATEMENT: >>>
+A task occurrence waiting for approval (REQ-BE-035) shall be shown with an hourglass and 'Wacht op bevestiging', not as done and not as open. Tapping it shows that it waits for approval, without a 'done' button. The dashboard cannot approve or reject. After a tap on the dashboard itself the waiting state shows right away; a report from the app or the website, and an approval or rejection, show at the first change check after it (REQ-DSH-001), as done or as open again.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-035
+- TYPE: Parent
+  VALUE: REQ-DSH-022
+
+[REQUIREMENT]
+UID: REQ-DSH-023
+STATUS: Active
+TITLE: Day detail
+STATEMENT: >>>
+Tapping a day's header shall open the day view of all persons in place of the week calendar; tapping a person's cell opens it for that person only. It has the title of the date in Dutch, as 'Maandag 3 december', and '← Terug' to return to the week. Each item is a row in its colour (grey without one) with an analogue clock at its start time (an empty space without one), the person's name, the title and, muted, '(start-end)'. Items without a time come first, then by start time, then by title; without items it says 'Geen items'. The day view closes itself after two minutes without a touch on the screen, and when the week changes.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-024
+STATUS: Active
+TITLE: Week navigation
+STATEMENT: >>>
+The panel 'Agenda' shall have '◀', 'Vandaag' and '▶' in its header, as translucent white buttons with white text: '◀' and '▶', or a swipe over the calendar, go to the previous or next week, and 'Vandaag' back to the current week.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-025
+STATUS: Active
+TITLE: Per-person visibility and colour
+STATEMENT: >>>
+The settings shall allow choosing per person whether their tasks are shown. Each person is shown in their profile colour, which is set in their web profile.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-041
+STATUS: Active
+TITLE: Dark mode
+STATEMENT: >>>
+The app shall offer a dark mode, switched with 'Donkere modus' on the tab 'Systeem'; it applies to the dashboard and the settings at once.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-027
+STATUS: Active
+TITLE: Connection status
+STATEMENT: >>>
+Until the first data is there the app shall show 'Verbinding maken…'. After that a small indicator in white at the top left, on the header of 'Taken', shows the connection: a spinner while refreshing, a 'no connection' icon while offline (REQ-DSH-005), nothing while connected. Tapping the offline icon refreshes at once.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-005
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Offline
+
+[REQUIREMENT]
+UID: REQ-DSH-030
+STATUS: Draft
+TITLE: Show last known data
+STATEMENT: >>>
+Without a connection the app shall keep showing the last data it received, also after a restart of the app or the device.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-005
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Data refresh
+
+[REQUIREMENT]
+UID: REQ-DSH-001
+STATUS: Active
+TITLE: Periodic change check
+STATEMENT: >>>
+While the dashboard is shown and the server is reachable, the app shall check the server for changes at least once per minute.
+<<<
+RATIONALE: >>>
+The dashboard runs for weeks without anyone touching it; it is the family's shared view of the planning.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-002
+STATUS: Active
+TITLE: Show changes without restart
+STATEMENT: >>>
+When a task or agenda item is added, changed or deleted through the mobile app or the web admin, the dashboard shall show the change at the first change check after it, without a restart or user action.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-001
+- TYPE: Parent
+  VALUE: REQ-BE-001
+
+[REQUIREMENT]
+UID: REQ-DSH-003
+STATUS: Active
+TITLE: Follow the current week
+STATEMENT: >>>
+When a new week starts while the dashboard shows the current week, the dashboard shall switch to the new current week.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-004
+STATUS: Active
+TITLE: Request size within server limits
+STATEMENT: >>>
+The app shall request dashboard data in ranges of at most 12 weeks per request, and shall keep a bounded number of cached weeks.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-002
+
+[REQUIREMENT]
+UID: REQ-DSH-005
+STATUS: Active
+TITLE: Visible sync failures
+STATEMENT: >>>
+When refreshing fails, the app shall keep showing the cached data and shall show the offline indicator.
+<<<
+RATIONALE: >>>
+Stale data must never look up to date.
+<<<
+
+[REQUIREMENT]
+UID: REQ-DSH-006
+STATUS: Active
+TITLE: Follow the current day
+STATEMENT: >>>
+The week calendar shall mark the current day of the device's clock as today (highlighted column). When a new day starts, the dashboard shall mark the new day as today within one minute, also when the dashboard data has not changed.
+<<<
+RATIONALE: >>>
+The dashboard runs for weeks without a restart. On days where the data of the new day equals that of the previous day (for example no tasks on both days), nothing triggered a redraw, so the previous day stayed highlighted.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-020
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Updates
+
+[REQUIREMENT]
+UID: REQ-DSH-050
+STATUS: Active
+TITLE: Updates from own server
+STATEMENT: >>>
+The app shall be able to update itself to a newer version published on the household's own Buddyplan server, without an app store or other distribution channel. The settings show the installed version and offer 'Controleer op updates'. When the server has a newer version, the app says so with its version and upload date and asks whether to install it; it installs only after the user confirms. It shall only install a version that comes from that server and is intact.
+<<<
+RATIONALE: >>>
+The dashboards are installed by hand, outside any store; the household's server is the only place they can learn of a new version.
+<<<
+
+[[/SECTION]]

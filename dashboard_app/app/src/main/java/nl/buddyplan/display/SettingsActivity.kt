@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import nl.buddyplan.display.data.DataRepository
+import nl.buddyplan.display.data.LoginForm
 import nl.buddyplan.display.ui.ColorPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -332,44 +333,40 @@ class SettingsActivity : AppCompatActivity() {
         layout.addView(loginBtn)
 
         loginBtn.setOnClickListener {
-            val newUrl = urlInput.text.toString().trimEnd('/')
+            // REQ-DSH-015: the URL, the login and the cache change only after a successful login.
+            val newUrl = LoginForm.normalizeServerUrl(urlInput.text.toString())
             val username = usernameInput.text.toString().trim()
             val password = passwordInput.text.toString()
 
-            if (newUrl.isNotBlank()) {
-                AppPreferences.setServerUrl(this, newUrl)
-                lifecycleScope.launch {
-                    DataRepository.reset(this@SettingsActivity)
-                }
-            }
-
-            if (username.isBlank() || password.isBlank()) {
-                feedbackText.text = "Vul gebruikersnaam en wachtwoord in"
+            LoginForm.validate(username, password)?.let { message ->
+                feedbackText.text = message
                 feedbackText.setTextColor(Color.RED)
                 feedbackText.visibility = View.VISIBLE
                 return@setOnClickListener
             }
 
             loginBtn.isEnabled = false
-            feedbackText.text = "Bezig met inloggen…"
+            feedbackText.text = LoginForm.BUSY
             feedbackText.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             feedbackText.visibility = View.VISIBLE
 
             lifecycleScope.launch {
-                val result = DataRepository.login(this@SettingsActivity, username, password)
+                val result = if (newUrl.isBlank()) null
+                    else DataRepository.login(this@SettingsActivity, newUrl, username, password)
                 loginBtn.isEnabled = true
                 if (result != null) {
+                    AppPreferences.setServerUrl(this@SettingsActivity, newUrl)
                     AppPreferences.setAuthToken(this@SettingsActivity, result.token)
                     AppPreferences.setLoggedInName(this@SettingsActivity, result.name)
                     AppPreferences.setConnectionConfigured(this@SettingsActivity, true)
                     statusText.text = "Ingelogd als: ${result.name}"
-                    feedbackText.text = "Succesvol ingelogd"
+                    feedbackText.text = LoginForm.SUCCESS
                     feedbackText.setTextColor(Color.parseColor("#43A047"))
                     usernameInput.setText("")
                     passwordInput.setText("")
                     DataRepository.reset(this@SettingsActivity)
                 } else {
-                    feedbackText.text = "Inloggen mislukt. Controleer URL en gegevens."
+                    feedbackText.text = LoginForm.FAILED
                     feedbackText.setTextColor(Color.RED)
                 }
                 feedbackText.visibility = View.VISIBLE
