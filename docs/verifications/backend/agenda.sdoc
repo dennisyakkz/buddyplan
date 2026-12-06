@@ -148,3 +148,47 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-051
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-054
+METHOD: Test
+TITLE: Multi-day imported items
+STATEMENT: >>>
+From an iCal feed and from Google events:
+
+- an all-day item from 21 to 26 December (end exclusive) occurs on 21 .. 25 December;
+- a one-day all-day item occurs only on its day;
+- an item from Friday 19:00 to Sunday 16:00 occurs Friday, Saturday and Sunday;
+- one from Friday 19:00 to Sunday 00:00 occurs only Friday and Saturday;
+- one from 22:00 to 01:00, and one of 22 hours, occur only on their start date;
+- a weekly repeating two-day item occurs only on its weekdays.
+
+A Google feed synced before the update is synced in full once.
+<<<
+TEST: >>>
+backend/tests/test_multi_day_agenda.py: test_ical_all_day_span, test_ical_timed_span, test_short_items_stay_on_start_date, test_repeating_items_do_not_span, test_google_spans, test_google_feeds_resync_once
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-110
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-055
+METHOD: Test
+TITLE: Times of a multi-day item per date
+STATEMENT: >>>
+For 'Weekend weg' from Friday 19:00 to Sunday 16:00:
+
+- ``/api/mobile/calendar`` and ``/api/dashboard`` give Friday start 19:00 and no end, Saturday no times, Sunday no start and end 16:00;
+- the dashboard text is '19:00 Weekend weg', 'Weekend weg' and 'tot 16:00 Weekend weg';
+- with show-times off for the feed, it is 'Weekend weg' on all three days;
+- an all-day span has no times on any date.
+<<<
+TEST: >>>
+backend/tests/test_multi_day_agenda.py: test_api_times_per_date, test_display_text_until_end, test_display_text_without_times
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-111
+  ROLE: Verifies

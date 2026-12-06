@@ -244,3 +244,18 @@ RELATIONS:
   ROLE: Verifies
 
 [[/SECTION]]
+
+[VERIFICATION]
+UID: VER-TAB-007
+METHOD: Test
+TITLE: Day view time suffix
+STATEMENT: >>>
+The day view's suffix is '(16:00-17:00)' with start and end, '(16:00)' with only a start, '(tot 16:00)' with only an end, and none without times.
+<<<
+TEST: >>>
+dashboard_app/app/src/test/java/nl/buddyplan/display/data/ModelsTest.kt: digitalTimeSuffix
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-023
+  ROLE: Verifies

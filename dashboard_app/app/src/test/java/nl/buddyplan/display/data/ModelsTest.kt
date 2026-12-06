@@ -18,7 +18,7 @@ class ModelsTest {
     fun digitalTimeSuffix() {
         assertEquals("(16:00-17:00)", CalendarItem(start_time = "16:00", end_time = "17:00").digitalTimeSuffix())
         assertEquals("(16:00)", CalendarItem(start_time = "16:00").digitalTimeSuffix())
-        assertEquals("(17:00)", CalendarItem(start_time = "", end_time = "17:00").digitalTimeSuffix())
+        assertEquals("(tot 17:00)", CalendarItem(start_time = "", end_time = "17:00").digitalTimeSuffix())
         assertNull(CalendarItem().digitalTimeSuffix())
     }
 

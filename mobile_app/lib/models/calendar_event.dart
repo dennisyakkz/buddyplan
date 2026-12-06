@@ -19,10 +19,12 @@ class CalendarEvent {
 
   bool get isFeedSynced => source == 'ical' || source == 'gcal';
 
-  /// Compact time label for list/chip UIs (`09:00` or `09:00–10:30`).
+  /// Compact time label for list/chip UIs (`09:00`, `09:00–10:30`, or `tot 10:30` on the last day of
+  /// a multi-day item, REQ-MOB-013).
   String? get timeRangeLabel {
     if (startTime != null && endTime != null) return '$startTime–$endTime';
-    return startTime ?? endTime;
+    if (endTime != null) return 'tot $endTime';
+    return startTime;
   }
 
   /// Display label for compact chips (month); includes times when present.

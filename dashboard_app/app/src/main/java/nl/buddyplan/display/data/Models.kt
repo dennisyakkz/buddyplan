@@ -42,7 +42,7 @@ data class CalendarItem(
         return when {
             start != null && end != null -> "($start-$end)"
             start != null -> "($start)"
-            end != null -> "($end)"
+            end != null -> "(tot $end)" // the last day of a multi-day item (REQ-BE-111)
             else -> null
         }
     }

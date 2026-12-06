@@ -232,7 +232,7 @@ TITLE: Glance file for the device's home screen
 STATEMENT: >>>
 The app shall publish what it has of the tasks and the agenda in ``glance.json`` in the directory named by ``TECHO5_APP_SHARE``, in the glance format the protocol defines (format 1), so that the device's home screen cards can show them without a connection or login of their own:
 
-- ``days``: today and the next days up to 7, as far as the cache has them, ascending by local date. Each day has its tasks in the dashboard's order, with ``state`` 'open', 'done' or 'waiting' (REQ-DSH-026), the icon name and the person's colour as ``#RRGGBB``. It also has its agenda items, ordered as in the day view (items without a time first, then by start time), with title, start and end (``HH:MM`` or null), the person's row name and the colour. An agenda item is listed only on the date it occurs on, as on the dashboard: one that runs past midnight is not repeated on the next day, and its ``end`` is then earlier than its ``start``.
+- ``days``: today and the next days up to 7, as far as the cache has them, ascending by local date. Each day has its tasks in the dashboard's order, with ``state`` 'open', 'done' or 'waiting' (REQ-DSH-026), the icon name and the person's colour as ``#RRGGBB``. It also has its agenda items, ordered as in the day view (items without a time first, then by start time), with title, start and end (``HH:MM`` or null), the person's row name and the colour. An agenda item is listed on the dates it occurs on, as on the dashboard. A multi-day item (REQ-BE-110) is on each of its dates, with the times the server gives for that date (REQ-BE-111): on the last date ``start`` is null and ``end`` is set, meaning 'until end'. A timed item shorter than 24 hours that runs past midnight is not repeated on the next day, and its ``end`` is then earlier than its ``start``.
 - Tasks of persons switched off in the settings (REQ-DSH-016) are left out; the agenda has every person, as on the dashboard (REQ-DSH-020).
 - ``updated_at`` (when written), ``synced_at`` (last fresh data from the server) and ``offline`` (the last try to reach the server failed, REQ-DSH-005).
 - No token, server URL or other setting.
@@ -250,6 +250,8 @@ RELATIONS:
   VALUE: REQ-ECH-020
 - TYPE: Parent
   VALUE: REQ-DSH-030
+- TYPE: Parent
+  VALUE: REQ-BE-111
 
 [[/SECTION]]
 

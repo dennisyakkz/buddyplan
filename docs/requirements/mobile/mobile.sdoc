@@ -71,6 +71,19 @@ RELATIONS:
   VALUE: REQ-BE-040
 
 [REQUIREMENT]
+UID: REQ-MOB-013
+STATUS: Active
+TITLE: Times of an agenda item
+STATEMENT: >>>
+The agenda views shall show an item's times as 'start–end', as 'start' when it has only a start time, and as 'tot end' when it has only an end time (the last day of a multi-day item, REQ-BE-111). An item without times shows none.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-111
+- TYPE: Parent
+  VALUE: REQ-MOB-010
+
+[REQUIREMENT]
 UID: REQ-MOB-012
 STATUS: Draft
 TITLE: Per-person visibility and colour

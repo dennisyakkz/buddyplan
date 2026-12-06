@@ -55,7 +55,8 @@ func (c CalendarItem) DisplayTitle() string {
 	return strings.TrimSpace(c.Text)
 }
 
-// DigitalTimeSuffix is "(start-end)", "(start)" or "(end)", or "" without times.
+// DigitalTimeSuffix is "(start-end)", "(start)" or "(tot end)", or "" without times. Only an end time
+// is the last day of a multi-day item (REQ-BE-111).
 func (c CalendarItem) DigitalTimeSuffix() string {
 	start, end := strings.TrimSpace(c.StartTime), strings.TrimSpace(c.EndTime)
 	switch {
@@ -64,7 +65,7 @@ func (c CalendarItem) DigitalTimeSuffix() string {
 	case start != "":
 		return "(" + c.StartTime + ")"
 	case end != "":
-		return "(" + c.EndTime + ")"
+		return "(tot " + c.EndTime + ")"
 	}
 	return ""
 }

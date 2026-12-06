@@ -39,6 +39,24 @@ void main() {
       expect(allDay.displayText, 'Studiedag');
       expect(allDay.source, 'manual');
       expect(allDay.isFeedSynced, isFalse);
+
+      final start = CalendarEvent.fromJson({
+        'id': 1,
+        'title': 'Weekend weg',
+        'person_id': 2,
+        'date': '2026-12-18',
+        'start_time': '19:00'
+      });
+      expect(start.timeRangeLabel, '19:00');
+      final lastDay = CalendarEvent.fromJson({
+        'id': 1,
+        'title': 'Weekend weg',
+        'person_id': 2,
+        'date': '2026-12-20',
+        'end_time': '16:00'
+      });
+      expect(lastDay.timeRangeLabel, 'tot 16:00');
+      expect(lastDay.displayText, 'tot 16:00 Weekend weg');
     });
   });
 
