@@ -237,11 +237,12 @@ func TestOtherScreenSizeIsNotSupported(t *testing.T) {
 	}
 }
 
-// VER-ECH-002 (REQ-ECH-002): another protocol version is told so and closed; the next connection works.
+// VER-ECH-002 (REQ-ECH-002): a protocol version the app does not speak is told so and closed; the next
+// connection works.
 func TestOtherProtocolVersion(t *testing.T) {
 	r := start(t, nil)
-	d := dial(t, r.socket, host.Hello{Protocol: 2, W: 1280, H: 800})
-	if m := d.next(); m.kind != 2 || m.text != "Deze app spreekt protocol 1, het apparaat 2." {
+	d := dial(t, r.socket, host.Hello{Protocol: 3, W: 1280, H: 800})
+	if m := d.next(); m.kind != 2 || m.text != "Deze app spreekt protocol 1 tot en met 2, het apparaat 3." {
 		t.Errorf("got kind %d %q", m.kind, m.text)
 	}
 	if _, ok := <-d.msgs; ok {
@@ -249,6 +250,11 @@ func TestOtherProtocolVersion(t *testing.T) {
 	}
 	if m := dial(t, r.socket, show8).next(); m.kind != 7 {
 		t.Errorf("next connection got kind %d", m.kind)
+	}
+	v2 := show8
+	v2.Protocol = 2
+	if m := dial(t, r.socket, v2).next(); m.kind != 7 {
+		t.Errorf("a protocol 2 connection got kind %d", m.kind)
 	}
 }
 

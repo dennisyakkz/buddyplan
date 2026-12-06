@@ -141,6 +141,7 @@ func (a *App) login() {
 				log.Printf("app: clearing the cache: %v", err)
 			}
 			a.hasData = false
+			a.publishGlance() // nothing cached for the new login yet: removed (REQ-ECH-021)
 			a.set.url.Value, a.set.user.Value, a.set.pass.Value = url, "", ""
 			a.set.feedback, a.set.feedbackTone = msgLoggedIn, success
 			a.startSync(a.ctx)

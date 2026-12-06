@@ -180,6 +180,22 @@ func (r *Repo) Complete(ctx context.Context, id string) data.Completion {
 	return result
 }
 
+// Snapshot is a copy of the cached data and when it last came fresh from the server (zero when
+// never), for the glance file (REQ-ECH-021).
+func (r *Repo) Snapshot() (data.Bundle, time.Time) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	b := data.Bundle{Tasks: slices.Clone(r.cache.Bundle.Tasks), Weeks: make(map[string]data.WeekCalendar, len(r.cache.Bundle.Weeks))}
+	for k, w := range r.cache.Bundle.Weeks {
+		b.Weeks[k] = w
+	}
+	var synced time.Time
+	if r.cache.LastSyncMs > 0 {
+		synced = time.UnixMilli(r.cache.LastSyncMs)
+	}
+	return b, synced
+}
+
 // Reset forgets all data, after a logout or a change of server.
 func (r *Repo) Reset() error {
 	r.mu.Lock()

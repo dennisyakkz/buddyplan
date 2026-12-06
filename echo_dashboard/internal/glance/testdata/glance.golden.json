@@ -1,0 +1,138 @@
+{
+  "format": 1,
+  "app": "Buddyplan",
+  "updated_at": "2026-12-18T14:03:00+01:00",
+  "synced_at": "2026-12-18T14:02:41+01:00",
+  "offline": false,
+  "days": [
+    {
+      "date": "2026-12-18",
+      "tasks": [
+        {
+          "id": "1",
+          "title": "Vaatwasser uitruimen",
+          "state": "open",
+          "icon": "kitchen",
+          "color": "#22543D",
+          "person": null
+        },
+        {
+          "id": "2",
+          "title": "Tanden poetsen",
+          "state": "done",
+          "icon": "check_circle",
+          "color": "#22543D",
+          "person": null
+        },
+        {
+          "id": "3",
+          "title": "Kamer opruimen",
+          "state": "waiting",
+          "icon": "bed",
+          "color": "#22543D",
+          "person": null
+        }
+      ],
+      "agenda": [
+        {
+          "title": "Verjaardag oma",
+          "start": null,
+          "end": null,
+          "person": "Person A",
+          "color": null
+        },
+        {
+          "title": "Tandarts",
+          "start": "09:00",
+          "end": null,
+          "person": "Person B",
+          "color": "#9B2C2C"
+        },
+        {
+          "title": "Voetbal thuis tegen SV Other JO15-2",
+          "start": "10:30",
+          "end": "12:00",
+          "person": "Person A",
+          "color": "#2B6CB0"
+        },
+        {
+          "title": "Weekend weg",
+          "start": "19:00",
+          "end": null,
+          "person": "Person A",
+          "color": "#234E52"
+        },
+        {
+          "title": "Feest",
+          "start": "22:00",
+          "end": "01:00",
+          "person": "Person A",
+          "color": "#4C51BF"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-19",
+      "tasks": [
+        {
+          "id": "5",
+          "title": "Kliko buiten",
+          "state": "open",
+          "icon": "custom:kliko-restafval",
+          "color": null,
+          "person": null
+        }
+      ],
+      "agenda": [
+        {
+          "title": "Weekend weg",
+          "start": null,
+          "end": null,
+          "person": "Person A",
+          "color": "#234E52"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "tasks": [],
+      "agenda": [
+        {
+          "title": "Weekend weg",
+          "start": null,
+          "end": "16:00",
+          "person": "Person A",
+          "color": "#234E52"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "tasks": [],
+      "agenda": [
+        {
+          "title": "Vakantie",
+          "start": null,
+          "end": null,
+          "person": "Person A",
+          "color": null
+        }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "tasks": [],
+      "agenda": []
+    },
+    {
+      "date": "2026-12-23",
+      "tasks": [],
+      "agenda": []
+    },
+    {
+      "date": "2026-12-24",
+      "tasks": [],
+      "agenda": []
+    }
+  ]
+}
