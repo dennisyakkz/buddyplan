@@ -40,3 +40,34 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-072
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-059
+METHOD: Test
+TITLE: Running version in the admin
+STATEMENT: >>>
+With the build information of a release, of a beta and without any, an admin page shows 'Buddyplan v0.9.0 20-12-2026', 'Buddyplan v0.9.0 b2 21-12-2026' and 'Buddyplan dev' in its footer. ``scripts/build_info.py`` in a test git repository gives the release on a tagged commit, and b1, b2 after one and two merges to ``main``, with the commit's date.
+<<<
+TEST: >>>
+backend/tests/test_version_footer.py: test_footer_shows_the_version, test_build_info_from_git
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-073
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-060
+METHOD: Demonstration
+TITLE: Release and beta images
+STATEMENT: >>>
+After the merge of this change, the merge to ``main`` publishes ``buddyplan-backend:X.Y.Z-bN`` and ``:beta``, and ``:latest`` stays the release. After the next release, ``:X.Y.Z`` and ``:latest``. Each image's admin footer shows its version.
+<<<
+COMMENT: >>>
+The publishing runs only in GitHub Actions on ``main`` and on a release; the version computation it uses is tested in VER-BE-059.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-074
+  ROLE: Verifies
+

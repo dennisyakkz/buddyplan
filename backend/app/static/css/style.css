@@ -1456,6 +1456,7 @@ body {
 .admin-nav a:hover { color: var(--text); background: var(--bg); }
 .admin-nav a.active { color: var(--primary); background: var(--primary-light); }
 .admin-body { min-width: 0; }
+.admin-version { margin-top: 32px; font-size: 12px; color: var(--text-muted); opacity: .8; }
 @media (max-width: 800px) {
     .admin-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .admin-nav { position: static; flex-direction: row; overflow-x: auto; }

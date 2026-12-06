@@ -17,6 +17,14 @@ RUN mkdir -p /data
 ENV DATABASE_PATH=/data/buddyplan.db
 ENV TZ=Europe/Amsterdam
 
+# The version shown in the admin (REQ-BE-073), set by the publish workflow from scripts/build_info.py.
+ARG BUDDYPLAN_BUILD_VERSION=""
+ARG BUDDYPLAN_BUILD_BETA=""
+ARG BUDDYPLAN_BUILD_DATE=""
+ENV BUDDYPLAN_BUILD_VERSION=$BUDDYPLAN_BUILD_VERSION \
+    BUDDYPLAN_BUILD_BETA=$BUDDYPLAN_BUILD_BETA \
+    BUDDYPLAN_BUILD_DATE=$BUDDYPLAN_BUILD_DATE
+
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
