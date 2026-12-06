@@ -17,6 +17,7 @@ import (
 
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/api"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/data"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/glance"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/host"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/repo"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/store"
@@ -61,6 +62,7 @@ type App struct {
 	hasData   bool
 	viewWeek  atomic.Pointer[string] // the Monday on screen, "" for the current week; read by the syncer
 	tracker   *data.DayTracker
+	glance    glanceState
 	dash      dashUI
 	upd       updatesUI
 	restarted bool               // an update is in place: Run returns ErrRestart
@@ -116,6 +118,7 @@ func New(opt Options) (*App, error) {
 	}
 	a.client.BaseURL = func() string { return a.creds.Load().url }
 	a.client.Token = func() string { return a.creds.Load().token }
+	a.glance.writer = &glance.Writer{Dir: opt.Env.Share, Now: a.now}
 	a.repo, err = repo.New(a.client, a.store, a.now)
 	if err != nil {
 		return nil, err
@@ -146,6 +149,7 @@ func (a *App) Run(ctx context.Context, ln net.Listener) error {
 	if a.loggedIn() {
 		a.startSync(ctx)
 	}
+	a.publishGlance() // from the cache, or gone when not set up (REQ-ECH-021)
 	go a.accept(ctx, ln)
 	go func() {
 		t := time.NewTicker(DayCheckInterval)
@@ -155,7 +159,10 @@ func (a *App) Run(ctx context.Context, ln net.Listener) error {
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				a.post(a.checkDay)
+				a.post(func() {
+					a.checkDay()
+					a.publishGlance() // a new day, or Refresh old (REQ-ECH-021)
+				})
 			}
 		}
 	}()
@@ -225,6 +232,7 @@ func (a *App) startSync(ctx context.Context) {
 			if st == syncer.Syncing {
 				a.spin()
 			}
+			a.glanceSynced(st)
 		})
 	}
 	s.OnAuthRequired = func() { a.post(a.sessionExpired) }

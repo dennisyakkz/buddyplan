@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, version 1 (``echo_dashboard/PROTOCOL.md``); these requirements ask nothing of the device beyond it.
+Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, versions 1 and 2 (``echo_dashboard/PROTOCOL.md``, pinned to a techo5 tag); these requirements ask nothing of the device beyond it.
 
 Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
 
@@ -23,7 +23,7 @@ UID: REQ-ECH-001
 STATUS: Active
 TITLE: Runs as the TECHO5 app
 STATEMENT: >>>
-The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol version 1: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
+The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol versions 1 and 2: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
 <<<
 RATIONALE: >>>
 The Echo Show 8's kernel is 32-bit and the device offers no shared libraries to an app.
@@ -34,7 +34,10 @@ UID: REQ-ECH-002
 STATUS: Active
 TITLE: Other protocol version
 STATEMENT: >>>
-When the device's hello names another protocol version than 1, the app shall send a problem message naming both versions (for example 'Deze app spreekt protocol 1, het apparaat 2.') and close that connection, and keep waiting for the next one.
+The app shall accept a hello with protocol version 1 or 2. When the hello names another version, the app shall send a problem message, before any picture, naming the versions (for example 'Deze app spreekt protocol 1 tot en met 2, het apparaat 3.'), close that connection, and keep waiting for the next one.
+<<<
+RATIONALE: >>>
+A device on a newer version then greets the app again with an older one (protocol 2, "The hello").
 <<<
 
 [REQUIREMENT]
@@ -227,12 +230,12 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-ECH-021
-STATUS: Draft
+STATUS: Active
 TITLE: Glance file for the device's home screen
 STATEMENT: >>>
 The app shall publish what it has of the tasks and the agenda in ``glance.json`` in the directory named by ``TECHO5_APP_SHARE``, in the glance format the protocol defines (format 1), so that the device's home screen cards can show them without a connection or login of their own:
 
-- ``days``: today and the next days up to 7, as far as the cache has them, ascending by local date. Each day has its tasks in the dashboard's order, with ``state`` 'open', 'done' or 'waiting' (REQ-DSH-026), the icon name and the person's colour as ``#RRGGBB``. It also has its agenda items, ordered as in the day view (items without a time first, then by start time), with title, start and end (``HH:MM`` or null), the person's row name and the colour. An agenda item is listed on the dates it occurs on, as on the dashboard. A multi-day item (REQ-BE-110) is on each of its dates, with the times the server gives for that date (REQ-BE-111): on the last date ``start`` is null and ``end`` is set, meaning 'until end'. A timed item shorter than 24 hours that runs past midnight is not repeated on the next day, and its ``end`` is then earlier than its ``start``.
+- ``days``: today and the next days up to 7, as far as the cache has them, ascending by local date. Each day has its tasks in the dashboard's order, with ``state`` 'open', 'done' or 'waiting' (REQ-DSH-026), the icon's Material Symbols name (``check_circle`` for the default icon) and the person's colour as ``#RRGGBB``. It also has its agenda items, ordered as in the day view (items without a time first, then by start time), with title, start and end (``HH:MM`` or null), the person's row name and the colour. A colour is the strong colour of its colour label (the brand's light-mode text colour, such as ``#2B6CB0`` for 'blauw'), since the chip backgrounds are too pale for a mark on the home screen; null without a label. An agenda item is listed on the dates it occurs on, as on the dashboard. A multi-day item (REQ-BE-110) is on each of its dates, with the times the server gives for that date (REQ-BE-111): on the last date ``start`` is null and ``end`` is set, meaning 'until end'. A timed item shorter than 24 hours that runs past midnight is not repeated on the next day, and its ``end`` is then earlier than its ``start``.
 - Tasks of persons switched off in the settings (REQ-DSH-016) are left out; the agenda has every person, as on the dashboard (REQ-DSH-020).
 - ``updated_at`` (when written), ``synced_at`` (last fresh data from the server) and ``offline`` (the last try to reach the server failed, REQ-DSH-005).
 - No token, server URL or other setting.
@@ -243,7 +246,7 @@ RATIONALE: >>>
 The OS must not read the app's cache, whose format is internal to the app, nor get its own login. A small file with a format fixed in the protocol lets the OS draw its cards from the app's data, also while the app's page is not shown.
 <<<
 COMMENT: >>>
-Blocked: protocol version 1 has no share directory or glance file. Asked of the TECHO5 OS as a protocol change in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 2); nothing is written until the protocol describes it. Read-only: ticking off a task on the home screen is not part of it. The glance format is a contract with the OS: any change to what the app writes must be reported to the OS side (``echo_dashboard/CLAUDE.md``).
+Protocol version 2 (techo5 ``v1.6.63.2``), asked in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 2). Read-only: ticking off a task on the home screen is not part of it. The glance format is a contract with the OS: any change to what the app writes must be reported to the OS side (``echo_dashboard/CLAUDE.md``).
 <<<
 RELATIONS:
 - TYPE: Parent

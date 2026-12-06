@@ -109,12 +109,25 @@ func TestAPasswordFieldSendsNoValue(t *testing.T) {
 	}
 }
 
+// Versions 1 and 2 are both spoken (REQ-ECH-002).
+func TestBothProtocolVersionsAreSpoken(t *testing.T) {
+	for _, v := range []string{"1", "2"} {
+		ln, sock := listen(t)
+		got := make(chan error, 1)
+		go func() { _, err := Accept(ln); got <- err }()
+		device(t, sock, `{"protocol":`+v+`,"name":"Test","w":1280,"h":800}`)
+		if err := <-got; err != nil {
+			t.Errorf("protocol %s: %v", v, err)
+		}
+	}
+}
+
 // A device on another protocol version is told so and refused.
 func TestAnotherProtocolIsRefused(t *testing.T) {
 	ln, sock := listen(t)
 	errc := make(chan error, 1)
 	go func() { _, err := Accept(ln); errc <- err }()
-	_, r := device(t, sock, `{"protocol":2,"name":"Test","w":1280,"h":800}`)
+	_, r := device(t, sock, `{"protocol":3,"name":"Test","w":1280,"h":800}`)
 	if kind, _ := message(t, r); kind != kindProblem {
 		t.Errorf("kind %d, want a problem", kind)
 	}

@@ -266,6 +266,7 @@ func (a *App) sessionExpired() {
 	}
 	a.dash.expired = true
 	a.dirty = true
+	a.publishGlance() // logged out: removed (REQ-ECH-021)
 }
 
 func (a *App) closeExpired() {
@@ -312,15 +313,7 @@ func (a *App) visibleTodos() []data.TodoItem {
 
 // personLabel is the colour label of a task's person: the task's own, else the one the settings know.
 func (a *App) personLabel(t data.TodoItem) string {
-	if t.ProfileColor != "" {
-		return palette.MigrateStoredColor(t.ProfileColor)
-	}
-	if t.PersonID != nil {
-		if c := a.settings.UserColors[*t.PersonID]; c != "" {
-			return palette.MigrateStoredColor(c)
-		}
-	}
-	return ""
+	return labelOf(t.ProfileColor, t.PersonID, a.settings.UserColors)
 }
 
 // drawHome is the dashboard: the tasks on the left, the agenda or a day on the right.

@@ -36,10 +36,10 @@ UID: VER-ECH-002
 METHOD: Test
 TITLE: Another protocol version is refused
 STATEMENT: >>>
-A fake device sends a hello with protocol 2. Expected: the app sends a kind 2 problem naming both versions, closes the connection, and accepts the next one.
+Fake devices send hellos with protocol 1 and 2: both are accepted. One with protocol 3 gets a kind 2 problem naming the versions, before any picture, and is closed; the next connection, with protocol 1 or 2, works.
 <<<
 TEST: >>>
-echo_dashboard/internal/host/host_test.go: TestAnotherProtocolIsRefused; echo_dashboard/internal/app/device_test.go: TestOtherProtocolVersion
+echo_dashboard/internal/host/host_test.go: TestBothProtocolVersionsAreSpoken, TestAnotherProtocolIsRefused; echo_dashboard/internal/app/device_test.go: TestOtherProtocolVersion
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -280,13 +280,39 @@ UID: VER-ECH-021
 METHOD: Test
 TITLE: Glance file contents and when it is written
 STATEMENT: >>>
-From a cache with tasks of two persons (one switched off), a task waiting for approval, a done task, and agenda items with and without times over more than 7 days, the app writes ``glance.json`` in a temporary share directory. It is compared with a golden file: format 1, at most 7 days ascending from today, the switched-off person's tasks left out, the states 'open', 'done' and 'waiting', agenda items without a time first, an item from 22:00 to 01:00 only on its start date with ``end`` 01:00, a multi-day item from Friday 19:00 to Sunday 16:00 on all three days with ``start`` 19:00 and no ``end``, no times, and no ``start`` with ``end`` 16:00, colours as ``#RRGGBB``, and no token or server URL anywhere in the file. A sync with the same data does not rewrite it until 10 minutes have passed; a new day and a failed sync (``offline`` true) do. A logout removes it, and without ``TECHO5_APP_SHARE`` no file is written. The golden file also parses as the protocol's example of format 1.
+From a cache on Friday 18 December with three weeks of data, the file written is compared with ``internal/glance/testdata/glance.golden.json``. That file shows:
+
+- format 1;
+- the 7 days 18 .. 24 December, ascending, without the third week;
+- a switched-off person's task left out;
+- the states 'open', 'done' and 'waiting';
+- icons without the ``md:`` prefix, ``check_circle`` for the default;
+- agenda items without a time first;
+- an item from 22:00 to 01:00 only on its start date;
+- a multi-day item from Friday 19:00 to Sunday 16:00 with ``start`` 19:00 and no ``end``, no times, then no ``start`` and ``end`` 16:00;
+- colours as the labels' strong ``#RRGGBB``.
+
+The golden file also keeps to the protocol's rules for format 1:
+
+- no unknown fields;
+- ``updated_at`` in RFC 3339;
+- at most 7 days, ascending;
+- valid states, ``HH:MM`` times and colours;
+- at most 256 KB;
+- no token, URL, server or PIN.
+
+The file is mode 0644. Writing:
+
+- A write with the same content a minute later is skipped. After 10 minutes, after a change, when ``offline`` changes, and on a new day it writes.
+- A file over 256 KB loses its last days.
+- In the app, a logged-in app writes the file in its share directory, and a refused token (logged out) removes it. A failed sync sets ``offline``.
+- Without ``TECHO5_APP_SHARE`` no file is written.
 <<<
 TEST: >>>
-echo_dashboard/internal/glance/glance_test.go: TestGlanceGolden, TestGlanceWrittenOnlyWhenNeeded, TestGlanceRemovedOnLogout, TestNoShareDirNoGlance
+echo_dashboard/internal/glance/glance_test.go: TestGlanceGolden, TestGlanceWrittenOnlyWhenNeeded, TestGlanceDays, TestRemoveAndNoDir; echo_dashboard/internal/app/glance_test.go: TestGlanceRemovedOnLogout, TestGlanceOffline, TestNoShareDirNoGlance
 <<<
 COMMENT: >>>
-The tests are to be written with the code, once the protocol describes the glance file. That the device's home screen shows the file is the OS's to verify.
+That the device's home screen shows the file is the OS's to verify; on a device the file is in ``/data/techo5-app/share/``.
 <<<
 RELATIONS:
 - TYPE: Parent

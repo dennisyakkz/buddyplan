@@ -91,7 +91,7 @@ The format is fixed in PROTOCOL.md, not in this repo.
   - That directory survives OS updates and reboots, and nothing else touches it.
 - The network is the device's Wi-Fi. The OS owns Wi-Fi, sound and the device's own settings.
 - The OS also keeps the clock right and sets the local time zone, and it has a CA certificate bundle
-  (the user's decision, 2026-12-03; PROTOCOL.md v1 doesn't say so yet). So the app uses `time.Now()`
+  (the user's decision, 2026-12-03; PROTOCOL.md doesn't say so yet). So the app uses `time.Now()`
   in `time.Local` and Go's system certificates, and carries no time zone data or certificates of its
   own.
 
@@ -113,7 +113,7 @@ The format is fixed in PROTOCOL.md, not in this repo.
   - The OS does not verify where a binary came from, so that is the app's job.
 - **The settings PIN stays, as on the tablet** (REQ-DSH-011, REQ-ECH-014): only who knows it opens
   the settings. Behind it come the app's settings first, with a button to the OS's settings
-  (REQ-DSH-013). The app cannot open those under protocol 1: REQ-ECH-015 waits for a protocol change
+  (REQ-DSH-013). The app cannot open those under protocols 1 and 2: REQ-ECH-015 waits for a protocol change
   the user takes to the OS session.
 - **Updates are confirmed once in the app, then installed at once** (REQ-ECH-030), where the tablet
   has Android's installer confirm a second time.
@@ -202,8 +202,7 @@ ARM build as in PROTOCOL.md, "Files".
      build on PRs;
    - still to add: a release step that builds the binary and packs it with `cmd/echo-release`, with the
      private key from the secret `BUDDYPLAN_ECHO_RELEASE_KEY` (the PEM's contents).
-7. **Glance file for the home screen** (REQ-ECH-021, Draft): waits for the OS to add it to the protocol
-   (issue 2 in `dennisyakkz/buddyplan-techo5-requests`).
-   - Then take the protocol over with `tools/sync_protocol.sh <tag>`, and adjust REQ-ECH-002 if the
-     hello version goes to 2. The app must accept both 1 and 2 before the OS sends 2.
-   - Then build `internal/glance` with the tests named in VER-ECH-021.
+7. ~~Glance file for the home screen~~: done for protocol 2 (techo5 `v1.6.63.2`), REQ-ECH-021. The
+   app speaks protocols 1 and 2 (`internal/host`), and `internal/glance` writes `share/glance.json` from
+   the cache (`internal/app/glance.go`). The golden file is `internal/glance/testdata/glance.golden.json`
+   (`go test ./internal/glance -run TestGlanceGolden -update`).

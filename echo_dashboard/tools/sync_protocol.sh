@@ -40,7 +40,7 @@ else
 fi
 
 body=$(curl -fsSL "https://raw.githubusercontent.com/$repo/$sha/$src")
-version=$(sed -n 's/^\*\*Protocol version \([0-9]\+\)\.\*\*$/\1/p' <<<"$body" | head -n1)
+version=$(sed -n 's/^\*\*Protocol version \([0-9]\+\)\.\*\*.*$/\1/p' <<<"$body" | head -n1)
 if [[ -z $version ]]; then
 	echo "sync_protocol: no '**Protocol version N.**' line in $src at $sha" >&2
 	exit 1

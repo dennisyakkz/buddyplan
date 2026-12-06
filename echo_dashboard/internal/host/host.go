@@ -20,8 +20,11 @@ import (
 	"sync"
 )
 
-// Protocol is the version of PROTOCOL.md this package speaks.
-const Protocol = 1
+// The versions of PROTOCOL.md this package speaks: MinProtocol up to Protocol (REQ-ECH-002).
+const (
+	MinProtocol = 1
+	Protocol    = 2
+)
 
 // RestartCode is the exit code that asks the device to put the version at Env.New in place.
 const RestartCode = 75
@@ -39,6 +42,7 @@ type Env struct {
 	Protocol   int    // TECHO5_APP_PROTOCOL
 	Socket     string // TECHO5_APP_SOCKET: where to listen
 	Data       string // TECHO5_APP_DATA: the app's own directory, for settings and cache
+	Share      string // TECHO5_APP_SHARE: what the app publishes for the device (protocol 2), "" before
 	New        string // TECHO5_APP_NEW: where to put a newer version before exiting with RestartCode
 	OSVersion  string // TECHO5_OS_VERSION
 	RolledBack string // TECHO5_APP_ROLLED_BACK: the SHA-256 of a version the device put by; never install it again
@@ -49,6 +53,7 @@ func FromEnv() (Env, error) {
 	e := Env{
 		Socket:     os.Getenv("TECHO5_APP_SOCKET"),
 		Data:       os.Getenv("TECHO5_APP_DATA"),
+		Share:      os.Getenv("TECHO5_APP_SHARE"),
 		New:        os.Getenv("TECHO5_APP_NEW"),
 		OSVersion:  os.Getenv("TECHO5_OS_VERSION"),
 		RolledBack: os.Getenv("TECHO5_APP_ROLLED_BACK"),
@@ -90,7 +95,7 @@ type Field struct {
 	Label string `json:"label,omitempty"`
 }
 
-// ErrProtocol is a device that speaks another version of the protocol.
+// ErrProtocol is a device that speaks none of the protocol versions this package does.
 var ErrProtocol = errors.New("host: the device speaks another protocol version")
 
 // Listen listens on the socket at path, removing a dead one left there first.
@@ -125,8 +130,10 @@ func Accept(ln net.Listener) (*Conn, error) {
 		c.Close()
 		return nil, fmt.Errorf("host: a hello that is not one: %q", line)
 	}
-	if conn.Hello.Protocol != Protocol {
-		_ = conn.Problem(fmt.Sprintf("Deze app spreekt protocol %d, het apparaat %d.", Protocol, conn.Hello.Protocol))
+	if conn.Hello.Protocol < MinProtocol || conn.Hello.Protocol > Protocol {
+		// Sent before any picture, so a newer device greets the app again with an older version.
+		_ = conn.Problem(fmt.Sprintf("Deze app spreekt protocol %d tot en met %d, het apparaat %d.",
+			MinProtocol, Protocol, conn.Hello.Protocol))
 		c.Close()
 		return nil, ErrProtocol
 	}

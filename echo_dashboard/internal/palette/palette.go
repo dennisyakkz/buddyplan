@@ -124,6 +124,14 @@ func DefaultChip(dark bool) (bg, text color.RGBA) {
 	return bg, text
 }
 
+// AccentHex is a label's strong colour as #RRGGBB (its light-mode text colour), for a mark such as a
+// ring or a dot on the device's home screen; false for a label that is not one of Labels. The chip
+// backgrounds are too pale for that.
+func AccentHex(label string) (string, bool) {
+	hex, ok := lightText[strings.ToLower(strings.TrimSpace(label))]
+	return hex, ok
+}
+
 // Swatch is the colour shown for a label in the settings.
 func Swatch(label string) color.RGBA {
 	hex, ok := lightBG[strings.ToLower(strings.TrimSpace(label))]
