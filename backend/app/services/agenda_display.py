@@ -44,6 +44,14 @@ def build_agenda_display_text(
     return f"{prefix_value}: {content}" if prefix_value else content
 
 
+def shown_title(item: AgendaItem, feed: PersonCalendarFeed | None, *, prefix: str | None = None) -> str:
+    """The title every view shows (REQ-BE-112): the feed's title after the voetbal.nl rules, with the
+    feed's prefix in front. Applied when answering, so a changed rule shows without a new import."""
+    prefix_value = prefix if prefix is not None else ((feed.prefix or "").strip() if feed else "")
+    title = feed_item_title(item, feed)
+    return f"{prefix_value}: {title}" if prefix_value else title
+
+
 def build_agenda_event_dict(
     item: AgendaItem,
     feed: PersonCalendarFeed | None,
@@ -61,7 +69,7 @@ def build_agenda_event_dict(
         "color": color,
         "color_label": color_label,
         "badge_classes": label_to_badge_classes(color_label),
-        "title": feed_item_title(item, feed),
+        "title": shown_title(item, feed, prefix=prefix_value),
         "start_time": start_time,
         "end_time": end_time,
     }

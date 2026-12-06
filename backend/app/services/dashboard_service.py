@@ -18,7 +18,12 @@ from app.models import (
     TaskDayOrder,
     TaskManager,
 )
-from app.services.agenda_display import agenda_event_sort_key, build_agenda_event_dict, feed_for_item
+from app.services.agenda_display import (
+    agenda_event_sort_key,
+    build_agenda_event_dict,
+    feed_for_item,
+    shown_title,
+)
 from app.services.color_palette import (
     label_to_badge_classes,
     normalize_profile_color,
@@ -32,7 +37,7 @@ from app.services.recurrence import (
     occurs_on_date,
     week_dates,
 )
-from app.services.voetbal_feed import effective_club, feed_item_title
+from app.services.voetbal_feed import effective_club
 
 
 def _hash_password(password: str) -> str:
@@ -54,7 +59,8 @@ class DashboardService:
         ref = reference or date.today()
         parts = []
 
-        for model in (Task, AgendaItem, Person):
+        # A feed's settings shape the titles (REQ-BE-112), so they are part of it too.
+        for model in (Task, AgendaItem, Person, PersonCalendarFeed):
             max_updated = self.db.query(func.max(model.updated_at)).scalar()
             if max_updated:
                 parts.append(f"{model.__tablename__}:{max_updated.isoformat()}")
@@ -460,7 +466,7 @@ class AgendaService:
         result = {
             "id": item.id,
             "person_id": item.person_id,
-            "title": feed_item_title(item, feed),
+            "title": shown_title(item, feed),  # REQ-BE-112
             "repeat_type": item.repeat_type,
             "repeat_weekdays": item.get_weekdays(),
             "anchor_date": item.anchor_date.isoformat() if item.anchor_date else None,

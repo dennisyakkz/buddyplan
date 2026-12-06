@@ -42,10 +42,24 @@ function miniItemColorClass(item) {
     return "mini-item";
 }
 
+// Imported from an iCal or Google feed: read-only (REQ-BE-043).
+function isImported(item) {
+    return item.source === "ical" || item.source === "gcal";
+}
+
 function renderAgendaCard(item) {
-    const disabled = canManage ? "" : "disabled-actions";
     const timePrefix = formatAgendaTimeRange(item);
     const cardClass = agendaItemColorClass(item);
+    if (isImported(item)) {
+        return `
+        <div class="${cardClass}" data-id="${item.id}">
+            <span>${escapeHtml(timePrefix)}${escapeHtml(item.title)}</span>
+            <div>
+                <button class="btn-small info-agenda" data-id="${item.id}" title="Details">ⓘ</button>
+            </div>
+        </div>`;
+    }
+    const disabled = canManage ? "" : "disabled-actions";
     return `
         <div class="${cardClass} ${disabled}" data-id="${item.id}">
             <span>${escapeHtml(timePrefix)}${escapeHtml(item.title)}</span>
@@ -54,6 +68,28 @@ function renderAgendaCard(item) {
                 <button class="btn-small delete-agenda" data-id="${item.id}" ${canManage ? "" : "disabled"}>✕</button>
             </div>
         </div>`;
+}
+
+// The details of an imported item, read-only (REQ-BE-043), with the shown title (REQ-BE-112).
+function showAgendaDetails(item, dateIso) {
+    const times = formatAgendaTimeRange(item).trim();
+    showModal(`
+        <h2>Agenda-item</h2>
+        <p><strong>${escapeHtml(item.title)}</strong></p>
+        <p>${escapeHtml(formatAnchorDate(dateIso))}${times ? ` · ${escapeHtml(times)}` : ""}</p>
+        <p class="hint">Dit item komt uit een agenda-feed en kan hier niet worden aangepast.</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-primary" onclick="hideModal()">Sluiten</button>
+        </div>
+    `);
+}
+
+async function findAgendaItem(btn) {
+    const id = parseInt(btn.dataset.id, 10);
+    const zone = btn.closest("[data-date]");
+    const dateIso = zone?.dataset?.date || toISODate(calendar.currentDate);
+    const items = await loadAgendaForDate(new Date(dateIso + "T00:00:00"));
+    return { item: items.find(i => Number(i.id) === id), dateIso };
 }
 
 function escapeHtml(text) {
@@ -192,17 +228,21 @@ document.addEventListener("DOMContentLoaded", async () => {
             showAgendaForm(null, date);
             return;
         }
+        if (e.target.closest(".info-agenda")) {
+            const { item, dateIso } = await findAgendaItem(e.target.closest(".info-agenda"));
+            if (item) {
+                showAgendaDetails(item, dateIso);
+            } else {
+                showModal(`<h2>Fout</h2><p>Agenda-item niet gevonden.</p>`);
+            }
+            return;
+        }
         if (e.target.closest(".edit-agenda")) {
             if (!canManage) return;
-            const btn = e.target.closest(".edit-agenda");
-            const id = parseInt(btn.dataset.id, 10);
-            const zone = btn.closest("[data-date]");
-            const dateIso = zone?.dataset?.date || toISODate(calendar.currentDate);
-            const items = await loadAgendaForDate(new Date(dateIso + "T00:00:00"));
-            const item = items.find(i => Number(i.id) === id);
-            if (item) {
+            const { item } = await findAgendaItem(e.target.closest(".edit-agenda"));
+            if (item && !isImported(item)) {
                 showAgendaForm(item);
-            } else {
+            } else if (!item) {
                 showModal(`<h2>Fout</h2><p>Agenda-item niet gevonden.</p>`);
             }
             return;

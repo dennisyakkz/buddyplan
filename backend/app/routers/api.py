@@ -11,12 +11,12 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.icons import load_icons
 from app.models import PersonCalendarFeed, TaskCompletion
+from app.services.agenda_display import shown_title
 from app.services.color_palette import normalize_stored_color
 from app.services.current_user import get_current_user, is_wall_tablet, require_admin
 from app.services.dashboard_service import AgendaService, DashboardService, PersonService, TaskService
 from app.services.ical_sync_service import sync_feed, sync_feed_from_content
 from app.services.ical_validation import validate_ical_feed
-from app.services.voetbal_feed import feed_item_title
 
 router = APIRouter(prefix="/api")
 
@@ -138,12 +138,8 @@ def mobile_calendar(
         for item in items:
             if _occurs(item.repeat_type, item.get_weekdays(), item.anchor_date, item.end_date, cursor, item.last_date):
                 feed = feed_for_item(item, feeds)
-                prefix = (feed.prefix or "").strip() if feed else ""
-                # Mobile UI renders start/end times separately; keep title clean.
-                title = feed_item_title(item, feed)
+                title = shown_title(item, feed)  # REQ-BE-112
                 start_time, end_time = item_times(item, cursor)  # REQ-BE-111
-                if prefix:
-                    title = f"{prefix}: {title}"
                 result.append(
                     {
                         "id": item.id,
@@ -223,7 +219,7 @@ def mobile_calendar_item(
     return {
         "id": item.id,
         "person_id": item.person_id,
-        "title": feed_item_title(item, feed),
+        "title": shown_title(item, feed),  # REQ-BE-112
         "source": item.source,
         "repeat_type": item.repeat_type,
         "repeat_weekdays": item.get_weekdays(),

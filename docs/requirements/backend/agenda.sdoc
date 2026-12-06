@@ -138,10 +138,17 @@ Once an administrator has configured OAuth credentials, a person shall be able t
 
 [REQUIREMENT]
 UID: REQ-BE-043
-STATUS: Draft
+STATUS: Active
 TITLE: Imported items are read-only
 STATEMENT: >>>
-Agenda items imported from iCal or Google shall not be editable through Buddyplan (HTTP 403).
+Agenda items imported from iCal or Google shall not be editable or deletable through Buddyplan: the API refuses it with HTTP 403 ('Agenda-items uit een feed kunnen niet worden bewerkt' / '… verwijderd').
+
+The web agenda shall show an imported item without '✎' and '✕'. Its 'ⓘ' opens the details read-only, under the title 'Agenda-item':
+
+- the shown title (REQ-BE-112);
+- the date and the times;
+- 'Dit item komt uit een agenda-feed en kan hier niet worden aangepast.';
+- only a 'Sluiten' button.
 <<<
 
 [REQUIREMENT]
@@ -184,4 +191,26 @@ An all-day item has no times on any date. The item's display text shall show an 
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-110
+
+[REQUIREMENT]
+UID: REQ-BE-112
+STATUS: Active
+TITLE: Feed title rules in every view
+STATEMENT: >>>
+For an item imported from an iCal feed, every agenda endpoint shall give the same shown title, applied when it answers. The endpoints are ``/api/dashboard*`` (the item's ``title``), ``/api/mobile/calendar``, ``/api/mobile/calendar/{id}`` and ``/api/agenda``. The shown title is the title from the feed after the voetbal.nl rules (REQ-BE-045 .. REQ-BE-048), with the feed's prefix in front as '<prefix>: <title>' (for example 'Werk: Overleg').
+
+So every view shows this title: the week calendar and the day view of the wall dashboards, the glance file, the mobile app's agenda views and detail screen, and the web agenda with its details.
+
+The stored title stays the one from the feed, so a changed rule shows at once, without a new import. 'Tijden tonen' and 'Omschrijving verbergen' (REQ-BE-041) keep shaping only the dashboard's week calendar text (``text``). The day view, the details and the glance file always show the shown title and the times.
+
+A change to a feed's settings shall change the dashboard etag (REQ-BE-001), so the wall dashboards reload.
+<<<
+RATIONALE: >>>
+The prefix was applied only in the dashboard's week calendar and the mobile list, so the tablet's and the Echo Show's day view, the glance file, the mobile details and the web agenda showed the title without it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-041
+- TYPE: Parent
+  VALUE: REQ-BE-001
 
