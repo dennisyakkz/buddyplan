@@ -64,7 +64,7 @@ STATEMENT: >>>
 After the merge of this change, the merge to ``main`` publishes ``buddyplan-backend:X.Y.Z-bN`` and ``:beta``, and ``:latest`` stays the release. After the next release, ``:X.Y.Z`` and ``:latest``. Each image's admin footer shows its version.
 <<<
 COMMENT: >>>
-The publishing runs only in GitHub Actions on ``main`` and on a release; the version computation it uses is tested in VER-BE-059.
+The publishing runs only in GitHub Actions on ``main`` and on a release; the version computation it uses is tested in VER-BE-059. Performed on 2026-12-06: the merge of PR #36 published ``0.8.0-b9`` and ``:beta`` with build args 0.8.0, 9 and 2026-12-06.
 <<<
 RELATIONS:
 - TYPE: Parent

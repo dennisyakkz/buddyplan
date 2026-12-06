@@ -3,4 +3,4 @@
 package version
 
 // Version is the Buddyplan release this app belongs to.
-const Version = "0.8.0"
+const Version = "0.9.0"
