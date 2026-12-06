@@ -198,10 +198,10 @@ UID: VER-BE-056
 METHOD: Test
 TITLE: Feed title rules in every view
 STATEMENT: >>>
-A feed with prefix 'Werk' and an item 'Overleg', and a voetbal.nl feed with prefix 'JO15' in home/away mode: every endpoint gives the same shown title. The endpoints are ``/api/dashboard`` ``title``, ``/api/mobile/calendar``, ``/api/mobile/calendar/{id}`` and ``/api/agenda``. The titles are 'Werk: Overleg' and 'JO15: Voetbal thuis tegen SV Other JO15-2'. With 'Omschrijving verbergen' on, only the dashboard ``text`` leaves the title out. Changing the prefix changes the etag and every title at once; the stored title is unchanged.
+A feed with prefix 'Werk' and an item 'Overleg', and a voetbal.nl feed with prefix 'JO15' in home/away mode: every endpoint gives the same shown title. The endpoints are ``/api/dashboard`` ``title``, ``/api/mobile/calendar``, ``/api/mobile/calendar/{id}`` and ``/api/agenda``. The titles are 'Werk: Overleg' and 'JO15: Voetbal thuis tegen SV Other JO15-2'. With 'Omschrijving verbergen' on, every endpoint gives 'Werk' (the prefix), the label without a prefix, and 'Afspraak' without either; the dashboard ``text`` is 'Werk: 10:30-11:30'. A different backend version gives a different etag. Changing the prefix changes the etag and every title at once; the stored title is unchanged.
 <<<
 TEST: >>>
-backend/tests/test_feed_title_rules.py: test_prefix_in_every_view, test_voetbal_rules_with_prefix, test_hide_title_only_on_the_week_calendar, test_changed_prefix_shows_at_once
+backend/tests/test_feed_title_rules.py: test_prefix_in_every_view, test_voetbal_rules_with_prefix, test_hide_title_in_every_view, test_changed_prefix_shows_at_once, test_new_version_changes_the_etag
 <<<
 RELATIONS:
 - TYPE: Parent

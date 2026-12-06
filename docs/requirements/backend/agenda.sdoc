@@ -201,9 +201,11 @@ For an item imported from an iCal feed, every agenda endpoint shall give the sam
 
 So every view shows this title: the week calendar and the day view of the wall dashboards, the glance file, the mobile app's agenda views and detail screen, and the web agenda with its details.
 
-The stored title stays the one from the feed, so a changed rule shows at once, without a new import. 'Tijden tonen' and 'Omschrijving verbergen' (REQ-BE-041) keep shaping only the dashboard's week calendar text (``text``). The day view, the details and the glance file always show the shown title and the times.
+When the feed has 'Omschrijving verbergen' on, the title from the feed is left out everywhere: the shown title is the feed's prefix alone (for example 'Werk'), or the feed's label when it has no prefix, or 'Afspraak' when it has neither. The views show the times beside it, as for any item; the dashboard's week calendar text stays '<prefix>: <times>' (for example 'Werk: 17:00-20:30').
 
-A change to a feed's settings shall change the dashboard etag (REQ-BE-001), so the wall dashboards reload.
+The stored title stays the one from the feed, so a changed rule shows at once, without a new import. 'Tijden tonen' (REQ-BE-041) shapes only the dashboard's week calendar text (``text``); the other views always show the times.
+
+A change to a feed's settings, and a new backend version (REQ-BE-073), shall change the dashboard etag (REQ-BE-001), so the wall dashboards reload and show the titles as the running backend gives them.
 <<<
 RATIONALE: >>>
 The prefix was applied only in the dashboard's week calendar and the mobile list, so the tablet's and the Echo Show's day view, the glance file, the mobile details and the web agenda showed the title without it.

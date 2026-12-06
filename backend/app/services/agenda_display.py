@@ -46,8 +46,12 @@ def build_agenda_display_text(
 
 def shown_title(item: AgendaItem, feed: PersonCalendarFeed | None, *, prefix: str | None = None) -> str:
     """The title every view shows (REQ-BE-112): the feed's title after the voetbal.nl rules, with the
-    feed's prefix in front. Applied when answering, so a changed rule shows without a new import."""
+    feed's prefix in front. With 'Omschrijving verbergen' the feed's title is left out: the prefix alone,
+    else the feed's label, else 'Afspraak'. Applied when answering, so a changed rule shows without a
+    new import."""
     prefix_value = prefix if prefix is not None else ((feed.prefix or "").strip() if feed else "")
+    if feed and feed.hide_title:
+        return prefix_value or (feed.label or "").strip() or "Afspraak"
     title = feed_item_title(item, feed)
     return f"{prefix_value}: {title}" if prefix_value else title
 
