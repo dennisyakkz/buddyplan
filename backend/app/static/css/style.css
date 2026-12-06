@@ -1451,15 +1451,17 @@ body {
 
 /* Admin navigation panel (REQ-BE-072) */
 .admin-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
-.admin-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; padding: 8px; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--border); border-radius: 12px; }
+.admin-side { position: sticky; top: 16px; min-width: 0; }
+.admin-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--border); border-radius: 12px; }
 .admin-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; color: var(--text-muted); text-decoration: none; font-weight: 600; font-size: 14px; }
 .admin-nav a:hover { color: var(--text); background: var(--bg); }
 .admin-nav a.active { color: var(--primary); background: var(--primary-light); }
 .admin-body { min-width: 0; }
-.admin-version { margin-top: 32px; font-size: 12px; color: var(--text-muted); opacity: .8; }
+.admin-version { margin-top: 8px; padding: 0 12px; font-size: 12px; color: var(--text-muted); opacity: .8; }
 @media (max-width: 800px) {
     .admin-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .admin-nav { position: static; flex-direction: row; overflow-x: auto; }
+    .admin-side { position: static; }
+    .admin-nav { flex-direction: row; overflow-x: auto; }
     .admin-nav a { white-space: nowrap; }
 }
 
