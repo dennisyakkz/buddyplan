@@ -66,7 +66,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-074
-STATUS: Draft
+STATUS: Active
 TITLE: Release and beta images
 STATEMENT: >>>
 The backend image shall be built with the version information of REQ-BE-073 and published on ghcr.io:

@@ -56,6 +56,15 @@ The **Publish backend image** workflow runs automatically and pushes:
 
 Check progress under **Actions**. When green, the image is ready to pull.
 
+### Beta images
+
+Every merge to `main` publishes a beta (REQ-BE-074):
+
+- `ghcr.io/<owner>/buddyplan-backend:<latest release>-b<N>`, for example `1.0.0-b2` for the second merge after `v1.0.0`;
+- `ghcr.io/<owner>/buddyplan-backend:beta`.
+
+A beta never becomes `latest`. To try one, set `BUDDYPLAN_VERSION=beta` (or `1.0.0-b2`). The admin footer shows the version that runs, for example 'Buddyplan v1.0.0 b2 21-12-2026' (REQ-BE-073).
+
 ### Manual publish (without a GitHub Release)
 
 **Actions** → **Publish backend image** → **Run workflow** → enter a tag (e.g. `1.0.0-rc1`). This pushes only that tag, not `latest`.
@@ -76,7 +85,7 @@ Set image coordinates in `.env` or export before `compose up`:
 
 ```bash
 export GHCR_OWNER=YOUR_GITHUB_USER
-export BUDDYPLAN_VERSION=0.8.0
+export BUDDYPLAN_VERSION=0.9.0
 docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
 ```
