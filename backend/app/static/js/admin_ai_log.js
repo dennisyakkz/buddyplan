@@ -60,6 +60,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    // REQ-BE-130: a speech call has a length in audio or characters instead of tokens
+    function speechLength(c) {
+        if (c.activity === "voice_stt") return `Spraakherkenning: ${(c.audio_ms / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} s audio`;
+        if (c.activity === "voice_tts") return `Spraakuitvoer: ${aiFormatNumber(c.characters)} tekens`;
+        return "";
+    }
+
     function render(data) {
         if (!data.items.length) {
             rows.innerHTML = '<tr><td colspan="10" class="ai-muted">Geen aanroepen gevonden.</td></tr>';
@@ -70,9 +77,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <td>${c.person ? escapeHtml(c.person.name) : '<span class="ai-muted">Verwijderde gebruiker</span>'}</td>
                     <td>${escapeHtml(c.model)}</td>
                     <td>${aiStatusBadge(c.status)}${c.error_message ? `<div class="ai-error">${escapeHtml(c.error_message)}</div>` : ""}</td>
+                    ${speechLength(c) ? `<td class="num" colspan="3">${speechLength(c)}</td>` : `
                     <td class="num">${aiFormatNumber(c.prompt_tokens)}</td>
                     <td class="num">${aiFormatNumber(c.output_tokens)}</td>
-                    <td class="num">${aiFormatNumber(c.thinking_tokens)}</td>
+                    <td class="num">${aiFormatNumber(c.thinking_tokens)}</td>`}
                     <td class="num">${aiFormatDuration(c.duration_ms)}</td>
                     <td class="num">${aiFormatUsd(c.cost_eur)}</td>
                     <td>${c.has_content ? '<span class="material-symbols-rounded bp-icon-inline" title="Verzoek en antwoord bewaard">description</span>' : ""}</td>
@@ -96,8 +104,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <p>${escapeHtml(aiFormatTime(c.created_at))} · ${c.person ? escapeHtml(c.person.name) : "Verwijderde gebruiker"}
                    · ${escapeHtml(c.model)} · ${aiStatusBadge(c.status)}${c.http_status ? ` · HTTP ${c.http_status}` : ""}
                    · ${aiFormatDuration(c.duration_ms)} · ${aiFormatUsd(c.cost_eur)}</p>
+                ${speechLength(c) ? `<p class="ai-muted">${speechLength(c)}</p>` : `
                 <p class="ai-muted">Tokens: ${aiFormatNumber(c.prompt_tokens)} input (${aiFormatNumber(c.cached_tokens)} uit cache),
-                   ${aiFormatNumber(c.output_tokens)} output, ${aiFormatNumber(c.thinking_tokens)} denken</p>
+                   ${aiFormatNumber(c.output_tokens)} output, ${aiFormatNumber(c.thinking_tokens)} denken</p>`}
                 ${c.error_message ? `<p class="ai-error">${escapeHtml(c.error_message)}</p>` : ""}
                 ${c.message_id ? `<p><a href="/admin/ai/log?message_id=${c.message_id}">Alle aanroepen van dit chatbericht</a></p>` : ""}
                 <h3>Verzoek</h3>${json(c.request)}

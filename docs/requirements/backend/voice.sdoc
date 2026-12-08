@@ -15,7 +15,7 @@ Asked and designed with the TECHO5 side in the private requests repository (denn
 
 [REQUIREMENT]
 UID: REQ-BE-120
-STATUS: Draft
+STATUS: Active
 TITLE: Voice assistant
 STATEMENT: >>>
 The backend shall let a device use the AI buddy (REQ-BE-080) by voice: the device streams what the user says, the backend turns it into text (speech to text), lets the AI buddy answer it, and streams the answer back as speech (text to speech).
@@ -28,7 +28,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-121
-STATUS: Draft
+STATUS: Active
 TITLE: Voice settings in the web admin
 STATEMENT: >>>
 On the 'AI buddy' settings page (REQ-BE-081), an administrator shall be able to set, in a part 'Spraak':
@@ -47,7 +47,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-122
-STATUS: Draft
+STATUS: Active
 TITLE: Replaceable speech services
 STATEMENT: >>>
 Speech to text and text to speech shall each sit behind their own interface in the backend, so that a service can be added or changed without changing the agent, the voice protocol (REQ-BE-124) or the devices. The first version offers Azure AI Speech for both.
@@ -61,7 +61,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-123
-STATUS: Draft
+STATUS: Active
 TITLE: Voice token for a device
 STATEMENT: >>>
 A logged-in device (REQ-BE-012) shall be able to ask for a voice token. The answer has:
@@ -90,7 +90,7 @@ UID: REQ-BE-124
 STATUS: Draft
 TITLE: Voice endpoint: a subset of the OpenAI Realtime API
 STATEMENT: >>>
-The backend shall offer a WebSocket endpoint for voice that speaks a subset of the OpenAI Realtime API. The device sends a voice token (REQ-BE-123) as ``Authorization: Bearer <token>`` when it opens the connection. Without a valid token the connection is refused with HTTP 401, and while voice is not available with HTTP 503.
+The backend shall offer a WebSocket endpoint for voice that speaks a subset of the OpenAI Realtime API. The device sends a voice token (REQ-BE-123) as ``Authorization: Bearer <token>`` when it opens the connection. Without a valid token the backend accepts the connection, sends an ``error`` event with code ``invalid_token`` and closes it with close code 4401; while voice is not available it does the same with ``voice_unavailable`` and close code 4503.
 
 Audio is PCM, 16-bit mono, 24 kHz, base64 encoded, in both directions.
 
@@ -115,6 +115,7 @@ An event the backend does not know gets an ``error`` event, and the connection s
 <<<
 RATIONALE: >>>
 The Show already has a client for this protocol, so the OS needs little new.
+The backend's WebSocket server cannot answer the opening handshake with an HTTP status of its own choosing, so a refusal is an ``error`` event and a close code; 4401 and 4503 mirror HTTP 401 and 503.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -129,7 +130,7 @@ After ``input_audio_buffer.commit`` and ``response.create``, the backend shall:
 
 1. turn the committed audio into text in the language set (REQ-BE-121), and send it as ``conversation.item.input_audio_transcription.completed``;
 2. give the text to the AI buddy as the next message of the session (REQ-BE-126);
-3. send the answer as text and as speech in the voice set. The speech starts as soon as the first sentence is ready, without waiting for the whole answer;
+3. send the answer as text and as speech in the voice set, sentence by sentence: the speech of the first sentence is sent as soon as it is ready, without waiting for the speech of the rest of the answer;
 4. end with ``response.done`` with status ``completed``.
 
 When nothing was heard, the backend says 'Sorry, dat verstond ik niet.' and does not ask the AI buddy. When speech to text, the AI buddy or text to speech fails (after the retries of REQ-BE-083), it sends ``error`` and ``response.done`` with status ``failed``. When text to speech still works, it first says 'De AI buddy is nu niet bereikbaar. Probeer het later opnieuw.'.
@@ -140,7 +141,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-126
-STATUS: Draft
+STATUS: Active
 TITLE: Voice session memory
 STATEMENT: >>>
 Each voice connection shall be a conversation of its own. The AI buddy gets the earlier turns of that connection as context, up to the number of messages set for chat (REQ-BE-087). A follow-up such as the 'ja' that confirms a deletion (REQ-BE-086) therefore works within the connection.
@@ -156,7 +157,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-127
-STATUS: Draft
+STATUS: Active
 TITLE: Device tools and instructions
 STATEMENT: >>>
 The tools the device lists in ``session.update`` (``type: function``) shall be offered to the AI buddy next to its own tools. The AI buddy's own tools run in the backend and never reach the device.
@@ -173,7 +174,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-128
-STATUS: Draft
+STATUS: Active
 TITLE: Spoken answers
 STATEMENT: >>>
 For a voice turn, the backend shall add to the system prompt that the answer is spoken. The answer must then be short, in plain sentences, without lists, markdown, links or emoji, and with dates and times written as they are said (for example 'dinsdag 9 december om half vier').
@@ -186,7 +187,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-129
-STATUS: Draft
+STATUS: Active
 TITLE: Stopping, limits and no stored audio
 STATEMENT: >>>
 - **Stopping:** after ``response.cancel`` the backend stops generating and sending the answer, and ends the turn with ``response.done`` with status ``cancelled``. A tool call that has already run stays done.
@@ -199,7 +200,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-130
-STATUS: Draft
+STATUS: Active
 TITLE: Speech calls in the AI log and costs
 STATEMENT: >>>
 Every call to a speech service shall be recorded in the AI call log (REQ-BE-091). The record has the service, the direction (speech to text or text to speech), the duration, the length (seconds of audio, or characters of text) and whether it succeeded.

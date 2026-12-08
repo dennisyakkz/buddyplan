@@ -16,7 +16,7 @@ UID: VER-BE-061
 METHOD: Test
 TITLE: One agent for chat and voice
 STATEMENT: >>>
-A voice turn asking to create an agenda item for a person the user manages creates it, as the chat does; for a person the user does not manage the tool is refused and the spoken answer explains it; the item shows up in /api/dashboard.
+A voice turn asking to create an agenda item for a person the user manages creates it with the AI buddy's own tool, as the chat does; for a person the user does not manage the tool is refused and nothing is created.
 <<<
 TEST: >>>
 backend/tests/test_voice.py: test_voice_turn_uses_the_agent_tools, test_voice_turn_has_the_users_rights
@@ -49,7 +49,7 @@ STATEMENT: >>>
 The voice tests run with fake speech to text and text to speech services behind the same interfaces as Azure; the Azure services are tested against recorded HTTP answers.
 <<<
 TEST: >>>
-backend/tests/test_voice.py (fake services throughout), backend/tests/test_voice_azure.py: test_azure_speech_to_text, test_azure_text_to_speech
+backend/tests/test_voice.py (fake services throughout), backend/tests/test_voice_azure.py: test_azure_speech_to_text, test_azure_text_to_speech, test_resample_24k_to_16k, test_providers_from_settings, test_sentences
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -76,7 +76,7 @@ UID: VER-BE-065
 METHOD: Test
 TITLE: Voice endpoint protocol
 STATEMENT: >>>
-A test client speaks the subset: the handshake without a token gets 401 and while voice is off 503; a turn gives the events in order; an unknown event gets error and the connection stays open; two turns on one connection both complete.
+A test client speaks the subset: a connection without a valid token gets error and is closed with code 4401, and while voice is off with code 4503; a turn gives the events in order; an unknown event gets error and the connection stays open; two turns on one connection both complete.
 <<<
 TEST: >>>
 backend/tests/test_voice.py: test_voice_handshake, test_voice_turn_events, test_voice_unknown_event, test_voice_two_turns
@@ -91,10 +91,10 @@ UID: VER-BE-066
 METHOD: Test
 TITLE: A voice turn
 STATEMENT: >>>
-The transcription event comes first; audio starts after the first sentence, before the whole answer is ready; empty speech gives 'Sorry, dat verstond ik niet.' without a Gemini call; a failing AI buddy gives the spoken Dutch message, error and response.done failed.
+The transcription event comes first; the audio of the first sentence is sent before the second sentence is spoken; empty speech gives 'Sorry, dat verstond ik niet.' without a Gemini call; a failing AI buddy gives the spoken Dutch message, error and response.done failed; a failing speech to text service gives error and response.done failed.
 <<<
 TEST: >>>
-backend/tests/test_voice.py: test_voice_turn_events, test_voice_audio_starts_after_first_sentence, test_voice_nothing_heard, test_voice_agent_fails
+backend/tests/test_voice.py: test_voice_turn_events, test_voice_audio_starts_after_first_sentence, test_voice_nothing_heard, test_voice_agent_fails, test_voice_speech_to_text_fails
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -151,7 +151,7 @@ UID: VER-BE-070
 METHOD: Test
 TITLE: Stopping, limits and no stored audio
 STATEMENT: >>>
-response.cancel during an answer stops the audio and ends with status cancelled; 31 seconds of audio is refused; an idle connection is closed after 5 minutes (with a fake clock); no audio is written to the database or disk.
+response.cancel during an answer stops the audio and ends with status cancelled; 31 seconds of audio is refused; an idle connection is closed (with the 5 minutes shortened in the test); no audio is written to the database or disk.
 <<<
 TEST: >>>
 backend/tests/test_voice.py: test_voice_cancel, test_voice_turn_too_long, test_voice_idle_close, test_voice_no_audio_stored

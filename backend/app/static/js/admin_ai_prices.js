@@ -13,11 +13,32 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    // REQ-BE-130: speech is priced per hour of audio or per 1M characters, with no output price
+    const UNIT_LABELS = { audio_hour: "$ per uur audio", million_characters: "$ per 1M tekens" };
+    let units = {};
+
+    function priceHeads(unit) {
+        if (unit in UNIT_LABELS) return `<th class="num">Prijs (${UNIT_LABELS[unit]})</th>`;
+        return '<th class="num">Input ($ per 1M)</th><th class="num">Output ($ per 1M)</th>';
+    }
+
+    function updateFormUnit() {
+        const unit = units[modelInput.value];
+        const speech = unit in UNIT_LABELS;
+        document.querySelector('label[for="p-input"]').textContent = speech ? `Prijs (${UNIT_LABELS[unit]})` : "Input ($ per 1M)";
+        const output = document.getElementById("p-output");
+        output.closest(".form-group").style.display = speech ? "none" : "";
+        if (speech) output.value = "0";
+    }
+    modelInput.addEventListener("change", updateFormUnit);
+
     function render(models) {
-        const configured = models.find(m => m.configured);
+        units = Object.fromEntries(models.map(m => [m.model, m.unit]));
+        const configured = models.find(m => m.configured && m.unit === "million_tokens");
         modelInput.innerHTML = models
             .map(m => `<option value="${escapeHtml(m.model)}">${escapeHtml(m.model)}</option>`).join("");
         if (configured) modelInput.value = configured.model;
+        updateFormUnit();
         if (!models.length) {
             list.innerHTML = '<p class="ai-muted">Nog geen modellen. Stel een model in of voeg hieronder een prijs toe.</p>';
             return;
@@ -29,12 +50,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             </h3>
             ${m.prices.length ? `
             <div class="ai-table-wrap"><table class="ai-table">
-                <thead><tr><th>Geldig vanaf</th><th class="num">Input ($ per 1M)</th><th class="num">Output ($ per 1M)</th><th></th></tr></thead>
+                <thead><tr><th>Geldig vanaf</th>${priceHeads(m.unit)}<th></th></tr></thead>
                 <tbody>${m.prices.map(p => `
                     <tr>
                         <td>${escapeHtml(p.valid_from)}${m.current_price && m.current_price.id === p.id ? ' <span class="ai-muted">(huidig)</span>' : ""}</td>
                         <td class="num">${aiFormatUsd(p.input_price_per_1m)}</td>
-                        <td class="num">${aiFormatUsd(p.output_price_per_1m)}</td>
+                        ${m.unit === "million_tokens" ? `<td class="num">${aiFormatUsd(p.output_price_per_1m)}</td>` : ""}
                         <td class="num"><button type="button" class="btn btn-small btn-danger" data-delete="${p.id}">Verwijderen</button></td>
                     </tr>`).join("")}
                 </tbody>
@@ -47,6 +68,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (add) {
             e.preventDefault();
             modelInput.value = add.dataset.add;
+            updateFormUnit();
             document.getElementById("p-input").focus();
             return;
         }

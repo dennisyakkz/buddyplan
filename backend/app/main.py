@@ -8,7 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import APP_NAME, env_secret
 from app.database import Base, SessionLocal, engine
-from app.routers import ai, api, notifications, pages
+from app.routers import ai, api, notifications, pages, voice
 from app.services.migrate import run_migrations
 from app.services.scheduler import start_scheduler, stop_scheduler
 from app.services.seed import seed_database
@@ -53,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(api.router)
     app.include_router(ai.router)
     app.include_router(notifications.router)
+    app.include_router(voice.router)
 
     return app
 

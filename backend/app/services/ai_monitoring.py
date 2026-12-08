@@ -19,6 +19,10 @@ PAGE_SIZE = 50  # REQ-BE-094
 RETENTION_MIN_DAYS = 1  # REQ-BE-093
 RETENTION_MAX_DAYS = 90
 STATUSES = ("ok", "empty", "error")
+SPEECH_TO_TEXT = "voice_stt"  # REQ-BE-130
+TEXT_TO_SPEECH = "voice_tts"
+# What a speech model's price is per (REQ-BE-130); every other model is priced per 1M tokens.
+SPEECH_PRICE_UNITS = {"azure-stt": "audio_hour", "azure-tts": "million_characters"}
 DELETED_PERSON_NAME = "Verwijderde gebruiker"
 
 
@@ -75,6 +79,44 @@ def record_call(
         db.commit()
     except Exception:
         logger.exception("Storing the AI call record failed")
+        db.rollback()
+    finally:
+        db.close()
+
+
+def record_speech_call(
+    *,
+    person_id: int | None,
+    activity: str,
+    model: str,
+    status: str,
+    duration_ms: int,
+    audio_ms: int = 0,
+    characters: int = 0,
+    error_message: str | None = None,
+    text: str | None = None,
+) -> None:
+    """One call to a speech service (REQ-BE-130); the text only while the debug log is on."""
+    db = SessionLocal()
+    try:
+        cfg = db.query(AiConfig).order_by(AiConfig.id).first()
+        debug = bool(cfg and cfg.debug_log_enabled)
+        db.add(
+            AiCall(
+                person_id=person_id,
+                activity=activity,
+                model=model,
+                status=status,
+                duration_ms=max(0, int(duration_ms)),
+                error_message=error_message,
+                audio_ms=max(0, int(audio_ms)),
+                characters=max(0, int(characters)),
+                response_body=text if debug and text else None,
+            )
+        )
+        db.commit()
+    except Exception:
+        logger.exception("Storing the speech call record failed")
         db.rollback()
     finally:
         db.close()
@@ -157,6 +199,11 @@ class PriceBook:
         price = self.price_on(call.model, local_day(call.created_at))
         if price is None:
             return None
+        # Speech calls (REQ-BE-130): the price is per hour of audio heard, or per 1M characters spoken
+        if call.activity == SPEECH_TO_TEXT:
+            return (call.audio_ms or 0) / 3_600_000 * price.input_price_per_1m
+        if call.activity == TEXT_TO_SPEECH:
+            return (call.characters or 0) / 1_000_000 * price.input_price_per_1m
         output = (call.output_tokens or 0) + (call.thinking_tokens or 0)
         return ((call.prompt_tokens or 0) * price.input_price_per_1m + output * price.output_price_per_1m) / 1_000_000
 
@@ -178,11 +225,14 @@ def list_prices(db: Session) -> list[dict]:
     cfg = db.query(AiConfig).first()
     configured = cfg.model if cfg and cfg.model else None
     models = set(book.by_model) | logged | ({configured} if configured else set())
+    speech = _configured_speech_models(db)
+    models |= speech
     today = today_local()
     return [
         {
             "model": model,
-            "configured": model == configured,
+            "configured": model == configured or model in speech,
+            "unit": SPEECH_PRICE_UNITS.get(model, "million_tokens"),
             "logged": model in logged,
             "has_price": bool(book.by_model.get(model)),
             "current_price": price_to_dict(p) if (p := book.price_on(model, today)) else None,
@@ -190,6 +240,15 @@ def list_prices(db: Session) -> list[dict]:
         }
         for model in sorted(models)
     ]
+
+
+def _configured_speech_models(db: Session) -> set[str]:
+    from app.models import VoiceConfig
+
+    cfg = db.query(VoiceConfig).first()
+    if not cfg or not cfg.enabled:
+        return set()
+    return {f"{cfg.stt_provider}-stt", f"{cfg.tts_provider}-tts"} & set(SPEECH_PRICE_UNITS)
 
 
 def add_price(db: Session, model: str, input_price: float, output_price: float, valid_from: date) -> AiModelPrice:
@@ -249,6 +308,8 @@ def call_to_dict(call: AiCall, book: PriceBook, names: dict[int, str], *, with_c
         "output_tokens": call.output_tokens or 0,
         "thinking_tokens": call.thinking_tokens or 0,
         "cached_tokens": call.cached_tokens or 0,
+        "audio_ms": call.audio_ms or 0,  # REQ-BE-130
+        "characters": call.characters or 0,
         "cost_eur": book.cost(call),
         "has_content": bool(call.request_body or call.response_body),
     }

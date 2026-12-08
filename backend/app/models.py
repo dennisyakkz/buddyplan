@@ -400,6 +400,42 @@ class AiCall(Base):
     cached_tokens: Mapped[int] = mapped_column(Integer, default=0)
     request_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     response_body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Speech calls (REQ-BE-130): milliseconds of audio heard, characters spoken
+    audio_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    characters: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class VoiceConfig(Base):
+    """Voice settings (REQ-BE-121); a single row. Off until an administrator switches it on."""
+
+    __tablename__ = "voice_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Speech to text and text to speech are chosen separately (REQ-BE-122)
+    stt_provider: Mapped[str] = mapped_column(String(30), default="azure", server_default="azure")
+    stt_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    stt_region: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    tts_provider: Mapped[str] = mapped_column(String(30), default="azure", server_default="azure")
+    tts_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    tts_region: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    language: Mapped[str] = mapped_column(String(20), default="nl-NL", server_default="nl-NL")
+    voice: Mapped[str] = mapped_column(String(100), default="nl-NL-FennaNeural", server_default="nl-NL-FennaNeural")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class VoiceToken(Base):
+    """A short-lived token that only opens the voice endpoint, for one logged-in device (REQ-BE-123)."""
+
+    __tablename__ = "voice_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), index=True)
+    # The device it was issued to: revoking the device ends it too
+    api_token_id: Mapped[int] = mapped_column(ForeignKey("person_api_tokens.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class AiModelPrice(Base):
