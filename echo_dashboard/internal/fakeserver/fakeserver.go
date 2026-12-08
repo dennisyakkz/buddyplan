@@ -3,10 +3,12 @@ package fakeserver
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/data"
 )
@@ -31,6 +33,12 @@ type Server struct {
 	Echo        EchoRelease
 	EchoProgram []byte
 	EchoSig     string
+
+	// The voice token API (REQ-BE-123): 503 while Voice is false. VoiceTokens counts the tokens given.
+	Voice       bool
+	VoiceTokens int
+	VoiceLife   time.Duration // one hour when 0
+	Now         func() time.Time
 }
 
 // EchoRelease is the answer of /api/app/echo-upgrade.
@@ -150,6 +158,24 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/api/app/echo-upgrade/signature":
 		_, _ = w.Write([]byte(s.EchoSig))
 		return
+	case r.URL.Path == "/api/app/voice-token" && r.Method == http.MethodPost:
+		if !s.Voice {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		s.VoiceTokens++
+		life, now := s.VoiceLife, time.Now
+		if life == 0 {
+			life = time.Hour
+		}
+		if s.Now != nil {
+			now = s.Now
+		}
+		out = map[string]string{
+			"url":        "wss://planner.example/api/voice/realtime",
+			"token":      fmt.Sprintf("bpv_voice-%d", s.VoiceTokens),
+			"expires_at": now().Add(life).UTC().Format(time.RFC3339),
+		}
 	case r.URL.Path == "/api/app/users":
 		out = s.Users
 		if s.Users == nil {

@@ -36,7 +36,7 @@ UID: VER-ECH-002
 METHOD: Test
 TITLE: Another protocol version is refused
 STATEMENT: >>>
-Fake devices send hellos with protocol 1 and 2: both are accepted. One with protocol 3 gets a kind 2 problem naming the versions, before any picture, and is closed; the next connection, with protocol 1 or 2, works.
+Fake devices send hellos with protocol 1, 2 and 3: all are accepted. One with protocol 4 gets a kind 2 problem naming the versions, before any picture, and is closed; the next connection, with protocol 1, 2 or 3, works.
 <<<
 TEST: >>>
 echo_dashboard/internal/host/host_test.go: TestBothProtocolVersionsAreSpoken, TestAnotherProtocolIsRefused; echo_dashboard/internal/app/device_test.go: TestOtherProtocolVersion
@@ -696,7 +696,7 @@ STATEMENT: >>>
 Against the fake server under protocol 3:
 
 - the app writes ``auth.json`` with mode 0600 and only ``format``, ``app`` and ``voice`` (url, token, expires_at), with the voice token and not the app's own;
-- it fetches a new token after half the lifetime (fake clock);
+- it fetches a new token after half the lifetime (a token of two seconds from the fake server);
 - it removes the file when voice is not available, after a logout and after a change of server.
 
 Under protocol 2 there is no ``auth.json``.

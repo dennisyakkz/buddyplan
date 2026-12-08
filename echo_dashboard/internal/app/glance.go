@@ -81,6 +81,7 @@ func (a *App) glanceSynced(st syncer.State) {
 	switch st {
 	case syncer.Connected:
 		a.glance.lastOK = a.now()
+		a.refreshVoice() // REQ-ECH-040
 	case syncer.Syncing:
 		return
 	}

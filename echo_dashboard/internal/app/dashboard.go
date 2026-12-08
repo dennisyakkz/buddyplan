@@ -267,6 +267,7 @@ func (a *App) sessionExpired() {
 	a.dash.expired = true
 	a.dirty = true
 	a.publishGlance() // logged out: removed (REQ-ECH-021)
+	a.clearVoice()    // and the voice login (REQ-ECH-040)
 }
 
 func (a *App) closeExpired() {

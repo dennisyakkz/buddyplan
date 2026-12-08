@@ -127,7 +127,7 @@ func TestAnotherProtocolIsRefused(t *testing.T) {
 	ln, sock := listen(t)
 	errc := make(chan error, 1)
 	go func() { _, err := Accept(ln); errc <- err }()
-	_, r := device(t, sock, `{"protocol":3,"name":"Test","w":1280,"h":800}`)
+	_, r := device(t, sock, `{"protocol":4,"name":"Test","w":1280,"h":800}`)
 	if kind, _ := message(t, r); kind != kindProblem {
 		t.Errorf("kind %d, want a problem", kind)
 	}
