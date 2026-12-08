@@ -166,6 +166,15 @@ def admin_ai_page(request: Request):
     return templates.TemplateResponse("admin_ai.html", {"request": request, "page": "admin", "ai_tab": "settings"})
 
 
+@router.get("/admin/ai/voice", response_class=HTMLResponse)
+def admin_ai_voice_page(request: Request):
+    """Voice assistant settings (REQ-BE-121)."""
+    redirect = _require_admin(request)
+    if redirect:
+        return redirect
+    return templates.TemplateResponse("admin_ai_voice.html", {"request": request, "page": "admin", "ai_tab": "voice"})
+
+
 @router.get("/admin/ai/log", response_class=HTMLResponse)
 def admin_ai_log_page(request: Request):
     redirect = _require_admin(request)

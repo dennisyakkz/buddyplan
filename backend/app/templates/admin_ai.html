@@ -99,76 +99,8 @@
         <button type="submit" class="btn btn-primary">Opslaan</button>
     </div>
 </form>
-
-<form id="voice-config-form" style="margin-top:28px">
-    <div class="settings-section">
-        <h2>Spraak</h2>
-        <p class="hint">
-            Met spraak praat je met de AI buddy via een apparaat zoals de Echo Show. Spraakherkenning en spraakuitvoer
-            gebruiken Azure AI Speech: maak een Speech-resource aan in de
-            <a href="https://portal.azure.com" target="_blank" rel="noopener">Azure-portal</a> en vul de key en regio in.
-        </p>
-        <p class="ai-notice">
-            Let op: wat je zegt wordt naar de gekozen spraakdienst gestuurd (bij Azure: Microsoft), en de tekst naar Google, net als bij de chat.
-        </p>
-        <p class="hint" id="voice-state"></p>
-        <div class="toggle" style="margin-bottom:14px">
-            <div>
-                <div style="font-weight:600;font-size:15px">Spraak aan</div>
-                <div style="color:var(--text-muted);font-size:13px;margin-top:2px">Werkt alleen als de AI buddy ook aan staat.</div>
-            </div>
-            <label class="switch">
-                <input type="checkbox" id="voice-enabled">
-                <span class="slider"></span>
-            </label>
-        </div>
-        <div id="voice-settings-fields">
-            <h3 style="font-size:15px;margin:18px 0 8px">Spraakherkenning</h3>
-            <div class="form-group">
-                <label for="voice-stt-provider">Dienst</label>
-                <select id="voice-stt-provider"></select>
-            </div>
-            <div class="form-group">
-                <label for="voice-stt-key">Key <span class="hint" id="voice-stt-key-hint"></span></label>
-                <input type="password" id="voice-stt-key" maxlength="255" autocomplete="off" placeholder="Leeg laten om de huidige key te houden">
-                <button type="button" class="btn btn-small btn-secondary" id="btn-clear-stt-key" style="margin-top:4px">Key verwijderen</button>
-            </div>
-            <div class="form-group">
-                <label for="voice-stt-region">Regio <span class="hint">(bijvoorbeeld westeurope)</span></label>
-                <input type="text" id="voice-stt-region" maxlength="50" autocomplete="off">
-            </div>
-            <h3 style="font-size:15px;margin:18px 0 8px">Spraakuitvoer</h3>
-            <div class="form-group">
-                <label for="voice-tts-provider">Dienst</label>
-                <select id="voice-tts-provider"></select>
-            </div>
-            <div class="form-group">
-                <label for="voice-tts-key">Key <span class="hint" id="voice-tts-key-hint"></span></label>
-                <input type="password" id="voice-tts-key" maxlength="255" autocomplete="off" placeholder="Leeg laten om de huidige key te houden">
-                <button type="button" class="btn btn-small btn-secondary" id="btn-clear-tts-key" style="margin-top:4px">Key verwijderen</button>
-                <button type="button" class="btn btn-small btn-secondary" id="btn-copy-stt" style="margin-top:4px">Zelfde key en regio als spraakherkenning</button>
-            </div>
-            <div class="form-group">
-                <label for="voice-tts-region">Regio</label>
-                <input type="text" id="voice-tts-region" maxlength="50" autocomplete="off">
-            </div>
-            <div class="form-group">
-                <label for="voice-language">Taal</label>
-                <input type="text" id="voice-language" maxlength="20" autocomplete="off" placeholder="nl-NL">
-            </div>
-            <div class="form-group">
-                <label for="voice-voice">Stem <span class="hint">(bijvoorbeeld nl-NL-FennaNeural, nl-NL-ColetteNeural of nl-NL-MaartenNeural)</span></label>
-                <input type="text" id="voice-voice" maxlength="100" autocomplete="off">
-            </div>
-        </div>
-    </div>
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Spraak opslaan</button>
-    </div>
-</form>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ static_url('js/admin_ai.js') }}"></script>
-<script src="{{ static_url('js/admin_voice.js') }}"></script>
 {% endblock %}

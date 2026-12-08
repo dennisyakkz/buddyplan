@@ -31,7 +31,7 @@ UID: VER-BE-062
 METHOD: Test
 TITLE: Voice settings in the web admin
 STATEMENT: >>>
-The settings save and show only the key's last four characters; voice is unavailable while off, without a service, or while the AI buddy is off; the page shows the notice about Microsoft and Google.
+The settings save and show only the key's last four characters; voice is unavailable while off, without a service, or while the AI buddy is off; the tab 'Voice assistant' shows the voice settings and the notice about Microsoft and Google, and the tab 'Instellingen' no longer has them.
 <<<
 TEST: >>>
 backend/tests/test_voice.py: test_voice_settings, test_voice_unavailable_until_configured
