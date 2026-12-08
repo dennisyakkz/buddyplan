@@ -1,0 +1,177 @@
+[DOCUMENT]
+TITLE: Voice assistant
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the requirements in ``docs/requirements/backend/voice.sdoc`` are verified.
+<<<
+
+[VERIFICATION]
+UID: VER-BE-061
+METHOD: Test
+TITLE: One agent for chat and voice
+STATEMENT: >>>
+A voice turn asking to create an agenda item for a person the user manages creates it, as the chat does; for a person the user does not manage the tool is refused and the spoken answer explains it; the item shows up in /api/dashboard.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_turn_uses_the_agent_tools, test_voice_turn_has_the_users_rights
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-062
+METHOD: Test
+TITLE: Voice settings in the web admin
+STATEMENT: >>>
+The settings save and show only the key's last four characters; voice is unavailable while off, without a service, or while the AI buddy is off; the page shows the notice about Microsoft and Google.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_settings, test_voice_unavailable_until_configured
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-121
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-063
+METHOD: Test
+TITLE: Replaceable speech services
+STATEMENT: >>>
+The voice tests run with fake speech to text and text to speech services behind the same interfaces as Azure; the Azure services are tested against recorded HTTP answers.
+<<<
+TEST: >>>
+backend/tests/test_voice.py (fake services throughout), backend/tests/test_voice_azure.py: test_azure_speech_to_text, test_azure_text_to_speech
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-122
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-064
+METHOD: Test
+TITLE: Voice token for a device
+STATEMENT: >>>
+A device gets a wss URL, a token and an expiry one hour ahead; the token opens the voice endpoint and gets 401 on /api/me; it stops working after expiry, after the device is revoked and after the user is deleted; only a hash is stored; while voice is off the request answers 503.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_token, test_voice_token_only_for_voice, test_voice_token_revoked
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-123
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-065
+METHOD: Test
+TITLE: Voice endpoint protocol
+STATEMENT: >>>
+A test client speaks the subset: the handshake without a token gets 401 and while voice is off 503; a turn gives the events in order; an unknown event gets error and the connection stays open; two turns on one connection both complete.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_handshake, test_voice_turn_events, test_voice_unknown_event, test_voice_two_turns
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-124
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-066
+METHOD: Test
+TITLE: A voice turn
+STATEMENT: >>>
+The transcription event comes first; audio starts after the first sentence, before the whole answer is ready; empty speech gives 'Sorry, dat verstond ik niet.' without a Gemini call; a failing AI buddy gives the spoken Dutch message, error and response.done failed.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_turn_events, test_voice_audio_starts_after_first_sentence, test_voice_nothing_heard, test_voice_agent_fails
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-125
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-067
+METHOD: Test
+TITLE: Voice session memory
+STATEMENT: >>>
+A deletion asked in one turn is confirmed by 'ja' in the next turn on the same connection; on a new connection it is not; nothing appears in /api/ai/messages.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_confirm_in_session, test_voice_not_in_chat_history
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-126
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-068
+METHOD: Test
+TITLE: Device tools and instructions
+STATEMENT: >>>
+A device tool is called through a function_call and its result continues the answer; it counts toward the limit; a device tool named like an own tool is ignored; the device's instructions follow the system prompt, marked and cut off at 4000 characters.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_device_tool, test_voice_device_tool_limit, test_voice_device_tool_name_clash, test_voice_device_instructions
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-127
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-069
+METHOD: Test
+TITLE: Spoken answers
+STATEMENT: >>>
+The system prompt of a voice turn has the spoken-answer part, the chat's has not; the language and voice set by the administrator are used, whatever the device sends.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_prompt, test_voice_language_from_admin
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-128
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-070
+METHOD: Test
+TITLE: Stopping, limits and no stored audio
+STATEMENT: >>>
+response.cancel during an answer stops the audio and ends with status cancelled; 31 seconds of audio is refused; an idle connection is closed after 5 minutes (with a fake clock); no audio is written to the database or disk.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_cancel, test_voice_turn_too_long, test_voice_idle_close, test_voice_no_audio_stored
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-129
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-071
+METHOD: Test
+TITLE: Speech calls in the AI log and costs
+STATEMENT: >>>
+A turn records a speech to text and a text to speech call with service, direction, duration and length; the texts only with the debug log on; the cost overview includes them at the prices set.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_voice_calls_logged, test_voice_costs
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-130
+  ROLE: Verifies
