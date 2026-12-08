@@ -87,7 +87,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-124
-STATUS: Draft
+STATUS: Active
 TITLE: Voice endpoint: a subset of the OpenAI Realtime API
 STATEMENT: >>>
 The backend shall offer a WebSocket endpoint for voice that speaks a subset of the OpenAI Realtime API. The device sends a voice token (REQ-BE-123) as ``Authorization: Bearer <token>`` when it opens the connection. Without a valid token the backend accepts the connection, sends an ``error`` event with code ``invalid_token`` and closes it with close code 4401; while voice is not available it does the same with ``voice_unavailable`` and close code 4503.
@@ -123,7 +123,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-125
-STATUS: Draft
+STATUS: Active
 TITLE: A voice turn
 STATEMENT: >>>
 After ``input_audio_buffer.commit`` and ``response.create``, the backend shall:
