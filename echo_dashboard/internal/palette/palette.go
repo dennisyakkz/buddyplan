@@ -132,6 +132,14 @@ func AccentHex(label string) (string, bool) {
 	return hex, ok
 }
 
+// DarkAccentHex is the colour a label shows in the app's dark mode as #RRGGBB: its dark chip fill, under
+// near-white text. That fill is the same strong colour as AccentHex, so the device draws it as given
+// instead of lightening it. False for a label that is not one of Labels.
+func DarkAccentHex(label string) (string, bool) {
+	hex, ok := darkBG[strings.ToLower(strings.TrimSpace(label))]
+	return hex, ok
+}
+
 // Swatch is the colour shown for a label in the settings.
 func Swatch(label string) color.RGBA {
 	hex, ok := lightBG[strings.ToLower(strings.TrimSpace(label))]

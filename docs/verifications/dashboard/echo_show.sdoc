@@ -290,7 +290,7 @@ From a cache on Friday 18 December with three weeks of data, the file written is
 - agenda items without a time first;
 - an item from 22:00 to 01:00 only on its start date;
 - a multi-day item from Friday 19:00 to Sunday 16:00 with ``start`` 19:00 and no ``end``, no times, then no ``start`` and ``end`` 16:00;
-- colours as the labels' strong ``#RRGGBB``.
+- colours as the labels' strong ``#RRGGBB``, in ``color`` and in ``color_dark`` (the dark chip fill).
 
 The golden file also keeps to the protocol's rules for format 1:
 

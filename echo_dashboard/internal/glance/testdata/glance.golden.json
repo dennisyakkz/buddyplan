@@ -14,6 +14,7 @@
           "state": "open",
           "icon": "kitchen",
           "color": "#22543D",
+          "color_dark": "#22543D",
           "person": null
         },
         {
@@ -22,6 +23,7 @@
           "state": "done",
           "icon": "check_circle",
           "color": "#22543D",
+          "color_dark": "#22543D",
           "person": null
         },
         {
@@ -30,6 +32,7 @@
           "state": "waiting",
           "icon": "bed",
           "color": "#22543D",
+          "color_dark": "#22543D",
           "person": null
         }
       ],
@@ -39,35 +42,40 @@
           "start": null,
           "end": null,
           "person": "Person A",
-          "color": null
+          "color": null,
+          "color_dark": null
         },
         {
           "title": "Tandarts",
           "start": "09:00",
           "end": null,
           "person": "Person B",
-          "color": "#9B2C2C"
+          "color": "#9B2C2C",
+          "color_dark": "#9B2C2C"
         },
         {
           "title": "Voetbal thuis tegen SV Other JO15-2",
           "start": "10:30",
           "end": "12:00",
           "person": "Person A",
-          "color": "#2B6CB0"
+          "color": "#2B6CB0",
+          "color_dark": "#2B6CB0"
         },
         {
           "title": "Weekend weg",
           "start": "19:00",
           "end": null,
           "person": "Person A",
-          "color": "#234E52"
+          "color": "#234E52",
+          "color_dark": "#234E52"
         },
         {
           "title": "Feest",
           "start": "22:00",
           "end": "01:00",
           "person": "Person A",
-          "color": "#4C51BF"
+          "color": "#4C51BF",
+          "color_dark": "#4C51BF"
         }
       ]
     },
@@ -80,6 +88,7 @@
           "state": "open",
           "icon": "custom:kliko-restafval",
           "color": null,
+          "color_dark": null,
           "person": null
         }
       ],
@@ -89,7 +98,8 @@
           "start": null,
           "end": null,
           "person": "Person A",
-          "color": "#234E52"
+          "color": "#234E52",
+          "color_dark": "#234E52"
         }
       ]
     },
@@ -102,7 +112,8 @@
           "start": null,
           "end": "16:00",
           "person": "Person A",
-          "color": "#234E52"
+          "color": "#234E52",
+          "color_dark": "#234E52"
         }
       ]
     },
@@ -115,7 +126,8 @@
           "start": null,
           "end": null,
           "person": "Person A",
-          "color": null
+          "color": null,
+          "color_dark": null
         }
       ]
     },
