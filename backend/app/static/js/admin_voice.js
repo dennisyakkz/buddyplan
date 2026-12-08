@@ -1,4 +1,4 @@
-// Voice settings (REQ-BE-121): the part 'Spraak' of the AI buddy page, with its own save button.
+// Voice assistant settings (REQ-BE-121): the tab 'Voice assistant' of the AI buddy pages.
 document.addEventListener("DOMContentLoaded", async () => {
     const form = document.getElementById("voice-config-form");
     if (!form) return;
@@ -18,10 +18,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function stateText(cfg) {
-        if (cfg.available) return "Spraak is beschikbaar.";
-        if (!cfg.enabled) return "Spraak staat uit.";
-        if (!cfg.complete) return "Spraak heeft nog een key en regio voor beide diensten nodig.";
-        if (!cfg.ai_available) return "Spraak werkt pas als de AI buddy aan staat en een key en model heeft.";
+        if (cfg.available) return "De voice assistant is beschikbaar.";
+        if (!cfg.enabled) return "De voice assistant staat uit.";
+        if (!cfg.complete) return "De voice assistant heeft nog een key en regio voor beide diensten nodig.";
+        if (!cfg.ai_available) return "De voice assistant werkt pas als de AI buddy aan staat en een key en model heeft.";
         return "";
     }
 
@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 }),
             });
             show(saved);
-            showToast(`Spraak opgeslagen. ${stateText(saved)}`, "success", 4000);
+            showToast(`Instellingen opgeslagen. ${stateText(saved)}`, "success", 4000);
         } catch (err) {
             showToast("Opslaan mislukt: " + escapeHtml(err.message), "error");
         }

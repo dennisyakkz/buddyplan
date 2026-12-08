@@ -31,7 +31,7 @@ UID: REQ-BE-121
 STATUS: Active
 TITLE: Voice settings in the web admin
 STATEMENT: >>>
-On the 'AI buddy' settings page (REQ-BE-081), an administrator shall be able to set, in a part 'Spraak':
+On a tab 'Voice assistant' of the AI buddy pages in the web admin, next to the tab 'Instellingen' (REQ-BE-081), an administrator shall be able to set all voice settings:
 
 - voice on or off; off until an administrator switches it on;
 - the speech to text service and the text to speech service, chosen separately (REQ-BE-122), each with its key and region;

@@ -197,9 +197,13 @@ def test_voice_settings(client, admin_headers, voice):
     assert data["has_stt_key"] and data["voice"] == "nl-NL-MaartenNeural"
     assert client.put("/api/admin/voice/config", headers=admin_headers, json={"stt_provider": "x"}).status_code == 400
 
-    page = browser().get("/admin/ai")
+    web = browser()
+    page = web.get("/admin/ai/voice")
     assert page.status_code == 200
     assert 'id="voice-config-form"' in page.text and "Microsoft" in page.text and "admin_voice" in page.text
+    assert 'href="/admin/ai/voice" class="active">Voice assistant' in page.text
+    # the AI buddy's own settings page no longer has the voice part
+    assert 'id="voice-config-form"' not in web.get("/admin/ai").text
 
 
 def browser() -> TestClient:
