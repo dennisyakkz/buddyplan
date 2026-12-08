@@ -23,7 +23,7 @@ UID: REQ-ECH-001
 STATUS: Active
 TITLE: Runs as the TECHO5 app
 STATEMENT: >>>
-The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol versions 1 and 2: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
+The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol versions 1 to 3: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
 <<<
 RATIONALE: >>>
 The Echo Show 8's kernel is 32-bit and the device offers no shared libraries to an app.
@@ -34,7 +34,7 @@ UID: REQ-ECH-002
 STATUS: Active
 TITLE: Other protocol version
 STATEMENT: >>>
-The app shall accept a hello with protocol version 1 or 2. When the hello names another version, the app shall send a problem message, before any picture, naming the versions (for example 'Deze app spreekt protocol 1 tot en met 2, het apparaat 3.'), close that connection, and keep waiting for the next one.
+The app shall accept a hello with protocol version 1, 2 or 3. When the hello names another version, the app shall send a problem message, before any picture, naming the versions (for example 'Deze app spreekt protocol 1 tot en met 3, het apparaat 4.'), close that connection, and keep waiting for the next one.
 <<<
 RATIONALE: >>>
 A device on a newer version then greets the app again with an older one (protocol 2, "The hello").
@@ -319,7 +319,7 @@ TITLE: Voice
 
 [REQUIREMENT]
 UID: REQ-ECH-040
-STATUS: Draft
+STATUS: Active
 TITLE: Voice login for the OS
 STATEMENT: >>>
 Under protocol version 3, the app shall publish the voice login for the device's voice assistant in ``auth.json`` in the directory named by ``TECHO5_APP_SHARE``. The file is in the format the protocol defines (format 1):
@@ -333,7 +333,7 @@ The file holds only this: never the app's own token, the server URL in another f
 How it is written and kept up to date:
 
 - written beside its place and then renamed (as REQ-ECH-020), with mode 0600;
-- a new token is fetched and written when the current one has passed half its lifetime;
+- a new token is fetched and written when the current one has passed half its lifetime; a failed request is tried again a minute later, and the file stays until its token expires;
 - when the backend reports voice as not available, the file is removed and the app asks again at the next sync.
 
 The file is removed after a logout or a change of server, and while the app is not set up. Under protocol 1 or 2, or without ``TECHO5_APP_SHARE``, the app writes no ``auth.json``.
@@ -342,7 +342,7 @@ RATIONALE: >>>
 The device talks to the backend for voice itself (REQ-BE-124), without the app in between. It needs a login for that, but never gets the app's own: a short-lived token that only works for voice.
 <<<
 COMMENT: >>>
-Waits for protocol version 3, asked in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 4). Then REQ-ECH-001 and REQ-ECH-002 also change to protocols 1 to 3. Like the glance file (REQ-ECH-021), ``auth.json`` is a contract with the OS: a change to it must be reported to the OS side.
+Protocol version 3 is techo5 v1.6.63.4, asked in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 4); REQ-ECH-001 and REQ-ECH-002 changed to protocols 1 to 3 with it. Like the glance file (REQ-ECH-021), ``auth.json`` is a contract with the OS: a change to it must be reported to the OS side.
 <<<
 RELATIONS:
 - TYPE: Parent

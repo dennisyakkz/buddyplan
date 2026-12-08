@@ -187,6 +187,21 @@ func (c *Client) bust(q url.Values) url.Values {
 	return q
 }
 
+// VoiceLogin is a voice token for this device (REQ-BE-123): only the voice endpoint at URL takes it.
+type VoiceLogin struct {
+	URL       string `json:"url"`
+	Token     string `json:"token"`
+	ExpiresAt string `json:"expires_at"`
+}
+
+// VoiceToken asks for a new voice token. While voice is not available the server answers 503
+// (a *StatusError).
+func (c *Client) VoiceToken(ctx context.Context) (VoiceLogin, error) {
+	var out VoiceLogin
+	err := c.do(ctx, http.MethodPost, "api/app/voice-token", nil, map[string]any{}, &out)
+	return out, err
+}
+
 // EchoRelease is the Echo Show program on the server (REQ-BE-053); Version is "" when there is none.
 type EchoRelease struct {
 	Version    string `json:"version"`

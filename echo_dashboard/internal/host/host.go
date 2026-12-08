@@ -23,7 +23,7 @@ import (
 // The versions of PROTOCOL.md this package speaks: MinProtocol up to Protocol (REQ-ECH-002).
 const (
 	MinProtocol = 1
-	Protocol    = 2
+	Protocol    = 3
 )
 
 // RestartCode is the exit code that asks the device to put the version at Env.New in place.
@@ -42,7 +42,7 @@ type Env struct {
 	Protocol   int    // TECHO5_APP_PROTOCOL
 	Socket     string // TECHO5_APP_SOCKET: where to listen
 	Data       string // TECHO5_APP_DATA: the app's own directory, for settings and cache
-	Share      string // TECHO5_APP_SHARE: what the app publishes for the device (protocol 2), "" before
+	Share      string // TECHO5_APP_SHARE: what the app publishes for the device (protocol 2 on), "" before
 	New        string // TECHO5_APP_NEW: where to put a newer version before exiting with RestartCode
 	OSVersion  string // TECHO5_OS_VERSION
 	RolledBack string // TECHO5_APP_ROLLED_BACK: the SHA-256 of a version the device put by; never install it again
