@@ -136,8 +136,10 @@ func checkProtocol(t *testing.T, b []byte) {
 			if k.State != "open" && k.State != "done" && k.State != "waiting" {
 				t.Errorf("task %s state %q", k.ID, k.State)
 			}
-			if k.Color != nil && !hex.MatchString(*k.Color) {
-				t.Errorf("task %s color %q", k.ID, *k.Color)
+			for _, c := range []*string{k.Color, k.ColorDark} {
+				if c != nil && !hex.MatchString(*c) {
+					t.Errorf("task %s color %q", k.ID, *c)
+				}
 			}
 		}
 		for _, a := range d.Agenda {
@@ -146,8 +148,10 @@ func checkProtocol(t *testing.T, b []byte) {
 					t.Errorf("%s: time %q", a.Title, *tm)
 				}
 			}
-			if a.Color != nil && !hex.MatchString(*a.Color) {
-				t.Errorf("%s: color %q", a.Title, *a.Color)
+			for _, c := range []*string{a.Color, a.ColorDark} {
+				if c != nil && !hex.MatchString(*c) {
+					t.Errorf("%s: color %q", a.Title, *c)
+				}
 			}
 		}
 	}

@@ -53,21 +53,23 @@ type Day struct {
 
 // Task is a task occurrence.
 type Task struct {
-	ID     string  `json:"id"`
-	Title  string  `json:"title"`
-	State  string  `json:"state"` // open, done or waiting
-	Icon   string  `json:"icon"`
-	Color  *string `json:"color"`
-	Person *string `json:"person"`
+	ID        string  `json:"id"`
+	Title     string  `json:"title"`
+	State     string  `json:"state"` // open, done or waiting
+	Icon      string  `json:"icon"`
+	Color     *string `json:"color"`      // the person's colour in the app's light mode
+	ColorDark *string `json:"color_dark"` // and in its dark mode
+	Person    *string `json:"person"`
 }
 
 // Agenda is an agenda item on one date.
 type Agenda struct {
-	Title  string  `json:"title"`
-	Start  *string `json:"start"`
-	End    *string `json:"end"`
-	Person *string `json:"person"`
-	Color  *string `json:"color"`
+	Title     string  `json:"title"`
+	Start     *string `json:"start"`
+	End       *string `json:"end"`
+	Person    *string `json:"person"`
+	Color     *string `json:"color"`      // the person's colour in the app's light mode
+	ColorDark *string `json:"color_dark"` // and in its dark mode
 }
 
 // Input is what the file is made from.
@@ -121,7 +123,10 @@ func tasks(in Input, date string) []Task {
 		if in.TaskLabel != nil {
 			label = in.TaskLabel(t)
 		}
-		out = append(out, Task{ID: t.ID, Title: t.Title, State: state, Icon: icon(t.Icon), Color: swatch(label)})
+		out = append(out, Task{
+			ID: t.ID, Title: t.Title, State: state, Icon: icon(t.Icon),
+			Color: swatch(label), ColorDark: swatchDark(label),
+		})
 	}
 	return out
 }
@@ -130,12 +135,14 @@ func agenda(week data.WeekCalendar, date string) []Agenda {
 	day := weekdayIndex(date)
 	out := []Agenda{}
 	for _, e := range data.DayEvents(week.Calendar, day, "") {
+		label := palette.ResolveLabel(e.Item.Color, e.Item.ColorLabel)
 		out = append(out, Agenda{
-			Title:  e.Item.DisplayTitle(),
-			Start:  optional(e.Item.StartTime),
-			End:    optional(e.Item.EndTime),
-			Person: optional(e.Person),
-			Color:  swatch(palette.ResolveLabel(e.Item.Color, e.Item.ColorLabel)),
+			Title:     e.Item.DisplayTitle(),
+			Start:     optional(e.Item.StartTime),
+			End:       optional(e.Item.EndTime),
+			Person:    optional(e.Person),
+			Color:     swatch(label),
+			ColorDark: swatchDark(label),
 		})
 	}
 	return out
@@ -163,6 +170,13 @@ func icon(name string) string {
 
 func swatch(label string) *string {
 	if hex, ok := palette.AccentHex(label); ok {
+		return &hex
+	}
+	return nil
+}
+
+func swatchDark(label string) *string {
+	if hex, ok := palette.DarkAccentHex(label); ok {
 		return &hex
 	}
 	return nil
