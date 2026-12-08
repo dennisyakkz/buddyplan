@@ -42,4 +42,7 @@ FILE: ai_monitoring.sdoc
 FILE: push_notifications.sdoc
 
 [DOCUMENT_FROM_FILE]
+FILE: voice.sdoc
+
+[DOCUMENT_FROM_FILE]
 FILE: general.sdoc

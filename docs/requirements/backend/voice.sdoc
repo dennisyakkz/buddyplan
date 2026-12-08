@@ -1,0 +1,214 @@
+[DOCUMENT]
+TITLE: Voice assistant
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Requirements for using the AI buddy (REQ-BE-080) by voice from a device, such as the Echo Show under TECHO5. The device does the wake word, the end of speech, playback and its own tools; the backend does speech to text, the agent and text to speech. UIDs: REQ-BE-120 .. 130.
+
+Asked and designed with the TECHO5 side in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 4).
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-120
+STATUS: Active
+TITLE: Voice assistant
+STATEMENT: >>>
+The backend shall let a device use the AI buddy (REQ-BE-080) by voice: the device streams what the user says, the backend turns it into text (speech to text), lets the AI buddy answer it, and streams the answer back as speech (text to speech).
+
+There is one agent for chat and voice. A voice turn uses the same tools (REQ-BE-085), rights (REQ-BE-084), confirmation before deleting (REQ-BE-086), bounded tool use (REQ-BE-088) and normal changes (REQ-BE-089) as a chat message.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-080
+
+[REQUIREMENT]
+UID: REQ-BE-121
+STATUS: Active
+TITLE: Voice settings in the web admin
+STATEMENT: >>>
+On the 'AI buddy' settings page (REQ-BE-081), an administrator shall be able to set, in a part 'Spraak':
+
+- voice on or off; off until an administrator switches it on;
+- the speech to text service and the text to speech service, chosen separately (REQ-BE-122), each with its key and region;
+- the language (default 'nl-NL') and the voice the answers are spoken in.
+
+Voice is available only while it is on, its services are set, and the AI buddy is available (REQ-BE-083). After saving, a key is never shown again in full (only its last four characters). The page shall state that the speech is sent to the chosen speech service (for Azure: Microsoft), and the text to Google, as for chat.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+- TYPE: Parent
+  VALUE: REQ-BE-081
+
+[REQUIREMENT]
+UID: REQ-BE-122
+STATUS: Active
+TITLE: Replaceable speech services
+STATEMENT: >>>
+Speech to text and text to speech shall each sit behind their own interface in the backend, so that a service can be added or changed without changing the agent, the voice protocol (REQ-BE-124) or the devices. The first version offers Azure AI Speech for both.
+<<<
+RATIONALE: >>>
+Other services, possibly a different one for each direction, are planned. On the device a change of service would need a full OS update; in the backend it is a deploy.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+
+[REQUIREMENT]
+UID: REQ-BE-123
+STATUS: Active
+TITLE: Voice token for a device
+STATEMENT: >>>
+A logged-in device (REQ-BE-012) shall be able to ask for a voice token. The answer has:
+
+- the ``wss://`` URL of the voice endpoint (REQ-BE-124);
+- the token;
+- its expiry time, one hour after it was issued.
+
+A voice token acts for the device's user and is accepted only by the voice endpoint; every other endpoint answers HTTP 401. The backend keeps only a hash of it, as for device tokens.
+
+A voice token stops working when it expires, when its device is logged out or revoked (REQ-BE-013), or when its user is deleted. While voice is not available (REQ-BE-121), the request answers HTTP 503 with a Dutch message, and no token is issued.
+<<<
+RATIONALE: >>>
+The device's OS uses this token to reach the backend for voice. The app's own token is never shared with the OS: a short-lived token that can only do voice limits what a leaked one can do.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+- TYPE: Parent
+  VALUE: REQ-BE-012
+- TYPE: Parent
+  VALUE: REQ-BE-013
+
+[REQUIREMENT]
+UID: REQ-BE-124
+STATUS: Active
+TITLE: Voice endpoint: a subset of the OpenAI Realtime API
+STATEMENT: >>>
+The backend shall offer a WebSocket endpoint for voice that speaks a subset of the OpenAI Realtime API. The device sends a voice token (REQ-BE-123) as ``Authorization: Bearer <token>`` when it opens the connection. Without a valid token the backend accepts the connection, sends an ``error`` event with code ``invalid_token`` and closes it with close code 4401; while voice is not available it does the same with ``voice_unavailable`` and close code 4503.
+
+Audio is PCM, 16-bit mono, 24 kHz, base64 encoded, in both directions.
+
+Device to backend:
+
+- ``session.update``: the device's instructions and tools (REQ-BE-127); audio format and turn detection are fixed as above (no turn detection by the backend);
+- ``input_audio_buffer.append``: audio;
+- ``input_audio_buffer.commit``, then ``response.create``: the end of what the user said;
+- ``conversation.item.create`` with a ``function_call_output``, then ``response.create``: the result of a device tool;
+- ``response.cancel``: stop the answer being given (REQ-BE-129).
+
+Backend to device:
+
+- ``conversation.item.input_audio_transcription.completed``: the text that was heard;
+- ``response.output_audio_transcript.delta`` and ``.done``: the answer as text;
+- ``response.output_audio.delta``: the answer as audio;
+- ``response.output_item.done`` with a ``function_call``: a device tool to run;
+- ``response.done``, with status ``completed``, ``cancelled`` or ``failed``;
+- ``error``.
+
+An event the backend does not know gets an ``error`` event, and the connection stays open. One connection can carry several turns.
+<<<
+RATIONALE: >>>
+The Show already has a client for this protocol, so the OS needs little new.
+The backend's WebSocket server cannot answer the opening handshake with an HTTP status of its own choosing, so a refusal is an ``error`` event and a close code; 4401 and 4503 mirror HTTP 401 and 503.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+
+[REQUIREMENT]
+UID: REQ-BE-125
+STATUS: Active
+TITLE: A voice turn
+STATEMENT: >>>
+After ``input_audio_buffer.commit`` and ``response.create``, the backend shall:
+
+1. turn the committed audio into text in the language set (REQ-BE-121), and send it as ``conversation.item.input_audio_transcription.completed``;
+2. give the text to the AI buddy as the next message of the session (REQ-BE-126);
+3. send the answer as text and as speech in the voice set, sentence by sentence: the speech of the first sentence is sent as soon as it is ready, without waiting for the speech of the rest of the answer;
+4. end with ``response.done`` with status ``completed``.
+
+When nothing was heard, the backend says 'Sorry, dat verstond ik niet.' and does not ask the AI buddy. When speech to text, the AI buddy or text to speech fails (after the retries of REQ-BE-083), it sends ``error`` and ``response.done`` with status ``failed``. When text to speech still works, it first says 'De AI buddy is nu niet bereikbaar. Probeer het later opnieuw.'.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-124
+
+[REQUIREMENT]
+UID: REQ-BE-126
+STATUS: Active
+TITLE: Voice session memory
+STATEMENT: >>>
+Each voice connection shall be a conversation of its own. The AI buddy gets the earlier turns of that connection as context, up to the number of messages set for chat (REQ-BE-087). A follow-up such as the 'ja' that confirms a deletion (REQ-BE-086) therefore works within the connection.
+
+A voice conversation is not stored in, and not shown with, the user's chat conversation (REQ-BE-087). It is forgotten when the connection closes.
+<<<
+RATIONALE: >>>
+The user's decision: voice is not linked to the chat history. A household device is used by several people, and a spoken exchange is short.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+
+[REQUIREMENT]
+UID: REQ-BE-127
+STATUS: Active
+TITLE: Device tools and instructions
+STATEMENT: >>>
+The tools the device lists in ``session.update`` (``type: function``) shall be offered to the AI buddy next to its own tools. The AI buddy's own tools run in the backend and never reach the device.
+
+When the AI buddy calls a device tool, the backend sends a ``function_call`` to the device and continues with the result the device sends back. A device tool call counts toward the limit of REQ-BE-088. A device tool with the name of one of the AI buddy's own tools is ignored.
+
+The device's instructions shall be added after the AI buddy's own system prompt, marked as coming from the device, and cut off at 4000 characters. The AI buddy's own rules go first: for example, the confirmation before deleting (REQ-BE-086) still applies.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-124
+- TYPE: Parent
+  VALUE: REQ-BE-088
+
+[REQUIREMENT]
+UID: REQ-BE-128
+STATUS: Active
+TITLE: Spoken answers
+STATEMENT: >>>
+For a voice turn, the backend shall add to the system prompt that the answer is spoken. The answer must then be short, in plain sentences, without lists, markdown, links or emoji, and with dates and times written as they are said (for example 'dinsdag 9 december om half vier').
+
+The language and the voice are those set by the administrator (REQ-BE-121); a language the device sends is ignored.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-125
+
+[REQUIREMENT]
+UID: REQ-BE-129
+STATUS: Active
+TITLE: Stopping, limits and no stored audio
+STATEMENT: >>>
+- **Stopping:** after ``response.cancel`` the backend stops generating and sending the answer, and ends the turn with ``response.done`` with status ``cancelled``. A tool call that has already run stays done.
+- **Limits:** a turn of more than 30 seconds of audio is refused with ``error``. A connection without a turn for 5 minutes is closed by the backend.
+- **No stored audio:** audio is never stored. It is sent only to the speech to text service.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-124
+
+[REQUIREMENT]
+UID: REQ-BE-130
+STATUS: Active
+TITLE: Speech calls in the AI log and costs
+STATEMENT: >>>
+Every call to a speech service shall be recorded in the AI call log (REQ-BE-091). The record has the service, the direction (speech to text or text to speech), the duration, the length (seconds of audio, or characters of text) and whether it succeeded.
+
+The text heard and the text spoken are stored only while the debug log is on, as for chat (REQ-BE-093). An administrator can set a price per hour of audio and per million characters, and the cost overview (REQ-BE-097) includes the speech calls.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+- TYPE: Parent
+  VALUE: REQ-BE-091

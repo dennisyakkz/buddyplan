@@ -221,12 +221,16 @@ def generate(
     *,
     allow_tools: bool,
     log: ai_monitoring.CallContext | None = None,
+    extra_tools: list[dict] | None = None,
 ) -> dict:
-    """One generateContent request with retries; returns the first candidate's content."""
+    """One generateContent request with retries; returns the first candidate's content.
+
+    extra_tools are function declarations offered next to the AI buddy's own, such as a voice
+    device's tools (REQ-BE-127)."""
     body: dict[str, Any] = {
         "systemInstruction": {"parts": [{"text": part} for part in system]},
         "contents": contents,
-        "tools": [{"functionDeclarations": TOOL_DECLARATIONS}],
+        "tools": [{"functionDeclarations": TOOL_DECLARATIONS + list(extra_tools or [])}],
         # After the tool budget is spent the model must answer in text (REQ-BE-088).
         "toolConfig": {"functionCallingConfig": {"mode": "AUTO" if allow_tools else "NONE"}},
     }
@@ -793,31 +797,55 @@ def send_message(db: Session, user, text: str, now: datetime | None = None) -> t
     system = [effective_system_prompt(cfg), context_text(db, user, now)]
     runner = ToolRunner(db, user, user_message.id)
     log = ai_monitoring.CallContext(person_id=user.id, message_id=user_message.id, activity="chat")
-
-    tool_calls = 0
-    while True:
-        content = generate(cfg, system, contents, allow_tools=tool_calls < MAX_TOOL_CALLS, log=log)
-        calls = [part["functionCall"] for part in content["parts"] if "functionCall" in part]
-        if not calls or tool_calls >= MAX_TOOL_CALLS:
-            reply_text = "".join(part.get("text", "") for part in content["parts"] if not part.get("thought")).strip()
-            break
-        # The model's content goes back unchanged: newer models need their thought signatures.
-        contents.append(content)
-        responses = []
-        for call in calls:
-            tool_calls += 1
-            if tool_calls > MAX_TOOL_CALLS:
-                result = {"error": "Maximum aantal tool-aanroepen bereikt; geef nu je antwoord."}
-            else:
-                result = runner.run(call.get("name", ""), call.get("args") or {})
-            responses.append({"functionResponse": {"name": call.get("name", ""), "response": _jsonable(result)}})
-        contents.append({"role": "user", "parts": responses})
+    reply_text = run_agent(cfg, system, contents, runner, log)
 
     reply = AiMessage(person_id=user.id, role="assistant", text=reply_text or EMPTY_REPLY)
     db.add(reply)
     db.commit()
     db.refresh(reply)
     return user_message, reply
+
+
+def run_agent(
+    cfg: AiConfig,
+    system: list[str],
+    contents: list[dict],
+    runner: "ToolRunner",
+    log: ai_monitoring.CallContext | None,
+    *,
+    extra_tools: list[dict] | None = None,
+    run_extra=None,
+) -> str:
+    """Let the model answer the last message of contents, running its tool calls (REQ-BE-085, 088).
+
+    contents is extended with the model's turns and the tool results, so a caller that keeps it has the
+    whole exchange. A call to one of extra_tools goes to run_extra(name, args) instead of the runner
+    (a voice device's tools, REQ-BE-127). Returns the answer's text."""
+    extra_names = {tool["name"] for tool in extra_tools or []}
+    tool_calls = 0
+    while True:
+        content = generate(
+            cfg, system, contents, allow_tools=tool_calls < MAX_TOOL_CALLS, log=log, extra_tools=extra_tools
+        )
+        calls = [part["functionCall"] for part in content["parts"] if "functionCall" in part]
+        if not calls or tool_calls >= MAX_TOOL_CALLS:
+            text = "".join(part.get("text", "") for part in content["parts"] if not part.get("thought")).strip()
+            contents.append({"role": "model", "parts": [{"text": text or EMPTY_REPLY}]})
+            return text
+        # The model's content goes back unchanged: newer models need their thought signatures.
+        contents.append(content)
+        responses = []
+        for call in calls:
+            tool_calls += 1
+            name, args = call.get("name", ""), call.get("args") or {}
+            if tool_calls > MAX_TOOL_CALLS:
+                result = {"error": "Maximum aantal tool-aanroepen bereikt; geef nu je antwoord."}
+            elif name in extra_names and run_extra is not None:
+                result = run_extra(name, args)
+            else:
+                result = runner.run(name, args)
+            responses.append({"functionResponse": {"name": name, "response": _jsonable(result)}})
+        contents.append({"role": "user", "parts": responses})
 
 
 def _jsonable(value):

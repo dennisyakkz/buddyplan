@@ -28,7 +28,7 @@ class FakeGemini:
         self.turns.append({"role": "model", "parts": [{"functionCall": {"name": name, "args": args}}]})
         return self
 
-    def _generate(self, cfg, system, contents, *, allow_tools, log=None):
+    def _generate(self, cfg, system, contents, *, allow_tools, log=None, extra_tools=None):
         self.requests.append({"system": list(system), "contents": list(contents), "allow_tools": allow_tools})
         if not self.turns:
             return {"role": "model", "parts": [{"text": "klaar"}]}

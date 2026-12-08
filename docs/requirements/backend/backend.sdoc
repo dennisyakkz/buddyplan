@@ -30,7 +30,7 @@ Requirements for the FastAPI backend and web admin in ``backend/``, split into o
      - REQ-BE-030 .. 039
    * - Agenda
      - ``agenda.sdoc``
-     - REQ-BE-040 .. 049, REQ-BE-051
+     - REQ-BE-040 .. 049, REQ-BE-051, REQ-BE-110 .. 119
    * - Wall dashboard upgrades
      - ``wall_tablet_upgrades.sdoc``
      - REQ-BE-050, 052 .. 059
@@ -46,6 +46,9 @@ Requirements for the FastAPI backend and web admin in ``backend/``, split into o
    * - Push notifications
      - ``push_notifications.sdoc``
      - REQ-BE-100 .. 109
+   * - Voice assistant
+     - ``voice.sdoc``
+     - REQ-BE-120 .. 130
    * - General
      - ``general.sdoc``
      - REQ-BE-070 .. 079
@@ -82,6 +85,9 @@ FILE: ai_monitoring.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: push_notifications.sdoc
+
+[DOCUMENT_FROM_FILE]
+FILE: voice.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: general.sdoc

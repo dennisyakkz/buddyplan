@@ -687,3 +687,25 @@ RELATIONS:
   ROLE: Verifies
 
 [[/SECTION]]
+
+[VERIFICATION]
+UID: VER-ECH-040
+METHOD: Test
+TITLE: Voice login for the OS
+STATEMENT: >>>
+Against the fake server under protocol 3:
+
+- the app writes ``auth.json`` with mode 0600 and only ``format``, ``app`` and ``voice`` (url, token, expires_at), with the voice token and not the app's own;
+- it fetches a new token after half the lifetime (fake clock);
+- it removes the file when voice is not available, after a logout and after a change of server.
+
+Under protocol 2 there is no ``auth.json``.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/voice_test.go: TestVoiceAuthWritten, TestVoiceAuthRenewed, TestVoiceAuthRemoved, TestNoVoiceAuthBeforeProtocol3
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-040
+  ROLE: Verifies
+
