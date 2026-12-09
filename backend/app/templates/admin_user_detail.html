@@ -72,6 +72,7 @@
     <button class="tab-btn active" data-tab="calendars">Kalenders</button>
     <button class="tab-btn" data-tab="tasks">Agenda &amp; Taken</button>
     <button class="tab-btn" data-tab="devices">Apparaten</button>
+    <button class="tab-btn" data-tab="ai-training">AI trainen</button>
 </div>
 
 <section class="tab-panel active" id="tab-calendars">
@@ -165,6 +166,25 @@
         <h2>Ingelogde apparaten</h2>
         <p class="hint">Apparaten waar deze gebruiker mee is ingelogd op de mobiele app of het dashboard.</p>
         <ul id="device-list" class="feed-list"></ul>
+    </div>
+</section>
+
+<section class="tab-panel" id="tab-ai-training">
+    <div class="settings-section">
+        <h2>AI trainen</h2>
+        <p class="hint">
+            Wie de AI mag trainen, opent onder Persoonlijk de pagina 'AI trainen'. Daar luistert diegene naar
+            opgenomen spraakbeurten en vult in wat er gezegd en bedoeld werd. Ook een beheerder heeft dit recht alleen als het hier aan staat.
+        </p>
+        <div class="toggle">
+            <div>
+                <div style="font-weight:600;font-size:15px">Mag de AI trainen</div>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="can-train-ai">
+                <span class="slider"></span>
+            </label>
+        </div>
     </div>
 </section>
 {% endblock %}

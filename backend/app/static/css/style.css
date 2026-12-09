@@ -1472,3 +1472,26 @@ body {
 /* Tasks waiting for approval (REQ-BE-038) */
 .todo-tile.waiting { opacity: 0.75; border-style: dashed; }
 .todo-waiting { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }
+
+/* AI trainen (REQ-BE-145) */
+.training-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.training-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.training-card.open { border-color: var(--primary); }
+.training-head { display: grid; grid-template-columns: auto minmax(160px, 1fr) minmax(220px, 300px) 2fr; gap: 12px; align-items: center; }
+.training-toggle { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 4px; border-radius: 8px; }
+.training-toggle:hover { color: var(--primary); background: var(--accent-light); }
+.training-when { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+.training-audio audio { width: 100%; height: 36px; }
+.training-text { font-size: 15px; }
+.training-summary { margin: 8px 0 0 44px; font-size: 14px; color: var(--text-muted); }
+.training-body { margin: 12px 0 0 44px; }
+.training-body textarea { width: 100%; }
+.training-empty { margin-top: 24px; }
+.training-count { font-weight: 400; color: var(--text-muted); }
+.training-reasons { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 18px; }
+.training-reasons label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+@media (max-width: 800px) {
+    .training-head { grid-template-columns: auto 1fr; }
+    .training-audio, .training-text { grid-column: 2; }
+}
+.consent-check { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 14px; }

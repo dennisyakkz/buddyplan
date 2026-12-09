@@ -1,0 +1,177 @@
+[DOCUMENT]
+TITLE: Voice data and intents
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the requirements in ``docs/requirements/backend/voice_data.sdoc`` are verified.
+<<<
+
+[VERIFICATION]
+UID: VER-BE-072
+METHOD: Test
+TITLE: Voice data collection off by default
+STATEMENT: >>>
+With collection off, a failing voice turn keeps nothing and no audio file is written; with collection on, the same turn is kept.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_nothing_kept_while_off, test_problem_turn_kept_while_on
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-073
+METHOD: Test
+TITLE: Consent and collection settings
+STATEMENT: >>>
+Switching collection on without consent is refused; with consent, who and when are recorded and returned; retention and sample share are checked against their ranges; switching off stops new turns being kept and keeps the old; 'Alle spraakdata wissen' deletes every turn and file.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_consent_required, test_collection_settings, test_switch_off_keeps_old_turns, test_delete_all_voice_data
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-141
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-074
+METHOD: Test
+TITLE: Problem turns
+STATEMENT: >>>
+With fake speech services and a fake model: nothing heard, a failed turn, the AI buddy's not-understood tool (for the turn and for the previous turn), a similar turn within 60 seconds and a cancelled answer each keep the turn with that reason; a sample share of 100 % keeps a turn without a problem marked as sample, 0 % keeps none.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_reason_nothing_heard, test_reason_failed, test_reason_not_understood, test_reason_repeated, test_reason_repeated_only_within_a_minute, test_reason_stopped, test_sample
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-142
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-075
+METHOD: Test
+TITLE: What a kept turn holds
+STATEMENT: >>>
+A kept turn has the audio as sent (as a file in the data directory), the text, device, user, reasons, answer, tool calls and intents given; nothing of it is in the AI call log.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_kept_turn_contents, test_audio_not_in_ai_log
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-143
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-076
+METHOD: Test
+TITLE: Right to train the AI
+STATEMENT: >>>
+A user without the right, and an administrator without it, get 403 on the turns and the audio; an administrator gives the right on the tab 'AI trainen' (also to themselves), after which it is allowed; only an administrator can change the right.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_training_right
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-144
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-077
+METHOD: Test
+TITLE: The page 'AI trainen'
+STATEMENT: >>>
+The menu item shows only with the right; new turns are under 'Te verwerken'; the audio is served; 'Opslaan' stores both texts with who and when and moves the turn to 'Verwerkt', where it can be saved again; 'Verwijderen' without a reason is refused; 'Foutieve aanroep' moves the turn to 'Verwerkt' with its audio and text, marked as such; 'Niet relevant' deletes the turn and its audio file; the page is served with its Dutch labels.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_menu_item, test_turn_tabs, test_process_turn, test_delete_turn_needs_reason, test_training_page
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-145
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-078
+METHOD: Test
+TITLE: Retention of voice data
+STATEMENT: >>>
+The clean-up deletes the audio of turns older than the retention period; unprocessed turns go with it, processed turns keep their texts.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_retention
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-146
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-079
+METHOD: Test
+TITLE: Intents
+STATEMENT: >>>
+A processed turn with a 'Bedoeling' is an intent, with its speech to text text and corrected text; one without a 'Bedoeling', or marked 'Foutieve aanroep', is not.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_intents_from_processed_turns
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-147
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-080
+METHOD: Test
+TITLE: Intents given to the AI buddy
+STATEMENT: >>>
+In chat and by voice, the system prompt has the intents after the agent's own rules, at most the 50 most recently saved, each with its phrase, corrected text and meaning; the intents given are recorded with the AI call and with a kept turn.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_intents_given, test_intents_limit, test_intents_recorded
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-148
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-081
+METHOD: Test
+TITLE: Testing speech to text settings
+STATEMENT: >>>
+With a fake speech to text service, processed turns are run with two settings and the word error rate is reported per setting, overall and per user of the voice token; turns without a corrected text are skipped; the better setting can be saved.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_stt_settings_test, test_save_tested_setting
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-149
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-082
+METHOD: Test
+TITLE: Intents chosen by likeness
+STATEMENT: >>>
+With fake embeddings, the 5 intents most like the message in meaning or in spelling are given, not the most recent.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_intents_by_likeness
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-131
+  ROLE: Verifies

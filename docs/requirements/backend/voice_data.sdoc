@@ -1,0 +1,198 @@
+[DOCUMENT]
+TITLE: Voice data and intents
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Requirements for collecting voice turns that went wrong, processing them, and using what is learned to make the voice assistant (REQ-BE-120) understand people with atypical speech (for example a different articulation, some stuttering) or a limited vocabulary (for example a developmental language disorder, or little Dutch). UIDs: REQ-BE-140 .. 149.
+
+An instance serves one household for now, so consent is given for the whole instance, and a turn is recorded with the user the device is logged in as. Linking a device to a person, recognising the speaker, and exporting data for training outside the instance are later work and not described here.
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-140
+STATUS: Active
+TITLE: Voice data collection
+STATEMENT: >>>
+The backend shall be able to keep voice turns that went wrong, with their audio, so that users who train the AI (REQ-BE-144) can correct what speech to text made of it and note what was meant (intents, REQ-BE-147).
+
+Collection is off until an administrator switches it on and gives consent for the instance (REQ-BE-141). While it is off, no audio is kept (REQ-BE-129).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-120
+
+[REQUIREMENT]
+UID: REQ-BE-141
+STATUS: Active
+TITLE: Consent and collection settings
+STATEMENT: >>>
+On the tab 'Voice assistant' (REQ-BE-121), in a part 'Spraakdata verzamelen', an administrator shall be able to set:
+
+- collection on or off. Switching it on requires ticking a consent statement on behalf of the people who use the instance's devices; the backend records who gave consent and when, and shows it;
+- the retention period in days (default 180, from 1 to 3650; REQ-BE-146);
+- the share of turns without a problem that is kept as well (default 5 %, from 0 to 100 %; REQ-BE-142).
+
+The part states what is kept (the audio and text of the turns), where (on this server only), who can listen (the users with the right of REQ-BE-144) and for how long. Switching collection off stops keeping new turns; turns already kept stay until their retention ends or they are deleted. A button 'Alle spraakdata wissen' deletes every kept turn and its audio after a confirmation.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+- TYPE: Parent
+  VALUE: REQ-BE-121
+
+[REQUIREMENT]
+UID: REQ-BE-142
+STATUS: Active
+TITLE: Problem turns
+STATEMENT: >>>
+While collection is on, the backend shall keep a voice turn as a problem turn when one of these happens, and record which (a turn can have several):
+
+- **nothing heard:** speech to text returned no text (REQ-BE-125);
+- **failed:** speech to text, the AI buddy or text to speech failed (``response.done`` with status ``failed``);
+- **not understood:** the AI buddy marks the turn because it did not understand the request, or the previous turn of the connection because the user says the answer was not what they meant. For this the AI buddy gets a tool of its own in voice turns, with the reason as an argument;
+- **repeated:** the next turn of the same connection starts within 60 seconds and its text is much like this turn's;
+- **stopped:** the user stopped the answer (``response.cancel``, REQ-BE-129).
+
+Of the other turns, the share set in REQ-BE-141 is kept at random as a sample, marked as such.
+<<<
+RATIONALE: >>>
+Problem turns show what goes wrong. The sample also shows speech to text mistakes that no signal catches, and gives turns that went right to check that a change of setting breaks nothing (REQ-BE-149).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+
+[REQUIREMENT]
+UID: REQ-BE-143
+STATUS: Active
+TITLE: What a kept turn holds
+STATEMENT: >>>
+A kept turn shall hold:
+
+- the audio as the backend received it;
+- the text speech to text made of it, and the alternatives when the service gave them;
+- when it was, the device, and the user of the voice token (REQ-BE-123);
+- the reasons it was kept (REQ-BE-142);
+- the AI buddy's answer as text, the tools it called with their arguments, and the intents it was given (REQ-BE-148).
+
+The audio is stored as a file in the backend's data directory, not in the database and not in the AI call log (REQ-BE-091). It is sent to no one but the speech to text service: at the turn itself, and when an administrator tests settings (REQ-BE-149).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+
+[REQUIREMENT]
+UID: REQ-BE-144
+STATUS: Active
+TITLE: Right to train the AI
+STATEMENT: >>>
+In user management, a tab 'AI trainen' after the tab 'Apparaten' shall let an administrator give a user the right to train the AI, or take it away. Only users with that right can open the page 'AI trainen' (REQ-BE-145), listen to kept turns and process them. Being an administrator does not give the right by itself; an administrator can give it to themselves. Every other request for kept turns or their audio answers HTTP 403 (REQ-BE-022).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+- TYPE: Parent
+  VALUE: REQ-BE-022
+
+[REQUIREMENT]
+UID: REQ-BE-145
+STATUS: Active
+TITLE: The page 'AI trainen'
+STATEMENT: >>>
+For a user with the right of REQ-BE-144, the personal menu of the web interface shall have an item 'AI trainen', below 'Profiel' and above the admin items and 'Uitloggen'. It opens a page with two tabs:
+
+- **'Te verwerken':** every new kept turn, newest first;
+- **'Verwerkt':** the turns that were saved, newest first.
+
+Each turn shows the date and time, the device, a player for its audio, and the text speech to text made of it. A turn can be opened, showing two free text fields:
+
+- 'Gecorrigeerde spraakherkenning': what speech to text should have made of it;
+- 'Bedoeling': what the speaker meant.
+
+Either may be left empty. 'Opslaan' stores both, with who saved it and when, and moves the turn to 'Verwerkt'; a turn in 'Verwerkt' can be opened and saved again. 'Verwijderen' asks for a reason:
+
+- **'Foutieve aanroep'** (for example the wake word was heard by mistake): the turn keeps its audio and text, moves to 'Verwerkt' marked 'Foutieve aanroep', and is not used further (not as an intent, REQ-BE-147, and not in REQ-BE-149);
+- **'Niet relevant'** (for example a user playing with the assistant): the turn is deleted entirely, with its audio and texts.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+
+[REQUIREMENT]
+UID: REQ-BE-146
+STATUS: Active
+TITLE: Retention of voice data
+STATEMENT: >>>
+The backend shall delete the audio of a kept turn once the retention period set in REQ-BE-141 has passed since the turn, whether it was processed or not. A turn that is still to be processed is deleted with it; a processed turn keeps its texts, so its intent (REQ-BE-147) stays.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+
+[REQUIREMENT]
+UID: REQ-BE-147
+STATUS: Active
+TITLE: Intents
+STATEMENT: >>>
+An intent is a processed turn (REQ-BE-145) with a 'Bedoeling', other than one marked 'Foutieve aanroep': the phrase as speech to text made it, the corrected text if there is one, and what was meant. Intents apply to all persons; intents for one person wait for devices that can be linked to a person.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+
+[REQUIREMENT]
+UID: REQ-BE-148
+STATUS: Active
+TITLE: Intents given to the AI buddy
+STATEMENT: >>>
+For each message to the AI buddy, by voice and in chat (REQ-BE-080), the backend shall give it the intents (REQ-BE-147), at most the 50 saved most recently, after its own system prompt and marked as examples of what was meant before. For each intent it gives the phrase as speech to text made it, the corrected text if there is one, and what was meant. The AI buddy's own rules go first, and it may ignore an example that does not fit. The intents given are recorded with the AI call (REQ-BE-091) and with a kept turn (REQ-BE-143).
+<<<
+RATIONALE: >>>
+The backend gives the intents before the AI buddy answers, instead of offering a tool to look them up: a model that misreads a request is usually sure of itself and would not look. While the list is short, giving all of it is simplest; choosing by likeness (REQ-BE-131) comes when it grows.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+- TYPE: Parent
+  VALUE: REQ-BE-080
+
+[REQUIREMENT]
+UID: REQ-BE-149
+STATUS: Draft
+TITLE: Testing speech to text settings
+STATEMENT: >>>
+An administrator shall be able to run the audio of processed turns that have a corrected text (REQ-BE-145) through speech to text again, with the current settings and with other settings the service offers (for example a word list or alternatives), and see per setting the share of words recognised wrongly, overall and per user of the voice token. A setting that does better can be saved as the voice setting (REQ-BE-121).
+<<<
+RATIONALE: >>>
+Settings are chosen by measuring them on the instance's own users, not by feel.
+<<<
+COMMENT: >>>
+Which Azure settings can be used through the REST API for short audio, and which need the Speech SDK or another API, is to be worked out when this is built.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-140
+- TYPE: Parent
+  VALUE: REQ-BE-122
+
+[REQUIREMENT]
+UID: REQ-BE-131
+STATUS: Draft
+TITLE: Intents chosen by likeness
+STATEMENT: >>>
+Instead of the most recent intents (REQ-BE-148), the backend shall give the AI buddy the intents most like the message, alike in meaning or in spelling, at most 5.
+<<<
+RATIONALE: >>>
+Spelling matters as well as meaning, because speech to text turns atypical speech into odd words.
+<<<
+COMMENT: >>>
+Later work, for when the list of intents outgrows what REQ-BE-148 gives. Likeness in meaning needs an embedding of each intent and of the message; those calls go to the AI service and are recorded in the AI call log like its other calls. The block REQ-BE-140 .. 149 is full, so this takes the next free number (index of backend.sdoc).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-148

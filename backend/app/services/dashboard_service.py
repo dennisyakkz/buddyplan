@@ -841,6 +841,7 @@ class PersonService:
             ),
             "can_login": person.can_login,
             "tasks_enabled": getattr(person, "tasks_enabled", False),
+            "can_train_ai": bool(getattr(person, "can_train_ai", False)),  # REQ-BE-144
         }
 
     def list_agenda_managers(self, owner_person_id: int) -> list[Person]:

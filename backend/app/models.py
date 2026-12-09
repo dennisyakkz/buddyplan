@@ -26,6 +26,8 @@ class Person(Base):
     tasks_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     # 'Bevestiging vragen voor afmelden' (REQ-BE-034)
     task_approval_required: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # REQ-BE-144: may process kept voice turns on the page 'AI trainen'
+    can_train_ai: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -403,6 +405,8 @@ class AiCall(Base):
     # Speech calls (REQ-BE-130): milliseconds of audio heard, characters spoken
     audio_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     characters: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # REQ-BE-148: the ids of the intents (voice turns) given with the call, as JSON
+    intent_ids: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class VoiceConfig(Base):
@@ -421,6 +425,12 @@ class VoiceConfig(Base):
     tts_region: Mapped[str | None] = mapped_column(String(50), nullable=True)
     language: Mapped[str] = mapped_column(String(20), default="nl-NL", server_default="nl-NL")
     voice: Mapped[str] = mapped_column(String(100), default="nl-NL-FennaNeural", server_default="nl-NL-FennaNeural")
+    # Voice data collection (REQ-BE-141)
+    collect_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    consent_person_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    retention_days: Mapped[int] = mapped_column(Integer, default=180, server_default="180")
+    sample_percent: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
@@ -436,6 +446,35 @@ class VoiceToken(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class VoiceTurn(Base):
+    """A kept voice turn (REQ-BE-142, 143), processed on the page 'AI trainen' (REQ-BE-145)."""
+
+    __tablename__ = "voice_turns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    person_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    api_token_id: Mapped[int | None] = mapped_column(
+        ForeignKey("person_api_tokens.id", ondelete="SET NULL"), nullable=True
+    )
+    device_name: Mapped[str] = mapped_column(String(200), default="")
+    audio_file: Mapped[str | None] = mapped_column(String(100), nullable=True)  # in DATA_DIR/voice-turns
+    audio_ms: Mapped[int] = mapped_column(Integer, default=0)
+    transcript: Mapped[str] = mapped_column(Text, default="")
+    alternatives: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON, when the service gave them
+    reasons: Mapped[str] = mapped_column(String(200), default="")  # comma separated; "" for a sample
+    sample: Mapped[bool] = mapped_column(Boolean, default=False)
+    agent_note: Mapped[str | None] = mapped_column(Text, nullable=True)  # the AI buddy's reason (not understood)
+    answer: Mapped[str] = mapped_column(Text, default="")
+    tool_calls: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON
+    intent_ids: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)  # open, processed, wrong_call
+    corrected_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    meaning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    processed_by: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
 
 
 class AiModelPrice(Base):

@@ -795,8 +795,11 @@ def send_message(db: Session, user, text: str, now: datetime | None = None) -> t
         {"role": "user" if m.role == "user" else "model", "parts": [{"text": m.text}]} for m in reversed(history)
     ]
     system = [effective_system_prompt(cfg), context_text(db, user, now)]
+    intent_ids = add_intents(db, system)
     runner = ToolRunner(db, user, user_message.id)
-    log = ai_monitoring.CallContext(person_id=user.id, message_id=user_message.id, activity="chat")
+    log = ai_monitoring.CallContext(
+        person_id=user.id, message_id=user_message.id, activity="chat", intent_ids=intent_ids
+    )
     reply_text = run_agent(cfg, system, contents, runner, log)
 
     reply = AiMessage(person_id=user.id, role="assistant", text=reply_text or EMPTY_REPLY)
@@ -804,6 +807,16 @@ def send_message(db: Session, user, text: str, now: datetime | None = None) -> t
     db.commit()
     db.refresh(reply)
     return user_message, reply
+
+
+def add_intents(db: Session, system: list[str]) -> list[int]:
+    """REQ-BE-148: the intents go after the AI buddy's own rules; returns their ids."""
+    from app.services.voice import data as voice_data
+
+    text, ids = voice_data.intents_prompt(db)
+    if text:
+        system.append(text)
+    return ids
 
 
 def run_agent(

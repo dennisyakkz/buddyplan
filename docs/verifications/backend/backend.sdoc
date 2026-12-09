@@ -45,4 +45,7 @@ FILE: push_notifications.sdoc
 FILE: voice.sdoc
 
 [DOCUMENT_FROM_FILE]
+FILE: voice_data.sdoc
+
+[DOCUMENT_FROM_FILE]
 FILE: general.sdoc
