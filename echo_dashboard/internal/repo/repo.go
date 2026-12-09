@@ -96,6 +96,13 @@ func (r *Repo) cachedLocked(viewMonday string) (data.Dashboard, bool) {
 	return r.forWeek(best)
 }
 
+// Week gives the cached dashboard of exactly the week of monday, false when it is not cached.
+func (r *Repo) Week(monday string) (data.Dashboard, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.forWeek(monday)
+}
+
 // Sync checks the server's etag and, when anything changed, the day changed or force is set, reloads
 // every week worth keeping plus today's window (REQ-DSH-001, REQ-DSH-002). The etag is read before the
 // data, so a change made during the download is picked up by the next sync.

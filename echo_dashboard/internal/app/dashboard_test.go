@@ -2,6 +2,7 @@ package app
 
 import (
 	"image"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,11 +21,17 @@ func (d *device) swipe(from, to image.Point) {
 }
 
 // loggedInTo starts an app logged in to srv and connected to a device, with the first data shown.
-func loggedInTo(t *testing.T, srv *fakeserver.Server, st store.Settings) (*running, *device) {
+func loggedInTo(t *testing.T, srv *fakeserver.Server, st store.Settings, opts ...func(*Options)) (*running, *device) {
+	t.Helper()
+	return loggedInWith(t, srv, st, show8, opts...)
+}
+
+// loggedInWith is loggedInTo on a device that greets with hello.
+func loggedInWith(t *testing.T, srv *fakeserver.Server, st store.Settings, hello host.Hello, opts ...func(*Options)) (*running, *device) {
 	t.Helper()
 	st.ServerURL, st.Token, st.LoggedInAs, st.DeviceID = srv.URL, "tok", "Ouder", "d"
-	r := start(t, &st)
-	d := dial(t, r.socket, show8)
+	r := start(t, &st, opts...)
+	d := dial(t, r.socket, hello)
 	d.next()
 	r.eventually(t, "first data", func() bool { return r.app.hasData && r.app.syncState == syncer.Connected })
 	return r, d
@@ -246,4 +253,63 @@ func TestSessionExpired(t *testing.T) {
 	r.eventually(t, "login", func() bool {
 		return r.app.view == viewSettings && r.app.set.tab == tabConnectie && !r.app.dash.expired
 	})
+}
+
+// VER-ECH-007 (REQ-ECH-007): on the Echo Show 5 the agenda shows today and the next two days, moves
+// three days at a time, also across a week's end, comes back to today, follows a new day, and opens a
+// day's view.
+func TestThreeDaysOnShow5(t *testing.T) {
+	srv := fakeserver.New("tok")
+	defer srv.Close()
+	srv.Persons = []string{"Kind"} // the fake has an item on every Monday
+	var clock atomic.Pointer[time.Time]
+	now := time.Now()
+	clock.Store(&now)
+	r, d := loggedInWith(t, srv, store.Settings{}, show5, func(o *Options) {
+		o.Now = func() time.Time { return *clock.Load() }
+	})
+	today := data.Today(now)
+	shows := func(start string) func() bool {
+		return func() bool {
+			days := r.app.dashboard.WeekDays
+			if r.app.viewStart() != start || len(days) != ShownDays {
+				return false
+			}
+			for i, day := range days {
+				if day.ISO != data.AddDays(start, i) {
+					return false
+				}
+				monday := data.WeekdayIndex(day.ISO) == 0
+				if items := r.app.dashboard.Calendar[0].EventsForDay(i); (len(items) > 0) != monday {
+					return false // a Monday's item in its own column only
+				}
+			}
+			return true
+		}
+	}
+	r.eventually(t, "today first", shows(today))
+	d.tap(r.hit(t, "week-next"))
+	r.eventually(t, "the next three days", shows(data.AddDays(today, 3)))
+	d.tap(r.hit(t, "week-next"))
+	r.eventually(t, "three more, across a week's end", shows(data.AddDays(today, 6)))
+	d.tap(r.hit(t, "week-today"))
+	r.eventually(t, "today again", shows(today))
+	d.tap(r.hit(t, "week-prev"))
+	r.eventually(t, "the three days before", shows(data.AddDays(today, -3)))
+	d.swipe(image.Pt(800, 300), image.Pt(500, 310))
+	r.eventually(t, "swiped to today", shows(today))
+	d.swipe(image.Pt(500, 300), image.Pt(800, 290))
+	r.eventually(t, "swiped back", shows(data.AddDays(today, -3)))
+
+	d.tap(r.hit(t, "day:1"))
+	r.eventually(t, "the day view", func() bool { return r.app.dash.day != nil && r.app.dash.day.day.ISO == data.AddDays(today, -2) })
+	d.tap(r.hit(t, "day-back"))
+
+	// A new day while today is first: the days move along.
+	d.tap(r.hit(t, "week-today"))
+	r.eventually(t, "today", shows(today))
+	tomorrow := now.Add(24 * time.Hour)
+	clock.Store(&tomorrow)
+	r.onLoop(r.app.checkDay)
+	r.eventually(t, "tomorrow first", shows(data.AddDays(today, 1)))
 }

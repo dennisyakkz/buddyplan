@@ -30,7 +30,8 @@ const (
 	msgSessionExpired = "Sessie verlopen, u moet opnieuw inloggen."
 )
 
-// Layout of the 1280×800 screen: a quarter for the tasks, the rest for the agenda, as on the tablet.
+// Layout of the 1280×800 screen: a quarter for the tasks, the rest for the agenda, as on the tablet. The
+// Echo Show 5 gives the tasks a third and has lower day rows (REQ-ECH-019).
 const (
 	edge      = 24 // controls stay clear of the OS's edges (REQ-ECH-012)
 	panelGap  = 12
@@ -38,6 +39,7 @@ const (
 	tileH     = 88
 	tileGap   = 8
 	dayRowH   = 112
+	dayRowH5  = 88
 	dotsH     = 24
 )
 
@@ -64,52 +66,150 @@ type dayView struct {
 	touched time.Time
 }
 
-// todayMonday is the Monday of the OS's today; viewMonday the Monday of the week on screen. They are
-// called from the syncer's goroutine too.
+// ShownDays is how many days the agenda shows on the Echo Show 5, from today at first (REQ-ECH-007).
+const ShownDays = 3
+
+// todayMonday is the Monday of the OS's today; viewMonday the Monday of the week on screen, or of the
+// first of the days on screen on the Echo Show 5. They are called from the syncer's goroutine too.
 func (a *App) todayMonday() string { return data.MondayOf(data.Today(a.now())) }
 
 func (a *App) viewMonday() string {
+	if a.threeDays.Load() {
+		return data.MondayOf(a.viewStart())
+	}
 	if w := a.viewWeek.Load(); w != nil && *w != "" {
 		return *w
 	}
 	return a.todayMonday() // the current week, also after a new week starts
 }
 
-// showWeek shows the week of monday: at once from the cache, then from the server (REQ-DSH-024).
-func (a *App) showWeek(monday string) {
-	a.closeDayView()
-	w := monday
-	if monday == a.todayMonday() {
-		w = ""
+// viewStart is the first of the days on screen on the Echo Show 5: today, also after a new day starts,
+// until the user moves on.
+func (a *App) viewStart() string {
+	if d := a.viewDay.Load(); d != nil && *d != "" {
+		return *d
 	}
-	a.viewWeek.Store(&w)
-	a.background(func() func() {
-		if d, ok := a.repo.Cached(monday); ok {
-			a.post(func() { a.applyWeek(monday, d) })
+	return data.Today(a.now())
+}
+
+// agendaView is what the agenda shows: a week by its Monday, or ShownDays days from a date.
+type agendaView struct {
+	days  bool
+	start string
+}
+
+func (a *App) currentView() agendaView {
+	if a.threeDays.Load() {
+		return agendaView{days: true, start: a.viewStart()}
+	}
+	return agendaView{start: a.viewMonday()}
+}
+
+// cachedView is v from the cache; off the loop.
+func (a *App) cachedView(v agendaView) (data.Dashboard, bool) {
+	if !v.days {
+		return a.repo.Cached(v.start)
+	}
+	return data.Days(v.start, ShownDays, a.repo.Week)
+}
+
+// loadView is v from the cache, or else from the server; off the loop.
+func (a *App) loadView(v agendaView) (data.Dashboard, bool) {
+	if !v.days {
+		return a.repo.LoadWeek(a.ctx, v.start)
+	}
+	seen := map[string]bool{}
+	for i := range ShownDays {
+		if m := data.MondayOf(data.AddDays(v.start, i)); !seen[m] {
+			seen[m] = true
+			a.repo.LoadWeek(a.ctx, m)
 		}
-		d, ok := a.repo.LoadWeek(a.ctx, monday)
+	}
+	return a.cachedView(v)
+}
+
+// showView shows v: at once from the cache, then from the server (REQ-DSH-024, REQ-ECH-007).
+func (a *App) showView(v agendaView) {
+	a.closeDayView()
+	if v.days {
+		d := v.start
+		if d == data.Today(a.now()) {
+			d = ""
+		}
+		a.viewDay.Store(&d)
+	} else {
+		w := v.start
+		if w == a.todayMonday() {
+			w = ""
+		}
+		a.viewWeek.Store(&w)
+	}
+	a.background(func() func() {
+		if d, ok := a.cachedView(v); ok {
+			a.post(func() { a.applyView(v, d) })
+		}
+		d, ok := a.loadView(v)
 		if !ok {
 			return nil
 		}
-		return func() { a.applyWeek(monday, d) }
+		return func() { a.applyView(v, d) }
 	})
 }
 
-func (a *App) applyWeek(monday string, d data.Dashboard) {
-	if a.viewMonday() != monday {
+// reloadView shows the current view again from the cache.
+func (a *App) reloadView() {
+	v := a.currentView()
+	a.background(func() func() {
+		d, ok := a.cachedView(v)
+		if !ok {
+			return nil
+		}
+		return func() { a.applyView(v, d) }
+	})
+}
+
+func (a *App) applyView(v agendaView, d data.Dashboard) {
+	if a.currentView() != v {
 		return // the user moved on
 	}
 	a.dashboard, a.hasData, a.dirty = d, true, true
 }
 
-func (a *App) moveWeek(by int) { a.showWeek(data.AddWeeks(a.viewMonday(), by)) }
+// setThreeDays switches the agenda between the week and three days, for the screen's size; a switch
+// starts again at today.
+func (a *App) setThreeDays(on bool) {
+	if a.threeDays.Load() == on {
+		return
+	}
+	a.threeDays.Store(on)
+	a.closeDayView()
+	empty := ""
+	a.viewWeek.Store(&empty)
+	a.viewDay.Store(&empty)
+	a.reloadView()
+}
+
+// moveWeek goes by weeks, or by three days at a time on the Echo Show 5.
+func (a *App) moveWeek(by int) {
+	v := a.currentView()
+	if v.days {
+		a.showView(agendaView{days: true, start: data.AddDays(v.start, by*ShownDays)})
+		return
+	}
+	a.showView(agendaView{start: data.AddWeeks(v.start, by)})
+}
 
 func (a *App) goToToday() {
-	if a.viewMonday() == a.todayMonday() {
+	v := a.currentView()
+	today := agendaView{start: a.todayMonday()}
+	if v.days {
+		today = agendaView{days: true, start: data.Today(a.now())}
+	}
+	if v == today {
 		a.closeDayView()
 		return
 	}
-	a.showWeek(a.todayMonday())
+	a.showView(today)
 }
 
 // refresh syncs now, forced (REQ-DSH-027).
@@ -126,14 +226,7 @@ func (a *App) checkDay() {
 	}
 	a.tracker.MarkShown()
 	a.dirty = true
-	monday := a.viewMonday()
-	a.background(func() func() {
-		d, ok := a.repo.Cached(monday)
-		if !ok {
-			return nil
-		}
-		return func() { a.applyWeek(monday, d) }
-	})
+	a.reloadView() // on the Echo Show 5 the days move along when today was first (REQ-ECH-007)
 	a.refresh()
 }
 
@@ -174,6 +267,11 @@ func (a *App) touched() {
 
 // swipe handles a swipe on the dashboard: weeks over the calendar, pages over the tasks or the day.
 func (a *App) swipe(g Gesture) bool {
+	if a.view == viewSettings && a.pin == nil && a.upd.offer == nil && a.set.tab == tabTaken &&
+		g.At.In(a.set.usersArea) && (g.Kind == SwipeUp || g.Kind == SwipeDown) {
+		a.set.usersPage += pageStep(g) // the persons a page at a time (REQ-ECH-019)
+		return true
+	}
 	if a.view != viewHome || a.pin != nil || a.dash.popup != nil || a.dash.expired {
 		return false
 	}
@@ -220,14 +318,14 @@ func (a *App) complete(t data.TodoItem) {
 		res := a.repo.Complete(a.ctx, t.ID)
 		var d data.Dashboard
 		var ok bool
-		monday := a.viewMonday()
+		v := a.currentView()
 		if res == data.CompletedDone || res == data.CompletedWaiting {
-			d, ok = a.repo.Cached(monday)
+			d, ok = a.cachedView(v)
 		}
 		return func() {
 			delete(a.dash.override, t.ID)
 			if ok {
-				a.applyWeek(monday, d)
+				a.applyView(v, d)
 			}
 			if msg := data.MessageAfter(res); msg != "" {
 				a.showToast(msg)
@@ -323,6 +421,9 @@ func (a *App) drawHome(c *ui.Canvas, th ui.Theme) {
 	c.Fill(b, th.Background)
 	in := b.Inset(edge)
 	leftW := (in.Dx() - panelGap) / 4
+	if compact(b) {
+		leftW = (in.Dx() - panelGap) / 3 // a third for the tasks on the Echo Show 5 (REQ-ECH-019)
+	}
 	left := image.Rect(in.Min.X, in.Min.Y, in.Min.X+leftW, in.Max.Y)
 	right := image.Rect(left.Max.X+panelGap, in.Min.Y, in.Max.X, in.Max.Y)
 	c.RoundRect(left, 16, th.Panel)
@@ -503,8 +604,9 @@ func (a *App) drawAgenda(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 func (a *App) drawWeek(c *ui.Canvas, th ui.Theme, g image.Rectangle) {
 	d := a.dashboard
 	today := a.tracker.MarkShown()
-	unit := float64(g.Dx()) / 7.8
-	colX := func(i int) int { return g.Min.X + int(unit*0.8+unit*float64(i)) } // i = 0 .. 7
+	n := min(7, len(d.WeekDays)) // three on the Echo Show 5 (REQ-ECH-007)
+	unit := float64(g.Dx()) / (float64(n) + 0.8)
+	colX := func(i int) int { return g.Min.X + int(unit*0.8+unit*float64(i)) } // i = 0 .. n
 	const headH = 64
 	rowH := g.Dy() - headH
 	if n := len(d.Calendar); n > 0 {
@@ -516,7 +618,7 @@ func (a *App) drawWeek(c *ui.Canvas, th ui.Theme, g image.Rectangle) {
 	}
 
 	cell(image.Rect(g.Min.X, g.Min.Y, colX(0), g.Min.Y+headH), th.CalHeader)
-	for i, day := range d.WeekDays[:min(7, len(d.WeekDays))] {
+	for i, day := range d.WeekDays[:n] {
 		r := image.Rect(colX(i), g.Min.Y, colX(i+1), g.Min.Y+headH)
 		bg, fg := th.CalHeader, th.Text
 		if day.ISO == today {
@@ -538,7 +640,7 @@ func (a *App) drawWeek(c *ui.Canvas, th ui.Theme, g image.Rectangle) {
 		for j, l := range lines {
 			c.TextIn(image.Rect(name.Min.X+8, top+j*lh, name.Max.X-8, top+(j+1)*lh), ui.Bold, 18, ui.Left, l, th.Text)
 		}
-		for i, day := range d.WeekDays[:min(7, len(d.WeekDays))] {
+		for i, day := range d.WeekDays[:n] {
 			r := image.Rect(colX(i), y, colX(i+1), y+rowH)
 			bg := th.CalCell
 			if day.ISO == today {
@@ -598,20 +700,24 @@ func (a *App) drawDayView(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 		c.TextIn(image.Rect(list.Min.X, list.Min.Y+48, list.Max.X, list.Min.Y+96), ui.Regular, 22, ui.Center, msgNoItems, th.TextMuted)
 		return
 	}
-	per, pages, page := paginate(len(events), list.Dy(), dayRowH+1, &dv.page)
+	rowH, clock := dayRowH, 44
+	if compact(c.Bounds()) {
+		rowH, clock = dayRowH5, 36 // three rows a page on the Echo Show 5 (REQ-ECH-019)
+	}
+	per, pages, page := paginate(len(events), list.Dy(), rowH+1, &dv.page)
 	for i, e := range events[page*per : min(len(events), (page+1)*per)] {
-		y := list.Min.Y + i*(dayRowH+1)
+		y := list.Min.Y + i*(rowH+1)
 		if i > 0 {
 			c.Fill(image.Rect(list.Min.X, y-1, list.Max.X, y), th.Divider)
 		}
-		row := image.Rect(list.Min.X, y, list.Max.X, y+dayRowH)
+		row := image.Rect(list.Min.X, y, list.Max.X, y+rowH)
 		bg, fg := chipColors(e.Item, th.Dark)
 		c.RoundRect(row, ui.Radius, bg)
 		mid := row.Min.Y + row.Dy()/2
 		if e.Item.HasStartTime() {
-			c.Clock(image.Pt(row.Min.X+16+44, mid), 44, e.Item.StartTime, th)
+			c.Clock(image.Pt(row.Min.X+16+clock, mid), clock, e.Item.StartTime, th)
 		}
-		x := row.Min.X + 16 + 88 + 16
+		x := row.Min.X + 16 + 2*clock + 16
 		c.TextIn(image.Rect(x, row.Min.Y, x+120, row.Max.Y), ui.Bold, 20, ui.Left, e.Person, fg)
 		x += 120 + 16
 		suffix := e.Item.DigitalTimeSuffix()
@@ -641,6 +747,7 @@ func (a *App) drawTaskPopup(c *ui.Canvas, th ui.Theme, t data.TodoItem) {
 	if !offers {
 		h = 340
 	}
+	h = min(h, b.Dy()-2*edge) // lower on the Echo Show 5 (REQ-ECH-019)
 	card := image.Rect(b.Dx()/2-300, b.Dy()/2-h/2, b.Dx()/2+300, b.Dy()/2+h/2)
 	c.RoundRect(card, 20, th.Panel)
 	c.OnTap("popup", card, func() {})
@@ -655,7 +762,11 @@ func (a *App) drawTaskPopup(c *ui.Canvas, th ui.Theme, t data.TodoItem) {
 		desc = data.WaitingMessage
 	}
 	lh := ui.LineHeight(ui.Regular, 22)
-	for j, l := range ui.Wrap(ui.Regular, 22, desc, card.Dx()-64, 4) {
+	lines := 4
+	if offers {
+		lines = max(1, min(lines, (card.Max.Y-32-72-8-(card.Min.Y+196))/lh)) // clear of the button
+	}
+	for j, l := range ui.Wrap(ui.Regular, 22, desc, card.Dx()-64, lines) {
 		y := card.Min.Y + 196 + j*lh
 		c.TextIn(image.Rect(card.Min.X+32, y, card.Max.X-32, y+lh), ui.Regular, 22, ui.Center, l, th.TextMuted)
 	}
@@ -690,5 +801,9 @@ func drawToast(c *ui.Canvas, msg string) {
 	c.RoundRect(r, 32, color.RGBA{0x32, 0x32, 0x32, 0xff})
 	c.TextIn(r.Inset(24), ui.Regular, 22, ui.Center, msg, color.RGBA{0xff, 0xff, 0xff, 0xff})
 }
+
+// compact is true on a screen as low as the Echo Show 5's, where the Echo Show 8's layout doesn't fit
+// (REQ-ECH-019).
+func compact(b image.Rectangle) bool { return b.Dy() < 600 }
 
 func center(r image.Rectangle) image.Point { return r.Min.Add(r.Size().Div(2)) }
