@@ -187,12 +187,12 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-129
-STATUS: Active
+STATUS: Draft
 TITLE: Stopping, limits and no stored audio
 STATEMENT: >>>
 - **Stopping:** after ``response.cancel`` the backend stops generating and sending the answer, and ends the turn with ``response.done`` with status ``cancelled``. A tool call that has already run stays done.
 - **Limits:** a turn of more than 30 seconds of audio is refused with ``error``. A connection without a turn for 5 minutes is closed by the backend.
-- **No stored audio:** audio is never stored. It is sent only to the speech to text service.
+- **No stored audio:** audio is not stored, unless an administrator has switched on voice data collection (REQ-BE-140); then only the turns of REQ-BE-142 are kept, as REQ-BE-143 describes. Audio is sent only to the speech to text service.
 <<<
 RELATIONS:
 - TYPE: Parent
