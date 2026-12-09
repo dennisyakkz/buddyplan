@@ -6,6 +6,7 @@ is tested against a fake of the Speech SDK.
 
 import base64
 import json
+import threading
 import time
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -161,6 +162,7 @@ def test_stream_parts_joined(monkeypatch):
     sdk.script = [
         sdk.recognized("Wanneer moet", [("Wanneer moet", 0.9)]),
         sdk.nomatch(),  # a pause
+        sdk.end_of_stream(),  # the end of the stream may be reported before the last part
         sdk.recognized("Viola voetballen?", [("Viola voetballen?", 0.6), ("Fiona voetballen?", 0.55)]),
     ]
     rec = speech.AzureSpeechToText("key", "germanywestcentral").start("nl-NL", [])
@@ -278,6 +280,7 @@ class FakeSdk:
 
     class CancellationReason:
         Error = "error"
+        EndOfStream = "end_of_stream"
 
     def __init__(self):
         self.script: list[tuple[str, object]] = []
@@ -332,10 +335,19 @@ class FakeSdk:
                 return SimpleNamespace(get=lambda: None)
 
             def play(self):
-                for kind, event in sdk.script:
-                    getattr(self, kind).fire(event)
-                if sdk.ends:
-                    self.session_stopped.fire(SimpleNamespace())
+                """Like the SDK: the events come later, from a thread of their own, and stop with the recognizer."""
+                script, ends = list(sdk.script), sdk.ends
+
+                def run():
+                    for kind, event in script:
+                        time.sleep(0.01)
+                        if self.stopped:
+                            return
+                        getattr(self, kind).fire(event)
+                    if ends and not self.stopped:
+                        self.session_stopped.fire(SimpleNamespace())
+
+                threading.Thread(target=run, daemon=True).start()
 
         class Grammar:
             def __init__(self, recognizer):
@@ -363,6 +375,14 @@ class FakeSdk:
 
     def nomatch(self):
         return ("recognized", SimpleNamespace(result=SimpleNamespace(reason="nomatch", text="", json="{}")))
+
+    def end_of_stream(self):
+        return (
+            "canceled",
+            SimpleNamespace(
+                cancellation_details=SimpleNamespace(reason="end_of_stream", error_code="NoError", error_details="")
+            ),
+        )
 
     def error(self, details: str):
         return (
