@@ -329,6 +329,7 @@ class FakeSdk:
 
             def stop_continuous_recognition_async(self):
                 self.stopped = True
+                return SimpleNamespace(get=lambda: None)
 
             def play(self):
                 for kind, event in sdk.script:

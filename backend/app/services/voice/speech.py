@@ -218,7 +218,7 @@ class AzureRecognition:
         self.segments: list[list[dict]] = []
         self.error: str | None = None
         self.done = threading.Event()
-        self.closed = False
+        self.closed = self.ended = False
         self.recognizer.recognized.connect(self._recognized)
         self.recognizer.canceled.connect(self._canceled)
         self.recognizer.session_stopped.connect(lambda _evt: self.done.set())
@@ -261,8 +261,13 @@ class AzureRecognition:
         self._end()
 
     def _end(self) -> None:
+        """Wait until the recognizer has stopped (in the worker thread that finishes or stops the turn): one
+        that is dropped while its threads still run can bring the process down."""
+        if self.ended:
+            return
+        self.ended = True
         try:
-            self.recognizer.stop_continuous_recognition_async()
+            self.recognizer.stop_continuous_recognition_async().get()
         except Exception:
             logger.debug("Stopping the recognizer failed", exc_info=True)
 

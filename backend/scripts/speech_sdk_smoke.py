@@ -29,7 +29,8 @@ stream.write(b"\0" * 32000)
 stream.close()
 if not done.wait(30):
     sys.exit("No answer from Azure within 30 seconds")
-recognizer.stop_continuous_recognition_async()
+recognizer.stop_continuous_recognition_async().get()
+del recognizer, stream
 print(errors)
 if not any("401" in e for e in errors):
     sys.exit("Expected 401 from Azure")
