@@ -61,7 +61,7 @@ UID: VER-BE-075
 METHOD: Test
 TITLE: What a kept turn holds
 STATEMENT: >>>
-A kept turn has the audio as sent (as a file in the data directory), the text, device, speaker, reasons, answer, tool calls and intents given; nothing of it is in the AI call log.
+A kept turn has the audio as sent (as a file in the data directory), the text, device, user, reasons, answer, tool calls and intents given; nothing of it is in the AI call log.
 <<<
 TEST: >>>
 backend/tests/test_voice_data.py: test_kept_turn_contents, test_audio_not_in_ai_log
@@ -74,12 +74,12 @@ RELATIONS:
 [VERIFICATION]
 UID: VER-BE-076
 METHOD: Test
-TITLE: Right to review voice data
+TITLE: Right to train the AI
 STATEMENT: >>>
-A user without the right gets 403 on the turns, the audio and the intents; with the right granted by an administrator, and as an administrator, they are allowed.
+A user without the right, and an administrator without it, get 403 on the turns and the audio; an administrator gives the right on the tab 'AI trainen' (also to themselves), after which it is allowed; only an administrator can change the right.
 <<<
 TEST: >>>
-backend/tests/test_voice_data.py: test_review_right
+backend/tests/test_voice_data.py: test_training_right
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -89,12 +89,12 @@ RELATIONS:
 [VERIFICATION]
 UID: VER-BE-077
 METHOD: Test
-TITLE: Reviewing kept turns
+TITLE: The page 'AI trainen'
 STATEMENT: >>>
-The list filters on reviewed, reason, speaker and date; the audio is served; a review stores the text said, speaker and cause with reviewer and time; a turn can be deleted with its file; the page is served with its Dutch labels.
+The menu item shows only with the right; new turns are under 'Te verwerken'; the audio is served; 'Opslaan' stores both texts with who and when and moves the turn to 'Verwerkt', where it can be saved again; 'Verwijderen' without a reason is refused, with a reason it deletes the audio, removes the turn from both tabs and keeps the reason; the page is served with its Dutch labels.
 <<<
 TEST: >>>
-backend/tests/test_voice_data.py: test_turn_list_filters, test_review_turn, test_delete_turn, test_review_page
+backend/tests/test_voice_data.py: test_menu_item, test_turn_tabs, test_process_turn, test_delete_turn_needs_reason, test_training_page
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -106,7 +106,7 @@ UID: VER-BE-078
 METHOD: Test
 TITLE: Retention of voice data
 STATEMENT: >>>
-The clean-up deletes turns older than the retention period, reviewed or not, with their files, and keeps the intents made from them.
+The clean-up deletes the audio of turns older than the retention period; unprocessed turns go with it, processed turns keep their texts.
 <<<
 TEST: >>>
 backend/tests/test_voice_data.py: test_retention
@@ -121,10 +121,10 @@ UID: VER-BE-079
 METHOD: Test
 TITLE: Intents
 STATEMENT: >>>
-An intent is added from a turn (phrase filled in) and by hand, for all persons or one person, and can be changed, switched off and deleted.
+A processed turn with a 'Bedoeling' is an intent, with its speech to text text and corrected text; one without a 'Bedoeling' is not.
 <<<
 TEST: >>>
-backend/tests/test_voice_data.py: test_intent_from_turn, test_intent_crud
+backend/tests/test_voice_data.py: test_intents_from_processed_turns
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -136,10 +136,10 @@ UID: VER-BE-080
 METHOD: Test
 TITLE: Intents given to the AI buddy
 STATEMENT: >>>
-In chat and by voice, the system prompt has the person's own intents and at most 5 general ones, picked by likeness in meaning (fake embeddings) and in spelling, after the agent's own rules; intents that are off or for another person are left out; the intents given are recorded with the AI call.
+In chat and by voice, the system prompt has at most 5 intents, picked by likeness in meaning (fake embeddings) and in spelling, after the agent's own rules; the intents given are recorded with the AI call.
 <<<
 TEST: >>>
-backend/tests/test_voice_data.py: test_personal_intents_given, test_general_intents_by_likeness, test_intents_recorded
+backend/tests/test_voice_data.py: test_intents_by_likeness, test_intents_recorded
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -151,7 +151,7 @@ UID: VER-BE-081
 METHOD: Test
 TITLE: Testing speech to text settings
 STATEMENT: >>>
-With a fake speech to text service, reviewed turns are run with two settings and the word error rate is reported per setting, overall and per speaker; turns without the text said are skipped; the better setting can be saved.
+With a fake speech to text service, processed turns are run with two settings and the word error rate is reported per setting, overall and per user of the voice token; turns without a corrected text are skipped; the better setting can be saved.
 <<<
 TEST: >>>
 backend/tests/test_voice_data.py: test_stt_settings_test, test_save_tested_setting
