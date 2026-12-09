@@ -49,6 +49,15 @@
                 <label for="voice-stt-region">Regio <span class="hint">(bijvoorbeeld westeurope)</span></label>
                 <input type="text" id="voice-stt-region" maxlength="50" autocomplete="off">
             </div>
+            <div class="form-group">
+                <label for="voice-extra-words">Extra woorden <span class="hint">(één per regel: namen en termen die de spraakherkenning moet kennen, zoals een club, huisdier of school)</span></label>
+                <textarea id="voice-extra-words" rows="5" autocomplete="off"></textarea>
+                <details class="word-list" id="voice-word-list">
+                    <summary>Woordenlijst die nu wordt meegegeven <span class="hint" id="voice-word-count"></span></summary>
+                    <p class="hint">Extra woorden, namen, titels van taken en agenda-items van een week terug tot een maand vooruit, en gecorrigeerde teksten uit 'AI trainen'. Hoogstens 500; bij meer vallen de laatste af.</p>
+                    <div class="word-chips" id="voice-word-chips"></div>
+                </details>
+            </div>
         </div>
         <div class="settings-section">
             <h2>Spraakuitvoer</h2>

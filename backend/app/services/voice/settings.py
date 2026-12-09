@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models import VoiceConfig
 from app.services import ai_buddy
+from app.services.voice import phrases
 
 # Speech services per direction (REQ-BE-122); the keys are the values stored in VoiceConfig.
 STT_PROVIDERS = {"azure": "Azure AI Speech"}
@@ -54,6 +55,7 @@ def config_to_dict(db: Session) -> dict:
         "tts_region": (cfg.tts_region if cfg else None) or "",
         "language": (cfg.language if cfg else None) or DEFAULT_LANGUAGE,
         "voice": (cfg.voice if cfg else None) or DEFAULT_VOICE,
+        "extra_words": (cfg.extra_words if cfg else None) or "",  # REQ-BE-152
         "complete": _complete(cfg),
         "available": is_available(db),
         "ai_available": ai_buddy.is_configured(db),
@@ -83,7 +85,10 @@ def update_config(
     tts_region: str | None = None,
     language: str | None = None,
     voice: str | None = None,
+    extra_words: str | None = None,
 ) -> VoiceConfig:
+    if extra_words is not None:
+        extra_words = phrases.check_extra_words(extra_words)
     if stt_provider is not None and stt_provider not in STT_PROVIDERS:
         raise ValueError("Onbekende dienst voor spraakherkenning")
     if tts_provider is not None and tts_provider not in TTS_PROVIDERS:
@@ -108,6 +113,9 @@ def update_config(
         cfg.language = language.strip()[:20] or DEFAULT_LANGUAGE
     if voice is not None:
         cfg.voice = voice.strip()[:100] or DEFAULT_VOICE
+    if extra_words is not None:
+        cfg.extra_words = extra_words or None
+        phrases.clear_cache()
     cfg.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(cfg)

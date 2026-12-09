@@ -40,3 +40,15 @@ jobs:
 
       - name: Run tests
         run: pytest
+
+  image:
+    # The Docker image (as Coolify and the release build it) can run the Azure Speech SDK (REQ-BE-150)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t buddyplan-backend-test backend
+
+      - name: Speech SDK in the image
+        run: docker run --rm -v "$PWD/backend/scripts:/checks:ro" buddyplan-backend-test python /checks/speech_sdk_smoke.py

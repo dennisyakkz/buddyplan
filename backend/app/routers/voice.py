@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
 from app.services.current_user import get_current_user, require_admin
-from app.services.voice import settings, tokens
+from app.services.voice import phrases, settings, tokens
 from app.services.voice.session import CLOSE_UNAUTHORIZED, CLOSE_UNAVAILABLE, VoiceSession
 
 router = APIRouter(prefix="/api")
@@ -27,6 +27,7 @@ class VoiceConfigUpdate(BaseModel):
     tts_region: str | None = None
     language: str | None = None
     voice: str | None = None
+    extra_words: str | None = None  # REQ-BE-152
 
 
 def _voice_url(request: Request) -> str:
@@ -93,3 +94,10 @@ def admin_update_voice_config(data: VoiceConfigUpdate, _admin=Depends(require_ad
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     return settings.config_to_dict(db)
+
+
+@router.get("/admin/voice/word-list")
+def admin_voice_word_list(_admin=Depends(require_admin), db: Session = Depends(get_db)):
+    """The word list as it is now given to speech to text (REQ-BE-152)."""
+    words = phrases.build(db)
+    return {"words": words, "count": len(words), "max": phrases.MAX_PHRASES}

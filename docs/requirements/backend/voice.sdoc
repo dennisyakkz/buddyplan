@@ -123,12 +123,12 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-125
-STATUS: Active
+STATUS: Draft
 TITLE: A voice turn
 STATEMENT: >>>
 After ``input_audio_buffer.commit`` and ``response.create``, the backend shall:
 
-1. turn the committed audio into text in the language set (REQ-BE-121), and send it as ``conversation.item.input_audio_transcription.completed``;
+1. turn the audio into text in the language set (REQ-BE-121), recognised while it arrives (REQ-BE-150), and send it as ``conversation.item.input_audio_transcription.completed``;
 2. give the text to the AI buddy as the next message of the session (REQ-BE-126);
 3. send the answer as text and as speech in the voice set, sentence by sentence: the speech of the first sentence is sent as soon as it is ready, without waiting for the speech of the rest of the answer;
 4. end with ``response.done`` with status ``completed``.

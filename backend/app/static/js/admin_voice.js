@@ -39,7 +39,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("voice-tts-region").value = cfg.tts_region;
         $("voice-language").value = cfg.language;
         $("voice-voice").value = cfg.voice;
+        $("voice-extra-words").value = cfg.extra_words || "";
         state.textContent = stateText(cfg);
+        loadWordList();
+    }
+
+    // REQ-BE-152: the word list as it is now given to speech to text
+    async function loadWordList() {
+        try {
+            const list = await api("/api/admin/voice/word-list");
+            $("voice-word-count").textContent = `(${list.count} van hoogstens ${list.max})`;
+            $("voice-word-chips").innerHTML = list.words.map(w => `<span class="word-chip">${escapeHtml(w)}</span>`).join("")
+                || '<span class="hint">Nog leeg.</span>';
+        } catch (err) {
+            $("voice-word-count").textContent = "(laden mislukt)";
+        }
     }
 
     enabled.addEventListener("change", () => { fields.style.display = enabled.checked ? "" : "none"; });
@@ -79,6 +93,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     tts_region: $("voice-tts-region").value,
                     language: $("voice-language").value,
                     voice: $("voice-voice").value,
+                    extra_words: $("voice-extra-words").value,
                 }),
             });
             show(saved);
