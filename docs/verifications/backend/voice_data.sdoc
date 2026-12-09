@@ -91,7 +91,7 @@ UID: VER-BE-077
 METHOD: Test
 TITLE: The page 'AI trainen'
 STATEMENT: >>>
-The menu item shows only with the right; new turns are under 'Te verwerken'; the audio is served; 'Opslaan' stores both texts with who and when and moves the turn to 'Verwerkt', where it can be saved again; 'Verwijderen' without a reason is refused, with a reason it deletes the audio, removes the turn from both tabs and keeps the reason; the page is served with its Dutch labels.
+The menu item shows only with the right; new turns are under 'Te verwerken'; the audio is served; 'Opslaan' stores both texts with who and when and moves the turn to 'Verwerkt', where it can be saved again; 'Verwijderen' without a reason is refused; 'Foutieve aanroep' moves the turn to 'Verwerkt' with its audio and text, marked as such; 'Niet relevant' deletes the turn and its audio file; the page is served with its Dutch labels.
 <<<
 TEST: >>>
 backend/tests/test_voice_data.py: test_menu_item, test_turn_tabs, test_process_turn, test_delete_turn_needs_reason, test_training_page
@@ -121,7 +121,7 @@ UID: VER-BE-079
 METHOD: Test
 TITLE: Intents
 STATEMENT: >>>
-A processed turn with a 'Bedoeling' is an intent, with its speech to text text and corrected text; one without a 'Bedoeling' is not.
+A processed turn with a 'Bedoeling' is an intent, with its speech to text text and corrected text; one without a 'Bedoeling', or marked 'Foutieve aanroep', is not.
 <<<
 TEST: >>>
 backend/tests/test_voice_data.py: test_intents_from_processed_turns
@@ -136,10 +136,10 @@ UID: VER-BE-080
 METHOD: Test
 TITLE: Intents given to the AI buddy
 STATEMENT: >>>
-In chat and by voice, the system prompt has at most 5 intents, picked by likeness in meaning (fake embeddings) and in spelling, after the agent's own rules; the intents given are recorded with the AI call.
+In chat and by voice, the system prompt has the intents after the agent's own rules, at most the 50 most recently saved, each with its phrase, corrected text and meaning; the intents given are recorded with the AI call.
 <<<
 TEST: >>>
-backend/tests/test_voice_data.py: test_intents_by_likeness, test_intents_recorded
+backend/tests/test_voice_data.py: test_intents_given, test_intents_limit, test_intents_recorded
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -159,4 +159,19 @@ backend/tests/test_voice_data.py: test_stt_settings_test, test_save_tested_setti
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-149
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-082
+METHOD: Test
+TITLE: Intents chosen by likeness
+STATEMENT: >>>
+With fake embeddings, the 5 intents most like the message in meaning or in spelling are given, not the most recent.
+<<<
+TEST: >>>
+backend/tests/test_voice_data.py: test_intents_by_likeness
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-131
   ROLE: Verifies

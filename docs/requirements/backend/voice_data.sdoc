@@ -114,7 +114,10 @@ Each turn shows the date and time, the device, a player for its audio, and the t
 - 'Gecorrigeerde spraakherkenning': what speech to text should have made of it;
 - 'Bedoeling': what the speaker meant.
 
-Either may be left empty. 'Opslaan' stores both, with who saved it and when, and moves the turn to 'Verwerkt'; a turn in 'Verwerkt' can be opened and saved again. 'Verwijderen' asks for a reason, 'Foutieve aanroep' (for example the wake word was heard by mistake) or 'Niet relevant' (for example a user playing with the assistant), then deletes the turn's audio and takes it off both tabs; the backend keeps only the reason, the date and who deleted it, for counting.
+Either may be left empty. 'Opslaan' stores both, with who saved it and when, and moves the turn to 'Verwerkt'; a turn in 'Verwerkt' can be opened and saved again. 'Verwijderen' asks for a reason:
+
+- **'Foutieve aanroep'** (for example the wake word was heard by mistake): the turn keeps its audio and text, moves to 'Verwerkt' marked 'Foutieve aanroep', and is not used further (not as an intent, REQ-BE-147, and not in REQ-BE-149);
+- **'Niet relevant'** (for example a user playing with the assistant): the turn is deleted entirely, with its audio and texts.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -136,7 +139,7 @@ UID: REQ-BE-147
 STATUS: Draft
 TITLE: Intents
 STATEMENT: >>>
-An intent is a processed turn (REQ-BE-145) with a 'Bedoeling': the phrase as speech to text made it, the corrected text if there is one, and what was meant. Intents apply to all persons; intents for one person wait for devices that can be linked to a person.
+An intent is a processed turn (REQ-BE-145) with a 'Bedoeling', other than one marked 'Foutieve aanroep': the phrase as speech to text made it, the corrected text if there is one, and what was meant. Intents apply to all persons; intents for one person wait for devices that can be linked to a person.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -147,13 +150,10 @@ UID: REQ-BE-148
 STATUS: Draft
 TITLE: Intents given to the AI buddy
 STATEMENT: >>>
-For each message to the AI buddy, by voice and in chat (REQ-BE-080), the backend shall give it up to 5 intents (REQ-BE-147) most like the message, alike in meaning or in spelling, after its own system prompt and marked as examples of what was meant before. The AI buddy's own rules go first, and it may ignore an example that does not fit. The intents given are recorded with the AI call (REQ-BE-091) and with a kept turn (REQ-BE-143).
+For each message to the AI buddy, by voice and in chat (REQ-BE-080), the backend shall give it the intents (REQ-BE-147), at most the 50 saved most recently, after its own system prompt and marked as examples of what was meant before. For each intent it gives the phrase as speech to text made it, the corrected text if there is one, and what was meant. The AI buddy's own rules go first, and it may ignore an example that does not fit. The intents given are recorded with the AI call (REQ-BE-091) and with a kept turn (REQ-BE-143).
 <<<
 RATIONALE: >>>
-The backend picks the intents before the AI buddy answers, instead of offering a tool to look them up: a model that misreads a request is usually sure of itself and would not look. Spelling matters as well as meaning, because speech to text turns atypical speech into odd words.
-<<<
-COMMENT: >>>
-Likeness in meaning needs an embedding of each intent and of the message. Those calls go to the AI service and are recorded in the AI call log like its other calls.
+The backend gives the intents before the AI buddy answers, instead of offering a tool to look them up: a model that misreads a request is usually sure of itself and would not look. While the list is short, giving all of it is simplest; choosing by likeness (REQ-BE-131) comes when it grows.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -179,3 +179,20 @@ RELATIONS:
   VALUE: REQ-BE-140
 - TYPE: Parent
   VALUE: REQ-BE-122
+
+[REQUIREMENT]
+UID: REQ-BE-131
+STATUS: Draft
+TITLE: Intents chosen by likeness
+STATEMENT: >>>
+Instead of the most recent intents (REQ-BE-148), the backend shall give the AI buddy the intents most like the message, alike in meaning or in spelling, at most 5.
+<<<
+RATIONALE: >>>
+Spelling matters as well as meaning, because speech to text turns atypical speech into odd words.
+<<<
+COMMENT: >>>
+Later work, for when the list of intents outgrows what REQ-BE-148 gives. Likeness in meaning needs an embedding of each intent and of the message; those calls go to the AI service and are recorded in the AI call log like its other calls. The block REQ-BE-140 .. 149 is full, so this takes the next free number (index of backend.sdoc).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-148

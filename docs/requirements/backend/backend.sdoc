@@ -51,7 +51,7 @@ Requirements for the FastAPI backend and web admin in ``backend/``, split into o
      - REQ-BE-120 .. 130
    * - Voice data and intents
      - ``voice_data.sdoc``
-     - REQ-BE-140 .. 149
+     - REQ-BE-140 .. 149, REQ-BE-131
    * - General
      - ``general.sdoc``
      - REQ-BE-070 .. 079
