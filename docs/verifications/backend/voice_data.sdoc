@@ -49,7 +49,7 @@ STATEMENT: >>>
 With fake speech services and a fake model: nothing heard, a failed turn, the AI buddy's not-understood tool (for the turn and for the previous turn), a similar turn within 60 seconds and a cancelled answer each keep the turn with that reason; a sample share of 100 % keeps a turn without a problem marked as sample, 0 % keeps none.
 <<<
 TEST: >>>
-backend/tests/test_voice_data.py: test_reason_nothing_heard, test_reason_failed, test_reason_not_understood, test_reason_repeated, test_reason_stopped, test_sample
+backend/tests/test_voice_data.py: test_reason_nothing_heard, test_reason_failed, test_reason_not_understood, test_reason_repeated, test_reason_repeated_only_within_a_minute, test_reason_stopped, test_sample
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -136,7 +136,7 @@ UID: VER-BE-080
 METHOD: Test
 TITLE: Intents given to the AI buddy
 STATEMENT: >>>
-In chat and by voice, the system prompt has the intents after the agent's own rules, at most the 50 most recently saved, each with its phrase, corrected text and meaning; the intents given are recorded with the AI call.
+In chat and by voice, the system prompt has the intents after the agent's own rules, at most the 50 most recently saved, each with its phrase, corrected text and meaning; the intents given are recorded with the AI call and with a kept turn.
 <<<
 TEST: >>>
 backend/tests/test_voice_data.py: test_intents_given, test_intents_limit, test_intents_recorded

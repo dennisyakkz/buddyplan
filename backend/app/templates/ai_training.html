@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1>AI trainen</h1>
+</div>
+<p class="hint" style="margin-bottom:16px">
+    Spraakbeurten waarbij de assistent iets niet verstond of niet begreep. Luister, vul in wat er gezegd werd
+    en wat er bedoeld werd, en sla op. De assistent leert van de bedoelingen die hier staan.
+</p>
+
+<div class="tabs">
+    <button class="tab-btn active" data-tab="todo">Te verwerken <span class="training-count" id="count-todo"></span></button>
+    <button class="tab-btn" data-tab="done">Verwerkt</button>
+</div>
+
+<div id="training-list" class="training-list"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/ai_training.js') }}"></script>
+{% endblock %}

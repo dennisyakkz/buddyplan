@@ -33,6 +33,7 @@ class CallContext:
     person_id: int | None
     message_id: int | None = None
     activity: str = "chat"
+    intent_ids: list[int] | None = None  # REQ-BE-148: the intents given with the call
 
 
 # --- recording (REQ-BE-091, REQ-BE-092) ----------------------------------------------------------
@@ -62,6 +63,7 @@ def record_call(
                 person_id=ctx.person_id,
                 message_id=ctx.message_id,
                 activity=ctx.activity,
+                intent_ids=json.dumps(ctx.intent_ids) if ctx.intent_ids else None,
                 model=cfg.model or "",
                 status=status,
                 http_status=http_status,

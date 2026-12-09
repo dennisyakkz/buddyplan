@@ -57,7 +57,8 @@ async def voice_realtime(websocket: WebSocket):
     token = header[7:].strip() if header.lower().startswith("bearer ") else ""
     db = SessionLocal()
     try:
-        user = tokens.authenticate(db, token)
+        found = tokens.authenticate_device(db, token)
+        user, api_token_id = found if found else (None, None)
         available = settings.is_available(db)
         if user is not None:
             db.expunge(user)
@@ -70,7 +71,7 @@ async def voice_realtime(websocket: WebSocket):
     if not available:
         await _refuse(websocket, CLOSE_UNAVAILABLE, "voice_unavailable", settings.UNAVAILABLE_MESSAGE)
         return
-    await VoiceSession(websocket, user).run()
+    await VoiceSession(websocket, user, api_token_id=api_token_id).run()
 
 
 async def _refuse(websocket: WebSocket, code: int, error_code: str, message: str) -> None:

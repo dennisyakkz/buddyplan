@@ -37,6 +37,12 @@ def issue(db: Session, *, person_id: int, api_token_id: int) -> tuple[str, datet
 
 def authenticate(db: Session, token: str) -> Person | None:
     """The user a voice token acts for, or None when it is unknown, expired or its device is revoked."""
+    found = authenticate_device(db, token)
+    return found[0] if found else None
+
+
+def authenticate_device(db: Session, token: str) -> tuple[Person, int] | None:
+    """The user a voice token acts for and the id of the device token it was issued to."""
     token = (token or "").strip()
     if not token.startswith(PREFIX):
         return None
@@ -46,4 +52,5 @@ def authenticate(db: Session, token: str) -> Person | None:
     device = db.get(PersonApiToken, record.api_token_id)
     if device is None or device.revoked_at is not None:
         return None
-    return db.get(Person, record.person_id)
+    person = db.get(Person, record.person_id)
+    return (person, device.id) if person else None

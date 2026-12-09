@@ -109,6 +109,29 @@ def start_scheduler() -> BackgroundScheduler:
         max_instances=1,
     )
 
+    def voice_data_purge_job():
+        from app.services.voice import data as voice_data
+
+        db = SessionLocal()
+        try:
+            count = voice_data.purge_expired(db)
+            if count:
+                logger.info("Voice data: %d expired recordings removed", count)
+        except Exception:
+            logger.exception("Removing expired voice data failed")
+        finally:
+            db.close()
+
+    # REQ-BE-146: recordings past their retention period, checked hourly
+    _scheduler.add_job(
+        voice_data_purge_job,
+        "interval",
+        hours=1,
+        id="voice_data_purge",
+        replace_existing=True,
+        max_instances=1,
+    )
+
     def approval_midnight_job():
         from app.services.task_approval import complete_waiting_before_midnight
 

@@ -187,7 +187,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-129
-STATUS: Draft
+STATUS: Active
 TITLE: Stopping, limits and no stored audio
 STATEMENT: >>>
 - **Stopping:** after ``response.cancel`` the backend stops generating and sending the answer, and ends the turn with ``response.done`` with status ``cancelled``. A tool call that has already run stays done.

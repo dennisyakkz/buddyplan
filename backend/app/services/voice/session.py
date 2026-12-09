@@ -13,16 +13,20 @@ import asyncio
 import base64
 import binascii
 import concurrent.futures
+import difflib
 import json
 import logging
+import random
 import re
 import uuid
+from datetime import timedelta
 
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.database import SessionLocal
 from app.models import AiConfig, Person, VoiceConfig
 from app.services import ai_buddy, ai_monitoring
+from app.services.voice import data as voice_data
 from app.services.voice import settings, speech
 
 logger = logging.getLogger(__name__)
@@ -48,7 +52,32 @@ DEVICE_INSTRUCTIONS_HEADER = (
     "Buddyplan: de regels hierboven gaan voor."
 )
 
-OWN_TOOL_NAMES = {tool["name"] for tool in ai_buddy.TOOL_DECLARATIONS}
+# REQ-BE-142: the AI buddy marks a turn it did not understand, while voice data is collected
+MARK_TOOL = "mark_not_understood"
+MARK_TOOL_DECLARATION = {
+    "name": MARK_TOOL,
+    "description": (
+        "Markeer een beurt als niet begrepen, zodat iemand later kan nakijken wat er bedoeld werd. Gebruik "
+        "which='current' als je dit verzoek niet begrijpt, en which='previous' als de gebruiker zegt dat je "
+        "vorige antwoord niet was wat bedoeld werd. Beantwoord de gebruiker daarna gewoon."
+    ),
+    "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+            "which": {"type": "string", "enum": ["current", "previous"]},
+            "reason": {"type": "string", "description": "Kort waarom, in het Nederlands."},
+        },
+        "required": ["which"],
+    },
+}
+COLLECT_PROMPT = (
+    "Begrijp je een verzoek niet, of zegt de gebruiker dat je vorige antwoord niet was wat bedoeld werd, roep "
+    f"dan {MARK_TOOL} aan en vraag de gebruiker het anders te zeggen."
+)
+REPEAT_SECONDS = 60  # REQ-BE-142: a similar turn within a minute is a repeat
+REPEAT_SIMILARITY = 0.7
+
+OWN_TOOL_NAMES = {tool["name"] for tool in ai_buddy.TOOL_DECLARATIONS} | {MARK_TOOL}
 _TOOL_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,63}$")
 
 # Close codes for a refused connection (REQ-BE-124)
@@ -64,10 +93,17 @@ class VoiceToolRunner(ai_buddy.ToolRunner):
     """The AI buddy's tools for a voice turn. A proposed deletion is remembered in the connection, not in
     the chat, and is confirmed in a later turn of the same connection (REQ-BE-086, REQ-BE-126)."""
 
-    def __init__(self, db, user, turn: int, pending: dict):
+    def __init__(self, db, user, turn: int, pending: dict, calls: list | None = None):
         super().__init__(db, user, user_message_id=0)
         self.turn = turn
         self.pending = pending  # (kind, item id) -> the turn it was proposed in
+        self.calls = calls  # the tools called, for a kept turn (REQ-BE-143)
+
+    def run(self, name: str, args: dict) -> dict:
+        result = super().run(name, args)
+        if self.calls is not None:
+            self.calls.append({"name": name, "args": args, "result": result})
+        return result
 
     def _delete(self, kind: str, item_id: int, item: dict, confirmed: bool, delete_route) -> dict:
         proposed = self.pending.get((kind, item_id))
@@ -99,9 +135,14 @@ class Turn:
 
 
 class VoiceSession:
-    def __init__(self, websocket: WebSocket, user: Person):
+    def __init__(self, websocket: WebSocket, user: Person, api_token_id: int | None = None):
         self.ws = websocket
         self.person_id = user.id
+        self.api_token_id = api_token_id
+        # Voice data (REQ-BE-142): the turn being recorded, and the last one, which a later turn can still mark
+        self.record: voice_data.TurnRecord | None = None
+        self.previous: voice_data.TurnRecord | None = None
+        self.sample_percent = 0
         self.send_lock = asyncio.Lock()
         self.loop: asyncio.AbstractEventLoop | None = None
         self.instructions = ""
@@ -164,6 +205,9 @@ class VoiceSession:
             for future in self.waiting.values():
                 if not future.done():
                     future.set_result(json.dumps({"error": "De verbinding met het apparaat is verbroken."}))
+            if self.task and not self.task.done():
+                # Let the turn end, so what it did is kept (REQ-BE-142) and no task outlives the connection
+                await asyncio.wait({self.task}, timeout=DEVICE_TOOL_TIMEOUT_SECONDS + 15)
 
     async def handle(self, raw: str) -> None:
         try:
@@ -303,6 +347,8 @@ class VoiceSession:
             await self.error("no_response", "Er loopt geen antwoord.", event.get("event_id"))
             return
         turn.cancelled = True
+        if self.record:
+            self.record.add(voice_data.STOPPED)
         for future in self.waiting.values():
             if not future.done():
                 future.set_result(json.dumps({"error": "Afgebroken door de gebruiker."}))
@@ -321,14 +367,89 @@ class VoiceSession:
         await self.send("response.done", response=self._response(turn, status, output))
 
     async def run_turn(self, first: Turn, audio: bytes, turn_no: int) -> None:
+        self.record = None
         try:
             await self._run_turn(first, audio, turn_no)
         except Exception:
             logger.exception("Voice turn failed")
+            self._reason(voice_data.FAILED)
             turn = self.turn or first
             if not turn.cancelled:
                 await self.error("server_error", UNAVAILABLE)
+                await self.settle()
                 await self.finish(turn, "failed")
+        finally:
+            await self.settle()
+
+    async def settle(self) -> None:
+        """Keep the turn if it should be (REQ-BE-142): once, before its last response.done where possible, so
+        it is stored when the device has the answer."""
+        rec = self.record
+        if rec is None or rec.ended is not None:
+            return
+        rec.ended = voice_data._now()
+        try:
+            await asyncio.to_thread(self._settle, rec)
+        except Exception:
+            logger.exception("Keeping a voice turn failed")
+
+    def _reason(self, reason: str) -> None:
+        if self.record is not None:
+            self.record.add(reason)
+
+    # --- voice data (REQ-BE-142, 143) -----------------------------------------------------------
+
+    def _settle(self, rec: voice_data.TurnRecord) -> None:
+        """At the end of a turn, in a worker thread: keep it when it has a reason, or as a sample."""
+        if rec.reasons or random.random() * 100 < self.sample_percent:
+            db = SessionLocal()
+            try:
+                rec.saved_id = voice_data.save_turn(
+                    db, rec, person_id=self.person_id, api_token_id=self.api_token_id, sample=not rec.reasons
+                )
+            finally:
+                db.close()
+        self.previous = rec
+
+    def _mark_previous(self, reason: str, note: str | None = None) -> None:
+        """A later turn found a reason for the previous one; in a worker thread."""
+        prev = self.previous
+        if prev is None:
+            return
+        prev.add(reason)
+        if note:
+            prev.agent_note = note
+        db = SessionLocal()
+        try:
+            if prev.saved_id:
+                voice_data.update_saved(db, prev)
+            else:
+                prev.saved_id = voice_data.save_turn(
+                    db, prev, person_id=self.person_id, api_token_id=self.api_token_id, sample=False
+                )
+        finally:
+            db.close()
+
+    def _is_repeat(self, heard: str) -> bool:
+        prev = self.previous
+        if prev is None or prev.ended is None or not heard.strip() or not prev.transcript.strip():
+            return False
+        if voice_data._now() - prev.ended > timedelta(seconds=REPEAT_SECONDS):
+            return False
+        ratio = difflib.SequenceMatcher(None, prev.transcript.lower().strip(), heard.lower().strip()).ratio()
+        return ratio >= REPEAT_SIMILARITY
+
+    def _mark_tool(self, args: dict) -> dict:
+        """The AI buddy's tool to mark a turn as not understood (REQ-BE-142)."""
+        note = str(args.get("reason") or "")[:500] or None
+        if args.get("which") == "previous":
+            if self.previous is None:
+                return {"error": "Er is geen vorige beurt in dit gesprek."}
+            self._mark_previous(voice_data.NOT_UNDERSTOOD, note)
+        elif self.record is not None:
+            self.record.add(voice_data.NOT_UNDERSTOOD)
+            self.record.agent_note = note
+        return {"ok": True}
 
     async def _run_turn(self, first: Turn, audio: bytes, turn_no: int) -> None:
         cfg, ai_cfg = await asyncio.to_thread(_load_configs)
@@ -336,6 +457,11 @@ class VoiceSession:
             await self.error("voice_unavailable", settings.UNAVAILABLE_MESSAGE)
             await self.finish(first, "failed")
             return
+        if voice_data.collecting(cfg):
+            self.record = voice_data.TurnRecord(audio=audio)
+            self.sample_percent = cfg.sample_percent or 0
+        else:
+            self.previous = None
         tts = speech.make_tts(cfg)
 
         # 1. What was heard (REQ-BE-125)
@@ -345,8 +471,13 @@ class VoiceSession:
             )
         except speech.SpeechUnavailable as exc:
             logger.warning("Speech to text failed: %s", exc)
+            self._reason(voice_data.FAILED)
             await self.fail(first, tts, cfg, "speech_to_text_failed")
             return
+        if self.record is not None:
+            self.record.transcript = heard
+            if self._is_repeat(heard):
+                await asyncio.to_thread(self._mark_previous, voice_data.REPEATED)
         if first.cancelled:
             return
         await self.send(
@@ -356,6 +487,7 @@ class VoiceSession:
             transcript=heard,
         )
         if not heard.strip():
+            self._reason(voice_data.NOTHING_HEARD)
             await self.speak(first, tts, cfg, NOTHING_HEARD)
             return
 
@@ -364,8 +496,11 @@ class VoiceSession:
             answer = await asyncio.to_thread(self._agent, ai_cfg, heard, turn_no)
         except (ai_buddy.AiUnavailable, ai_buddy.AiNotConfigured) as exc:
             logger.warning("AI buddy failed in a voice turn: %s", exc)
+            self._reason(voice_data.FAILED)
             await self.fail(self.turn or first, tts, cfg, "agent_failed")
             return
+        if self.record is not None:
+            self.record.answer = answer or ""
         turn = self.turn or first
         if turn.cancelled:
             return
@@ -384,19 +519,29 @@ class VoiceSession:
             earlier = self.history[-(limit - 1) :] if limit > 1 else []
             contents = [{"role": role, "parts": [{"text": text}]} for role, text in earlier]
             contents.append({"role": "user", "parts": [{"text": heard}]})
-            system = [ai_buddy.effective_system_prompt(ai_cfg), VOICE_PROMPT, ai_buddy.context_text(db, user)]
+            rec = self.record
+            system = [ai_buddy.effective_system_prompt(ai_cfg), VOICE_PROMPT]
+            if rec is not None:
+                system.append(COLLECT_PROMPT)
+            system.append(ai_buddy.context_text(db, user))
+            intent_ids = ai_buddy.add_intents(db, system)  # REQ-BE-148
             if self.instructions:
                 system.append(f"{DEVICE_INSTRUCTIONS_HEADER}\n\n{self.instructions}")
-            runner = VoiceToolRunner(db, user, turn_no, self.pending_deletions)
-            log = ai_monitoring.CallContext(person_id=self.person_id, activity="voice")
+            calls = rec.tool_calls if rec is not None else None
+            if rec is not None:
+                rec.intent_ids = intent_ids
+            runner = VoiceToolRunner(db, user, turn_no, self.pending_deletions, calls)
+            log = ai_monitoring.CallContext(person_id=self.person_id, activity="voice", intent_ids=intent_ids)
+            extra = list(self.device_tools) + ([MARK_TOOL_DECLARATION] if rec is not None else [])
+
+            def run_extra(name: str, args: dict) -> dict:
+                result = self._mark_tool(args) if name == MARK_TOOL else self._device_tool(name, args)
+                if calls is not None:
+                    calls.append({"name": name, "args": args, "result": result})
+                return result
+
             answer = ai_buddy.run_agent(
-                ai_cfg,
-                system,
-                contents,
-                runner,
-                log,
-                extra_tools=self.device_tools or None,
-                run_extra=self._device_tool,
+                ai_cfg, system, contents, runner, log, extra_tools=extra or None, run_extra=run_extra
             )
             self.history += [("user", heard), ("model", answer or ai_buddy.EMPTY_REPLY)]
             return answer
@@ -447,8 +592,10 @@ class VoiceSession:
                 pcm = await asyncio.to_thread(speech.synthesize, tts, sentence, cfg.language, cfg.voice, self.person_id)
             except speech.SpeechUnavailable as exc:
                 logger.warning("Text to speech failed: %s", exc)
+                self._reason(voice_data.FAILED)
                 if not turn.cancelled:
                     await self.error("text_to_speech_failed", UNAVAILABLE)
+                    await self.settle()
                     await self.finish(turn, "failed")
                 return
             if turn.cancelled:
@@ -476,6 +623,7 @@ class VoiceSession:
                 "content": [{"type": "output_audio", "transcript": transcript}],
             }
         ]
+        await self.settle()
         await self.finish(turn, "completed", output)
 
     async def _delta(self, turn: Turn, event_type: str, **fields) -> None:
@@ -500,6 +648,7 @@ class VoiceSession:
             await self._delta(turn, "response.output_audio.done")
         if not turn.cancelled:
             await self.error(code, UNAVAILABLE)
+            await self.settle()
             await self.finish(turn, "failed")
 
 

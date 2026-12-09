@@ -28,6 +28,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (me?.is_admin) {
             adminLink.classList.remove("hidden");
         }
+        if (me?.can_train_ai) {
+            document.getElementById("ai-training-link")?.classList.remove("hidden"); // REQ-BE-145
+        }
     } catch (_err) {
         // ignore
     }

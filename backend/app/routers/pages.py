@@ -166,6 +166,23 @@ def admin_ai_page(request: Request):
     return templates.TemplateResponse("admin_ai.html", {"request": request, "page": "admin", "ai_tab": "settings"})
 
 
+@router.get("/ai-training", response_class=HTMLResponse)
+def ai_training_page(request: Request):
+    """AI trainen (REQ-BE-145): only for users with the right (REQ-BE-144)."""
+    redirect = _require_login(request)
+    if redirect:
+        return redirect
+    db = SessionLocal()
+    try:
+        person = PersonService(db).get(int(request.session.get("person_id")))
+        allowed = bool(person and getattr(person, "can_train_ai", False))
+    finally:
+        db.close()
+    if not allowed:
+        return RedirectResponse(url="/dashboard", status_code=303)
+    return templates.TemplateResponse("ai_training.html", {"request": request, "page": "ai_training"})
+
+
 @router.get("/admin/ai/voice", response_class=HTMLResponse)
 def admin_ai_voice_page(request: Request):
     """Voice assistant settings (REQ-BE-121)."""

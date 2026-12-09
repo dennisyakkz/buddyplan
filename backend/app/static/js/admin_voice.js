@@ -88,3 +88,67 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
 });
+
+// Voice data collection (REQ-BE-141)
+document.addEventListener("DOMContentLoaded", async () => {
+    const form = document.getElementById("voice-data-form");
+    if (!form) return;
+    const $ = (id) => document.getElementById(id);
+    const enabled = $("voice-data-enabled");
+    const consentRow = $("voice-data-consent-row");
+    const consentBox = $("voice-data-consent-box");
+    let current = null;
+
+    function show(cfg) {
+        current = cfg;
+        enabled.checked = cfg.collect_enabled;
+        consentBox.checked = false;
+        consentRow.style.display = "none";
+        $("voice-data-retention").value = cfg.retention_days;
+        $("voice-data-sample").value = cfg.sample_percent;
+        $("voice-data-consent").textContent = cfg.consent_at
+            ? `Toestemming gegeven door ${cfg.consent_by || "een verwijderde gebruiker"} op ${new Date(cfg.consent_at).toLocaleString("nl-NL")}.`
+            : "";
+        $("voice-data-count").textContent = `${cfg.kept_turns} bewaarde beurten`;
+    }
+
+    enabled.addEventListener("change", () => {
+        consentRow.style.display = enabled.checked && !current?.collect_enabled ? "" : "none";
+    });
+
+    try {
+        show(await api("/api/admin/voice/data"));
+    } catch (err) {
+        showToast("Laden mislukt: " + escapeHtml(err.message), "error");
+    }
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+            const saved = await api("/api/admin/voice/data", {
+                method: "PUT",
+                body: JSON.stringify({
+                    collect_enabled: enabled.checked,
+                    consent: consentBox.checked,
+                    retention_days: parseInt($("voice-data-retention").value, 10),
+                    sample_percent: parseInt($("voice-data-sample").value, 10),
+                }),
+            });
+            show(saved);
+            showToast(saved.collect_enabled ? "Opgeslagen, spraakdata wordt verzameld" : "Opgeslagen, er wordt niets verzameld", "success", 3500);
+        } catch (err) {
+            showToast("Opslaan mislukt: " + escapeHtml(err.message), "error");
+        }
+    });
+
+    $("btn-voice-data-delete").addEventListener("click", async () => {
+        if (!confirm("Alle bewaarde spraakbeurten en opnames wissen? Ook de verwerkte beurten, en daarmee wat de assistent ervan geleerd heeft.")) return;
+        try {
+            const result = await api("/api/admin/voice/data", { method: "DELETE" });
+            showToast(`${result.deleted} beurten gewist`, "success", 3000);
+            show(await api("/api/admin/voice/data"));
+        } catch (err) {
+            showToast("Wissen mislukt: " + escapeHtml(err.message), "error");
+        }
+    });
+});

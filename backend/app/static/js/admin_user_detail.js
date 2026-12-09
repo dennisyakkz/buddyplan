@@ -16,6 +16,35 @@ function switchTab(tab) {
     if (tab === "devices" && USER_ID) {
         loadDevices().catch(() => {});
     }
+    if (tab === "ai-training" && USER_ID) {
+        loadTrainingRight().catch(() => {});
+    }
+}
+
+// The right to train the AI (REQ-BE-144), saved at once
+async function loadTrainingRight() {
+    const data = await api(`/api/admin/users/${USER_ID}/ai-training`);
+    document.getElementById("can-train-ai").checked = data.can_train_ai;
+}
+
+async function saveTrainingRight(e) {
+    const input = e.target;
+    if (!USER_ID) {
+        input.checked = false;
+        showToast("Sla de gebruiker eerst op", "error", 3000);
+        return;
+    }
+    try {
+        const data = await api(`/api/admin/users/${USER_ID}/ai-training`, {
+            method: "PUT",
+            body: JSON.stringify({ can_train_ai: input.checked }),
+        });
+        input.checked = data.can_train_ai;
+        showToast(data.can_train_ai ? "Mag de AI trainen" : "Mag de AI niet meer trainen", "success", 2500);
+    } catch (err) {
+        input.checked = !input.checked;
+        showToast("Opslaan mislukt: " + escapeHtml(err.message), "error");
+    }
 }
 
 function formatDeviceTime(iso) {
@@ -318,6 +347,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("user-can-login").addEventListener("change", togglePasswordFields);
     document.getElementById("tasks-enabled").addEventListener("change", () => loadManagers());
     document.getElementById("task-managers-list").addEventListener("change", updateApprovalSlider);
+    document.getElementById("can-train-ai").addEventListener("change", saveTrainingRight);
 
     if (USER_ID !== null) {
         try {

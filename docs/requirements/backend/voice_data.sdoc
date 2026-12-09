@@ -15,7 +15,7 @@ An instance serves one household for now, so consent is given for the whole inst
 
 [REQUIREMENT]
 UID: REQ-BE-140
-STATUS: Draft
+STATUS: Active
 TITLE: Voice data collection
 STATEMENT: >>>
 The backend shall be able to keep voice turns that went wrong, with their audio, so that users who train the AI (REQ-BE-144) can correct what speech to text made of it and note what was meant (intents, REQ-BE-147).
@@ -28,7 +28,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-141
-STATUS: Draft
+STATUS: Active
 TITLE: Consent and collection settings
 STATEMENT: >>>
 On the tab 'Voice assistant' (REQ-BE-121), in a part 'Spraakdata verzamelen', an administrator shall be able to set:
@@ -47,7 +47,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-142
-STATUS: Draft
+STATUS: Active
 TITLE: Problem turns
 STATEMENT: >>>
 While collection is on, the backend shall keep a voice turn as a problem turn when one of these happens, and record which (a turn can have several):
@@ -69,7 +69,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-143
-STATUS: Draft
+STATUS: Active
 TITLE: What a kept turn holds
 STATEMENT: >>>
 A kept turn shall hold:
@@ -88,7 +88,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-144
-STATUS: Draft
+STATUS: Active
 TITLE: Right to train the AI
 STATEMENT: >>>
 In user management, a tab 'AI trainen' after the tab 'Apparaten' shall let an administrator give a user the right to train the AI, or take it away. Only users with that right can open the page 'AI trainen' (REQ-BE-145), listen to kept turns and process them. Being an administrator does not give the right by itself; an administrator can give it to themselves. Every other request for kept turns or their audio answers HTTP 403 (REQ-BE-022).
@@ -101,7 +101,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-145
-STATUS: Draft
+STATUS: Active
 TITLE: The page 'AI trainen'
 STATEMENT: >>>
 For a user with the right of REQ-BE-144, the personal menu of the web interface shall have an item 'AI trainen', below 'Profiel' and above the admin items and 'Uitloggen'. It opens a page with two tabs:
@@ -125,7 +125,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-146
-STATUS: Draft
+STATUS: Active
 TITLE: Retention of voice data
 STATEMENT: >>>
 The backend shall delete the audio of a kept turn once the retention period set in REQ-BE-141 has passed since the turn, whether it was processed or not. A turn that is still to be processed is deleted with it; a processed turn keeps its texts, so its intent (REQ-BE-147) stays.
@@ -136,7 +136,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-147
-STATUS: Draft
+STATUS: Active
 TITLE: Intents
 STATEMENT: >>>
 An intent is a processed turn (REQ-BE-145) with a 'Bedoeling', other than one marked 'Foutieve aanroep': the phrase as speech to text made it, the corrected text if there is one, and what was meant. Intents apply to all persons; intents for one person wait for devices that can be linked to a person.
@@ -147,7 +147,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: REQ-BE-148
-STATUS: Draft
+STATUS: Active
 TITLE: Intents given to the AI buddy
 STATEMENT: >>>
 For each message to the AI buddy, by voice and in chat (REQ-BE-080), the backend shall give it the intents (REQ-BE-147), at most the 50 saved most recently, after its own system prompt and marked as examples of what was meant before. For each intent it gives the phrase as speech to text made it, the corrected text if there is one, and what was meant. The AI buddy's own rules go first, and it may ignore an example that does not fit. The intents given are recorded with the AI call (REQ-BE-091) and with a kept turn (REQ-BE-143).
