@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -118,7 +119,10 @@ func (d *device) send(e host.Event) {
 
 func (d *device) tap(p image.Point) { d.send(host.Event{T: "tap", X: p.X, Y: p.Y}) }
 
-var show8 = host.Hello{Protocol: 1, Name: "Keuken", W: 1280, H: 800}
+var (
+	show8 = host.Hello{Protocol: 1, Name: "Keuken", W: 1280, H: 800}
+	show5 = host.Hello{Protocol: 1, Name: "Slaapkamer", W: 960, H: 480}
+)
 
 type running struct {
 	app    *App
@@ -205,18 +209,20 @@ func (r *running) hit(t *testing.T, id string) image.Point {
 	return p
 }
 
-// VER-ECH-004 (REQ-ECH-004): the whole screen first on every connection, then only what changed.
+// VER-ECH-004, VER-ECH-003 (REQ-ECH-004, REQ-ECH-003): the whole screen first on every connection, at
+// the Echo Show 8's or the Echo Show 5's size, then only what changed.
 func TestWholeScreenOnEveryConnection(t *testing.T) {
 	r := start(t, nil)
-	for i := range 2 {
-		d := dial(t, r.socket, show8)
+	for i, hello := range []host.Hello{show8, show5, show8} {
+		whole := image.Rect(0, 0, hello.W, hello.H)
+		d := dial(t, r.socket, hello)
 		m := d.next()
-		if m.kind != 7 || m.rect != image.Rect(0, 0, 1280, 800) || m.text != "" {
+		if m.kind != 7 || m.rect != whole || m.text != "" {
 			t.Fatalf("connection %d: first message kind %d %v %s", i, m.kind, m.rect, m.text)
 		}
 		d.tap(r.hit(t, "tab:Systeem"))
 		m = d.next()
-		if m.kind != 7 || m.rect == image.Rect(0, 0, 1280, 800) || m.rect.Empty() {
+		if m.kind != 7 || m.rect == whole || m.rect.Empty() || !m.rect.In(whole) {
 			t.Errorf("connection %d: update kind %d %v", i, m.kind, m.rect)
 		}
 		r.onLoop(func() { r.app.set.tab = tabConnectie })
@@ -227,8 +233,8 @@ func TestWholeScreenOnEveryConnection(t *testing.T) {
 // VER-ECH-003 (REQ-ECH-003): another size gets the problem message and no picture.
 func TestOtherScreenSizeIsNotSupported(t *testing.T) {
 	r := start(t, nil)
-	d := dial(t, r.socket, host.Hello{Protocol: 1, W: 960, H: 480})
-	if m := d.next(); m.kind != 2 || m.text != "Dit scherm (960×480) wordt nog niet ondersteund." {
+	d := dial(t, r.socket, host.Hello{Protocol: 1, W: 1024, H: 600})
+	if m := d.next(); m.kind != 2 || m.text != "Dit scherm (1024×600) wordt nog niet ondersteund." {
 		t.Errorf("got kind %d %q", m.kind, m.text)
 	}
 	d.tap(image.Pt(100, 100))
@@ -352,19 +358,32 @@ func TestControlsClearOfTheEdges(t *testing.T) {
 			r.app.set.pinOn, r.app.set.feedback = true, msgLoginFailed
 		}
 	}
-	for name, set := range screens {
-		r.onLoop(func() {
-			set()
-			c := r.app.Frame(1280, 800)
-			for _, h := range c.Hits {
-				if h.ID == "popup-outside" {
-					continue // the backdrop: a tap anywhere beside the popup closes it
+	for _, size := range []image.Point{Show8, Show5} {
+		for name, set := range screens {
+			r.onLoop(func() {
+				// Each screen from the dashboard, whatever was tested before it.
+				r.app.view, r.app.pin, r.app.upd.offer = viewHome, nil, nil
+				r.app.dash.popup, r.app.dash.expired, r.app.dash.day = nil, false, nil
+				set()
+				c := r.app.Frame(size.X, size.Y)
+				for _, h := range c.Hits {
+					if h.ID == "popup-outside" {
+						continue // the backdrop: a tap anywhere beside the popup closes it
+					}
+					if h.Rect.Min.X < 20 || h.Rect.Min.Y < 20 || h.Rect.Max.X > size.X-20 || h.Rect.Max.Y > size.Y {
+						t.Errorf("%v %s: control %q at %v", size, name, h.ID, h.Rect)
+					}
+					if strings.HasPrefix(h.ID, "pin:") && (h.Rect.Dx() < MinPinKey || h.Rect.Dy() < MinPinKey) {
+						t.Errorf("%v %s: key %q is %v", size, name, h.ID, h.Rect.Size())
+					}
 				}
-				if h.Rect.Min.X < 20 || h.Rect.Min.Y < 20 || h.Rect.Max.X > 1280-20 {
-					t.Errorf("%s: control %q at %v", name, h.ID, h.Rect)
+				for _, id := range map[string][]string{"tab Connectie": {"login", "field:pass"}, "pin": {"pin:0", "pin:✕"}, "task": {"done"}}[name] {
+					if _, ok := c.Find(id); !ok {
+						t.Errorf("%v %s: no %q", size, name, id)
+					}
 				}
-			}
-		})
+			})
+		}
 	}
 }
 

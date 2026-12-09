@@ -66,6 +66,8 @@ type settingsUI struct {
 	usersState      usersState
 	pinOn           bool
 	pinFeedback     string
+	usersPage       int             // the page of persons on 'Taken' (REQ-ECH-019)
+	usersArea       image.Rectangle // where the last frame put them, for swipes
 }
 
 // showSettings opens the settings on tab.
@@ -83,6 +85,7 @@ func (a *App) showSettings(tab settingsTab) {
 func (a *App) selectTab(tab settingsTab) {
 	a.set.tab = tab
 	if tab == tabTaken {
+		a.set.usersPage = 0
 		a.loadUsers()
 	}
 }
@@ -95,11 +98,16 @@ func (a *App) closeSettings() {
 	a.view = viewHome
 }
 
+// deviceName is the name sent at login, with the model from the hello's size (REQ-ECH-016).
 func (a *App) deviceName() string {
-	if a.conn != nil && a.conn.Hello.Name != "" {
-		return "Echo Show 8 (" + a.conn.Hello.Name + ")"
+	model := "Echo Show 8"
+	if a.conn != nil && image.Pt(a.conn.Hello.W, a.conn.Hello.H) == Show5 {
+		model = "Echo Show 5"
 	}
-	return "Echo Show 8"
+	if a.conn != nil && a.conn.Hello.Name != "" {
+		return model + " (" + a.conn.Hello.Name + ")"
+	}
+	return model
 }
 
 // login logs in to the typed server. The URL, the login and the cache change only when it succeeds
@@ -259,10 +267,6 @@ func (a *App) drawConnectie(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	if a.loggedIn() {
 		status = "Ingelogd als: " + a.settings.LoggedInAs
 	}
-	col := r.Min.X + 640
-	c.TextIn(image.Rect(col+48, r.Min.Y, r.Max.X, r.Min.Y+40), ui.Bold, ui.TextSize, ui.Left, status, th.Text)
-
-	y := r.Min.Y
 	fields := []struct {
 		id          string
 		in          *TextInput
@@ -272,17 +276,40 @@ func (a *App) drawConnectie(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 		{"field:user", &a.set.user, "Gebruikersnaam"},
 		{"field:pass", &a.set.pass, "Wachtwoord"},
 	}
-	for _, f := range fields {
-		in := f.in
-		c.Field(th, f.id, image.Rect(r.Min.X, y, col, y+ui.FieldHeight), in.Label, in.Value, f.placeholder, in.Kind == "password",
+	field := func(i int, fr image.Rectangle) {
+		in := fields[i].in
+		c.Field(th, fields[i].id, fr, in.Label, in.Value, fields[i].placeholder, in.Kind == "password",
 			func() {
 				if !a.set.busy {
 					a.editField(in)
 				}
 			})
-		y += ui.FieldHeight + 20
 	}
-	c.Button(th, "login", image.Rect(r.Min.X, y+8, r.Min.X+240, y+8+ui.ButtonH), "Inloggen", true, !a.set.busy, a.login)
+	var login, feedback image.Rectangle
+	if compact(c.Bounds()) {
+		// Two rows on the Echo Show 5: the URL, then the login side by side (REQ-ECH-019).
+		const btnW, gap = 200, 16
+		col := r.Max.X - 280
+		c.TextIn(image.Rect(col+gap, r.Min.Y+34, r.Max.X, r.Min.Y+ui.FieldHeight), ui.Bold, ui.TextSize, ui.Left, status, th.Text)
+		field(0, image.Rect(r.Min.X, r.Min.Y, col, r.Min.Y+ui.FieldHeight))
+		y := r.Min.Y + ui.FieldHeight + 20
+		fw := (r.Dx() - btnW - 2*gap) / 2
+		field(1, image.Rect(r.Min.X, y, r.Min.X+fw, y+ui.FieldHeight))
+		field(2, image.Rect(r.Min.X+fw+gap, y, r.Min.X+2*fw+gap, y+ui.FieldHeight))
+		login = image.Rect(r.Max.X-btnW, y+ui.FieldHeight-ui.ButtonH, r.Max.X, y+ui.FieldHeight)
+		feedback = image.Rect(r.Min.X, y+ui.FieldHeight+4, r.Max.X, y+ui.FieldHeight+40)
+	} else {
+		col := r.Min.X + 640
+		c.TextIn(image.Rect(col+48, r.Min.Y, r.Max.X, r.Min.Y+40), ui.Bold, ui.TextSize, ui.Left, status, th.Text)
+		y := r.Min.Y
+		for i := range fields {
+			field(i, image.Rect(r.Min.X, y, col, y+ui.FieldHeight))
+			y += ui.FieldHeight + 20
+		}
+		login = image.Rect(r.Min.X, y+8, r.Min.X+240, y+8+ui.ButtonH)
+		feedback = image.Rect(r.Min.X+264, y+8, r.Max.X, y+8+ui.ButtonH)
+	}
+	c.Button(th, "login", login, "Inloggen", true, !a.set.busy, a.login)
 	if a.set.feedback != "" {
 		fc := th.TextMuted
 		switch a.set.feedbackTone {
@@ -291,7 +318,7 @@ func (a *App) drawConnectie(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 		case success:
 			fc = th.Success
 		}
-		c.TextIn(image.Rect(r.Min.X+264, y+8, r.Max.X, y+8+ui.ButtonH), ui.Regular, ui.TextSize, ui.Left, a.set.feedback, fc)
+		c.TextIn(feedback, ui.Regular, ui.TextSize, ui.Left, a.set.feedback, fc)
 	}
 }
 
@@ -309,18 +336,23 @@ func (a *App) drawTaken(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 		c.TextIn(line, ui.Regular, ui.TextSize, ui.Left, msgUsersNone, th.TextMuted)
 		return
 	}
-	// Two columns of rows; the Show 8 has room for twelve persons.
+	// Two columns of rows, a page at a time (REQ-ECH-019): the Show 8 has room for ten persons a
+	// page, the Show 5 for four.
 	const rowH, gap = 88, 12
 	colW := (r.Dx() - 2*ui.Margin) / 2
-	perCol := (r.Dy() + gap) / (rowH + gap)
-	for i, u := range a.set.users {
-		if i >= 2*perCol {
-			c.TextIn(image.Rect(r.Min.X, r.Max.Y-28, r.Max.X, r.Max.Y), ui.Regular, ui.LabelSize, ui.Left,
-				fmt.Sprintf("… en nog %d", len(a.set.users)-i), th.TextMuted)
-			break
-		}
-		x := r.Min.X + (i/perCol)*(colW+2*ui.Margin)
-		y := r.Min.Y + (i%perCol)*(rowH+gap)
+	a.set.usersArea = r
+	perCol := max(1, (r.Dy()+gap)/(rowH+gap))
+	if len(a.set.users) > 2*perCol {
+		perCol = max(1, (r.Dy()-dotsH+gap)/(rowH+gap)) // room for the dots
+	}
+	per := 2 * perCol
+	pages := (len(a.set.users) + per - 1) / per
+	a.set.usersPage = min(max(a.set.usersPage, 0), pages-1)
+	page := a.set.usersPage
+	drawDots(c, th, r, pages, page)
+	for j, u := range a.set.users[page*per : min(len(a.set.users), (page+1)*per)] {
+		x := r.Min.X + (j/perCol)*(colW+2*ui.Margin)
+		y := r.Min.Y + (j%perCol)*(rowH+gap)
 		row := image.Rect(x, y, x+colW, y+rowH)
 		c.RoundRect(row, ui.Radius, th.Panel)
 		c.TextIn(image.Rect(row.Min.X+20, row.Min.Y+8, row.Max.X-120, row.Min.Y+46), ui.Bold, ui.TextSize, ui.Left, u.Name, th.Text)

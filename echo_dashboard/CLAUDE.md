@@ -77,8 +77,9 @@ The format is fixed in PROTOCOL.md, not in this repo.
 
 ## Device facts
 
-- The screen is 1280×800 landscape. Take the size from the hello, never a constant: a Show 5 is
-  960×480.
+- The screen is 1280×800 landscape on a Show 8 and 960×480 on a Show 5. Take the size from the hello,
+  never a constant. Both have about 190 pixels per inch, so the Show 5 keeps the same text and control
+  sizes and only lays out differently (`compact` in `internal/app/dashboard.go`, REQ-ECH-019).
 - Touch only, so there is no hover and no right click.
 - Text input goes through the device's keyboard (`Conn.Keyboard`). It sends one character at a time.
 - Build:
@@ -117,7 +118,9 @@ The format is fixed in PROTOCOL.md, not in this repo.
   the user takes to the OS session.
 - **Updates are confirmed once in the app, then installed at once** (REQ-ECH-030), where the tablet
   has Android's installer confirm a second time.
-- **Only the Echo Show 8 (1280×800) for now** (REQ-ECH-003). Another size gets a problem message.
+- **The Echo Show 8 (1280×800) and, since 2026-12-09, the Echo Show 5 (960×480)** (REQ-ECH-003).
+  Another size gets a problem message. On the Show 5 the agenda shows three days from today instead of
+  a week, moving three days at a time (REQ-ECH-007).
 - **The version follows the rest of Buddyplan.** `internal/version/version.go` is set by
   `scripts/bump_version.py` like the other apps' versions.
 
@@ -161,7 +164,7 @@ The fake:
   keyboard stands in for the device's;
 - logs what the device would refuse.
 
-Its output is in `app-fake/app.log`. Add `-size 960x480` for a Show 5.
+Its output is in `app-fake/app.log`. Add `-size 960x480` for a Show 5. Check both sizes after a layout change.
 
 To try it on the device, ask the user for the device's address. Never put it in the repo. Then copy the
 ARM build as in PROTOCOL.md, "Files".
