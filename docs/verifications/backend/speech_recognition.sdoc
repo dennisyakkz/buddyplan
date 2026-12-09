@@ -1,0 +1,93 @@
+[DOCUMENT]
+TITLE: Speech recognition
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the requirements in ``docs/requirements/backend/speech_recognition.sdoc`` are verified.
+<<<
+
+[VERIFICATION]
+UID: VER-BE-083
+METHOD: Test
+TITLE: Speech recognised while it arrives
+STATEMENT: >>>
+With a fake streaming speech to text: recognition starts at the first append and receives the audio before the commit; text recognised in parts is joined; clear, a turn that is too long and a closed connection stop the recognition and its text is not used; a failure during the turn fails it; the call is logged with the length of the audio sent, also when stopped.
+<<<
+TEST: >>>
+backend/tests/test_voice_stt.py: test_stream_starts_at_first_append, test_stream_parts_joined, test_stream_stopped, test_stream_failure, test_stream_logged
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-150
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-084
+METHOD: Test
+TITLE: Azure streaming speech to text
+STATEMENT: >>>
+The Azure implementation gives the audio to the Speech SDK through a push stream with continuous recognition, adds the word list as a phrase list, joins the recognised parts and reads the alternatives from the detailed result; the SDK itself is replaced by a fake.
+<<<
+TEST: >>>
+backend/tests/test_voice_stt.py: test_azure_stream
+<<<
+COMMENT: >>>
+That it works against Azure itself, and how much sooner the answer comes, is checked by hand on the Echo Show before the requirement is set to Active.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-150
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-BE-151
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-085
+METHOD: Test
+TITLE: Word list
+STATEMENT: >>>
+The word list holds the extra words, the names, the titles of tasks and agenda items within the period and the corrected texts, in that order, without duplicates or items outside the period; above 500 entries the lowest are left out; a failure to build it recognises the turn without a list.
+<<<
+TEST: >>>
+backend/tests/test_voice_stt.py: test_word_list_contents, test_word_list_limit, test_word_list_failure
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-151
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-086
+METHOD: Test
+TITLE: Extra words in the voice settings
+STATEMENT: >>>
+The extra words are saved and returned with the voice settings, more than 200 lines or a line over 100 characters is refused, and the tab shows the field and the current word list.
+<<<
+TEST: >>>
+backend/tests/test_voice_stt.py: test_extra_words, test_extra_words_limits, test_word_list_shown
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-152
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-087
+METHOD: Test
+TITLE: Alternatives and word list kept
+STATEMENT: >>>
+A kept turn holds at most 5 alternatives with their confidence and the word list given; the page 'AI trainen' gets them; the AI buddy's request does not contain them.
+<<<
+TEST: >>>
+backend/tests/test_voice_stt.py: test_alternatives_kept, test_alternatives_not_given
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-153
+  ROLE: Verifies

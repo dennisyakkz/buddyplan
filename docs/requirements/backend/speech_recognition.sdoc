@@ -1,0 +1,85 @@
+[DOCUMENT]
+TITLE: Speech recognition
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Requirements for how the backend turns the speech of a voice turn (REQ-BE-125) into text: while the user speaks, with a word list of the names and terms of the instance, and with the alternatives the service considered. UIDs: REQ-BE-150 .. 159.
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-150
+STATUS: Draft
+TITLE: Speech recognised while it arrives
+STATEMENT: >>>
+From the first ``input_audio_buffer.append`` of a turn, the backend shall send the audio to speech to text while it arrives, so that after ``input_audio_buffer.commit`` only the end of the speech remains to be recognised. Recognition does not stop at a pause: the text is everything recognised up to the commit, joined in order.
+
+- ``input_audio_buffer.clear``, a turn that is too long (REQ-BE-129) or a closed connection stops the recognition of that turn; its text is not used.
+- When speech to text fails during the turn, the turn fails as in REQ-BE-125.
+- The speech call is recorded in the AI call log with the length of the audio sent (REQ-BE-130), also when the recognition was stopped.
+<<<
+RATIONALE: >>>
+Recognising only after the commit adds the upload and the whole recognition to the wait before every answer; recognising while the user speaks leaves only the last part.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-125
+- TYPE: Parent
+  VALUE: REQ-BE-122
+
+[REQUIREMENT]
+UID: REQ-BE-151
+STATUS: Draft
+TITLE: Word list for speech to text
+STATEMENT: >>>
+With each voice turn, the backend shall give speech to text a word list, so that it prefers the names and terms of this instance over words that sound alike (for example 'Fiona' over 'Viola'). The list holds, in this order:
+
+1. the extra words set by an administrator (REQ-BE-152);
+2. the names of the persons: the full name and the first name;
+3. the titles of tasks and agenda items from 7 days before today up to 30 days after;
+4. the corrected texts of processed turns (REQ-BE-145).
+
+Duplicates (ignoring case) and empty entries are left out. The list holds at most 500 entries; when there are more, the entries lowest in the order above are left out. The list may be reused for at most 5 minutes. When it cannot be built, the turn is recognised without it and the cause is logged.
+<<<
+RATIONALE: >>>
+Speech to text does not know the names in a household and turns them into common words; the answer and the text shown on the device are then wrong too.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-150
+
+[REQUIREMENT]
+UID: REQ-BE-152
+STATUS: Draft
+TITLE: Extra words in the voice settings
+STATEMENT: >>>
+The tab 'Voice assistant' (REQ-BE-121) shall have a field 'Extra woorden', one word or phrase per line, at most 200 lines of at most 100 characters each, saved with the other voice settings. Below it, it shows the word list as it is now given to speech to text (REQ-BE-151) and the number of entries.
+<<<
+RATIONALE: >>>
+Names and terms that are not in tasks, agenda or persons, such as a club, a pet or a school, can still be added.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-151
+- TYPE: Parent
+  VALUE: REQ-BE-121
+
+[REQUIREMENT]
+UID: REQ-BE-153
+STATUS: Draft
+TITLE: Alternatives and word list kept with a turn
+STATEMENT: >>>
+When speech to text gives alternatives for a turn, each with a confidence, the backend shall keep the best 5 with their confidence with a kept turn (REQ-BE-143), and also the word list given (REQ-BE-151). On the page 'AI trainen' (REQ-BE-145) an opened turn shows the alternatives. The alternatives are not given to the AI buddy.
+<<<
+RATIONALE: >>>
+The right text is often among the alternatives just below the first; seeing them shows what speech to text doubted, and keeping the word list shows whether it helped.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-143
+- TYPE: Parent
+  VALUE: REQ-BE-150
