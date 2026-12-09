@@ -34,10 +34,10 @@ STATEMENT: >>>
 The Azure implementation gives the audio to the Speech SDK through a push stream with continuous recognition, adds the word list as a phrase list, joins the recognised parts and reads the alternatives from the detailed result; the SDK itself is replaced by a fake.
 <<<
 TEST: >>>
-backend/tests/test_voice_stt.py: test_azure_stream
+backend/tests/test_voice_stt.py: test_azure_stream; backend/tests/test_voice_azure.py: test_azure_speech_to_text, test_azure_sdk_loads
 <<<
 COMMENT: >>>
-That it works against Azure itself, and how much sooner the answer comes, is checked by hand on the Echo Show before the requirement is set to Active.
+CI also builds the Docker image and runs ``backend/scripts/speech_sdk_smoke.py`` in it (job ``image`` in ``.github/workflows/backend-tests.yml``): the SDK loads there and reaches Azure over TLS, which answers 401 to a key that is not valid. That recognition works with a real key, and how much sooner the answer comes, is checked by hand on the Echo Show before the requirement is set to Active.
 <<<
 RELATIONS:
 - TYPE: Parent

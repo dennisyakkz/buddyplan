@@ -1495,3 +1495,10 @@ body {
     .training-audio, .training-text { grid-column: 2; }
 }
 .consent-check { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 14px; }
+.word-list { margin-top: 10px; font-size: 14px; }
+.word-list summary { cursor: pointer; font-weight: 600; }
+.word-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 240px; overflow-y: auto; }
+.word-chip { padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 13px; }
+.training-alternatives { margin: 6px 0 10px; font-size: 14px; }
+.training-alternatives li { margin: 2px 0; }
+.training-alternatives .confidence { color: var(--text-muted, #6b7280); font-variant-numeric: tabular-nums; margin-left: 6px; }

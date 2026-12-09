@@ -38,25 +38,30 @@ def test_resample_24k_to_16k():
     assert len(speech.resample_24k_to_16k(b"\x00\x00" * 24000)) == 2 * 16000
 
 
-def test_azure_speech_to_text(posted):
-    posted.answers.append(FakeResponse(json_data={"RecognitionStatus": "Success", "DisplayText": "Hallo daar."}))
-    stt = speech.AzureSpeechToText("key-1", "westeurope")
-    assert stt.transcribe(b"\x00\x00" * 2400, "nl-NL") == "Hallo daar."
-    call = posted.calls[0]
-    assert call["url"].startswith("https://westeurope.stt.speech.microsoft.com/")
-    assert call["params"]["language"] == "nl-NL"
-    assert call["headers"]["Ocp-Apim-Subscription-Key"] == "key-1"
-    assert "samplerate=16000" in call["headers"]["Content-Type"]
-    body = call["data"]
-    assert body[:4] == b"RIFF" and body[8:12] == b"WAVE"
-    assert struct.unpack("<I", body[24:28])[0] == 16000
-    assert len(body) == 44 + 2 * 1600  # 0.1 s at 16 kHz
+def test_azure_speech_to_text(monkeypatch):
+    """Through the Speech SDK (REQ-BE-150); the details are in test_voice_stt.test_azure_stream."""
+    from tests.test_voice_stt import FakeSdk  # noqa: PLC0415
 
-    posted.answers.append(FakeResponse(json_data={"RecognitionStatus": "NoMatch"}))
-    assert stt.transcribe(b"\x00\x00" * 2400, "nl-NL") == ""
-    posted.answers.append(FakeResponse(status_code=401, text="Unauthorized"))
-    with pytest.raises(speech.SpeechUnavailable):
-        stt.transcribe(b"\x00\x00" * 2400, "nl-NL")
+    sdk = FakeSdk()
+    monkeypatch.setattr(speech, "_sdk", lambda: sdk)
+    sdk.script = [sdk.recognized("Hallo daar.", [("Hallo daar.", 0.9)])]
+    rec = speech.AzureSpeechToText("key-1", "westeurope").start("nl-NL", [])
+    rec.write(b"\x00\x00" * 2400)
+    assert rec.finish().text == "Hallo daar."
+    assert len(sdk.recognizers[0].stream.data) == 2 * 1600  # 0.1 s at 16 kHz
+    sdk.script = [sdk.nomatch()]
+    assert speech.AzureSpeechToText("key-1", "westeurope").start("nl-NL", []).finish().text == ""
+
+
+def test_azure_sdk_loads():
+    """The real Speech SDK and its native library load here, without calling Azure."""
+    sdk = speech._sdk()
+    config = sdk.SpeechConfig(subscription="0" * 32, region="germanywestcentral")
+    fmt = sdk.audio.AudioStreamFormat(samples_per_second=16000, bits_per_sample=16, channels=1)
+    stream = sdk.audio.PushAudioInputStream(fmt)
+    recognizer = sdk.SpeechRecognizer(speech_config=config, audio_config=sdk.audio.AudioConfig(stream=stream))
+    sdk.PhraseListGrammar.from_recognizer(recognizer).addPhrase("Fiona")
+    stream.close()
 
 
 def test_azure_text_to_speech(posted):

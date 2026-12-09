@@ -27,7 +27,7 @@ from app.database import SessionLocal
 from app.models import AiConfig, Person, VoiceConfig
 from app.services import ai_buddy, ai_monitoring
 from app.services.voice import data as voice_data
-from app.services.voice import settings, speech
+from app.services.voice import phrases, settings, speech
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +150,10 @@ class VoiceSession:
         self.buffer = bytearray()
         self.too_long = False
         self.committed: bytes | None = None
+        # Speech to text while the user speaks (REQ-BE-150): of the audio being appended, and of the committed
+        self.recognition: speech.RecordedRecognition | None = None
+        self.recognition_tried = False
+        self.committed_recognition: speech.RecordedRecognition | None = None
         self.history: list[tuple[str, str]] = []  # (role, text) of earlier turns (REQ-BE-126)
         self.pending_deletions: dict = {}
         self.turns = 0
@@ -200,6 +204,11 @@ class VoiceSession:
             pass
         finally:
             self.closed = True
+            # Not awaited: the stop runs to the end even when this task is cancelled (REQ-BE-150)
+            for recognition in (self.recognition, self.committed_recognition):
+                if recognition is not None:
+                    self.loop.run_in_executor(None, recognition.stop)
+            self.recognition = self.committed_recognition = None
             if self.turn:
                 self.turn.cancelled = True
             for future in self.waiting.values():
@@ -282,25 +291,70 @@ class VoiceSession:
         if len(self.buffer) > MAX_TURN_BYTES:
             self.too_long = True
             self.buffer.clear()
+            await self._drop_recognition()
             await self.error(
                 "turn_too_long", f"Te lang: een beurt is hoogstens {MAX_TURN_SECONDS} seconden.", event.get("event_id")
             )
+            return
+        # REQ-BE-150: recognise while the user speaks, from the first audio of the turn
+        if not self.recognition_tried:
+            self.recognition_tried = True
+            self.recognition = await asyncio.to_thread(self._start_recognition)
+            if self.recognition is not None:
+                self.recognition.write(bytes(self.buffer))
+        elif self.recognition is not None:
+            self.recognition.write(chunk)
+
+    def _start_recognition(self) -> speech.RecordedRecognition | None:
+        """In a worker thread; None when it cannot start now, and then the turn tries again at its end."""
+        db = SessionLocal()
+        try:
+            cfg = settings.get_config(db)
+            if cfg is None or not settings.is_available(db):
+                return None
+            stt, language = speech.make_stt(cfg), cfg.language
+        except speech.SpeechUnavailable as exc:
+            logger.warning("Speech to text cannot start: %s", exc)
+            return None
+        finally:
+            db.close()
+        try:
+            return speech.start_recognition(stt, language, phrases.current(), self.person_id)
+        except speech.SpeechUnavailable as exc:
+            logger.warning("Speech to text did not start: %s", exc)
+            return None
+
+    async def _drop_recognition(self, committed: bool = False) -> None:
+        """Stop a recognition whose text will not be used (REQ-BE-150)."""
+        if committed:
+            recognition, self.committed_recognition = self.committed_recognition, None
+        else:
+            recognition, self.recognition = self.recognition, None
+            self.recognition_tried = False
+        if recognition is not None:
+            await asyncio.to_thread(recognition.stop)
 
     async def on_clear(self, event: dict) -> None:
         self.buffer.clear()
         self.too_long = False
+        await self._drop_recognition()
         await self.send("input_audio_buffer.cleared")
 
     async def on_commit(self, event: dict) -> None:
         if self.too_long:
             self.too_long = False
             self.committed = None
+            await self._drop_recognition()
+            await self._drop_recognition(committed=True)
             await self.error(
                 "turn_too_long", f"Te lang: een beurt is hoogstens {MAX_TURN_SECONDS} seconden.", event.get("event_id")
             )
             return
         self.committed = bytes(self.buffer)
         self.buffer.clear()
+        await self._drop_recognition(committed=True)  # committed before, without a response.create
+        self.committed_recognition, self.recognition = self.recognition, None
+        self.recognition_tried = False
         await self.send("input_audio_buffer.committed", item_id=_id("item"), previous_item_id=None)
 
     async def on_item_create(self, event: dict) -> None:
@@ -335,10 +389,11 @@ class VoiceSession:
         if self.task and not self.task.done():
             await self.task  # the previous, cancelled turn finishes first
         audio, self.committed = self.committed, None
+        recognition, self.committed_recognition = self.committed_recognition, None
         self.turns += 1
         self.turn = Turn(_id("resp"))
         await self.send("response.created", response=self._response(self.turn, "in_progress"))
-        self.task = asyncio.create_task(self.run_turn(self.turn, audio, self.turns))
+        self.task = asyncio.create_task(self.run_turn(self.turn, audio, self.turns, recognition))
 
     async def on_cancel(self, event: dict) -> None:
         """REQ-BE-129: stop the answer; a tool call that already ran stays done."""
@@ -366,10 +421,12 @@ class VoiceSession:
         turn.finished = True
         await self.send("response.done", response=self._response(turn, status, output))
 
-    async def run_turn(self, first: Turn, audio: bytes, turn_no: int) -> None:
+    async def run_turn(
+        self, first: Turn, audio: bytes, turn_no: int, recognition: speech.RecordedRecognition | None = None
+    ) -> None:
         self.record = None
         try:
-            await self._run_turn(first, audio, turn_no)
+            await self._run_turn(first, audio, turn_no, recognition)
         except Exception:
             logger.exception("Voice turn failed")
             self._reason(voice_data.FAILED)
@@ -379,6 +436,8 @@ class VoiceSession:
                 await self.settle()
                 await self.finish(turn, "failed")
         finally:
+            if recognition is not None:
+                await asyncio.to_thread(recognition.stop)  # nothing when it already finished
             await self.settle()
 
     async def settle(self) -> None:
@@ -451,7 +510,21 @@ class VoiceSession:
             self.record.agent_note = note
         return {"ok": True}
 
-    async def _run_turn(self, first: Turn, audio: bytes, turn_no: int) -> None:
+    def _hear(self, cfg: VoiceConfig, audio: bytes, recognition: speech.RecordedRecognition | None) -> speech.Heard:
+        """In a worker thread: the end of the recognition, or all of it when it did not start while the user
+        spoke (REQ-BE-150). The word list given is put on the turn's record (REQ-BE-153)."""
+        if recognition is None:
+            recognition = speech.start_recognition(
+                speech.make_stt(cfg), cfg.language, phrases.current(), self.person_id
+            )
+            recognition.write(audio)
+        if self.record is not None:
+            self.record.phrases = list(recognition.phrases)
+        return recognition.finish()
+
+    async def _run_turn(
+        self, first: Turn, audio: bytes, turn_no: int, recognition: speech.RecordedRecognition | None
+    ) -> None:
         cfg, ai_cfg = await asyncio.to_thread(_load_configs)
         if cfg is None or ai_cfg is None:
             await self.error("voice_unavailable", settings.UNAVAILABLE_MESSAGE)
@@ -466,16 +539,16 @@ class VoiceSession:
 
         # 1. What was heard (REQ-BE-125)
         try:
-            heard = await asyncio.to_thread(
-                speech.transcribe, speech.make_stt(cfg), audio, cfg.language, self.person_id
-            )
+            result = await asyncio.to_thread(self._hear, cfg, audio, recognition)
         except speech.SpeechUnavailable as exc:
             logger.warning("Speech to text failed: %s", exc)
             self._reason(voice_data.FAILED)
             await self.fail(first, tts, cfg, "speech_to_text_failed")
             return
+        heard = result.text
         if self.record is not None:
             self.record.transcript = heard
+            self.record.alternatives = result.alternatives[: speech.MAX_ALTERNATIVES]
             if self._is_repeat(heard):
                 await asyncio.to_thread(self._mark_previous, voice_data.REPEATED)
         if first.cancelled:

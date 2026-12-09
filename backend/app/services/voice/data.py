@@ -117,6 +117,8 @@ class TurnRecord:
     answer: str = ""
     tool_calls: list[dict] = field(default_factory=list)
     intent_ids: list[int] = field(default_factory=list)
+    alternatives: list[dict] = field(default_factory=list)  # REQ-BE-153
+    phrases: list[str] = field(default_factory=list)
     ended: datetime | None = None
     saved_id: int | None = None
 
@@ -146,6 +148,8 @@ def save_turn(db: Session, rec: TurnRecord, *, person_id: int, api_token_id: int
         answer=rec.answer,
         tool_calls=json.dumps(rec.tool_calls, ensure_ascii=False, default=str) if rec.tool_calls else None,
         intent_ids=json.dumps(rec.intent_ids) if rec.intent_ids else None,
+        alternatives=json.dumps(rec.alternatives, ensure_ascii=False) if rec.alternatives else None,
+        phrases=json.dumps(rec.phrases, ensure_ascii=False) if rec.phrases else None,
         status=OPEN,
     )
     db.add(turn)
@@ -168,6 +172,14 @@ def update_saved(db: Session, rec: TurnRecord) -> None:
 # --- processing (REQ-BE-145) ----------------------------------------------------------------------
 
 
+def _json_list(raw: str | None) -> list:
+    try:
+        value = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    return value if isinstance(value, list) else []
+
+
 def turn_to_dict(turn: VoiceTurn, names: dict[int, str]) -> dict:
     reasons = [r for r in (turn.reasons or "").split(",") if r]
     return {
@@ -178,6 +190,8 @@ def turn_to_dict(turn: VoiceTurn, names: dict[int, str]) -> dict:
         "has_audio": bool(turn.audio_file),
         "audio_ms": turn.audio_ms or 0,
         "transcript": turn.transcript or "",
+        "alternatives": _json_list(turn.alternatives),  # REQ-BE-153
+        "phrase_count": len(_json_list(turn.phrases)),
         "reasons": [{"id": r, "label": REASON_LABELS.get(r, r)} for r in reasons],
         "sample": bool(turn.sample),
         "agent_note": turn.agent_note,

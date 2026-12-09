@@ -431,6 +431,8 @@ class VoiceConfig(Base):
     consent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     retention_days: Mapped[int] = mapped_column(Integer, default=180, server_default="180")
     sample_percent: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
+    # 'Extra woorden' for speech to text, one per line (REQ-BE-152)
+    extra_words: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
@@ -464,6 +466,7 @@ class VoiceTurn(Base):
     audio_ms: Mapped[int] = mapped_column(Integer, default=0)
     transcript: Mapped[str] = mapped_column(Text, default="")
     alternatives: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON, when the service gave them
+    phrases: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON: the word list given (REQ-BE-153)
     reasons: Mapped[str] = mapped_column(String(200), default="")  # comma separated; "" for a sample
     sample: Mapped[bool] = mapped_column(Boolean, default=False)
     agent_note: Mapped[str | None] = mapped_column(Text, nullable=True)  # the AI buddy's reason (not understood)

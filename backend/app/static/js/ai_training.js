@@ -54,6 +54,13 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>`;
     }
 
+    // REQ-BE-153: what speech to text also considered
+    function alternatives(t) {
+        if (!t.alternatives || t.alternatives.length < 2) return "";
+        const items = t.alternatives.map(a => `<li>${esc(a.text)}<span class="confidence">${Math.round((a.confidence || 0) * 100)}%</span></li>`).join("");
+        return `<div class="training-alternatives ai-muted"><b>Alternatieven van de spraakherkenning:</b><ol>${items}</ol></div>`;
+    }
+
     function details(t) {
         if (t.status === "wrong_call") {
             return `<div class="training-body"><p class="ai-muted">Gemarkeerd als foutieve aanroep${t.processed_by ? ` door ${esc(t.processed_by)}` : ""}. Deze beurt wordt niet gebruikt.</p></div>`;
@@ -62,6 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="training-body">
             ${t.answer ? `<p class="ai-muted"><b>Antwoord van de assistent:</b> ${esc(t.answer)}</p>` : ""}
             ${t.agent_note ? `<p class="ai-muted"><b>Notitie van de assistent:</b> ${esc(t.agent_note)}</p>` : ""}
+            ${alternatives(t)}
             <div class="form-group">
                 <label for="corrected-${t.id}">Gecorrigeerde spraakherkenning <span class="hint">(wat er echt gezegd werd)</span></label>
                 <textarea id="corrected-${t.id}" rows="2" placeholder="${esc(t.transcript)}">${esc(t.corrected_text)}</textarea>
