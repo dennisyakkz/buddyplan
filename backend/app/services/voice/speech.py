@@ -221,7 +221,9 @@ class AzureRecognition:
         self.closed = self.ended = False
         self.recognizer.recognized.connect(self._recognized)
         self.recognizer.canceled.connect(self._canceled)
-        self.recognizer.session_stopped.connect(lambda _evt: self.done.set())
+        self.recognizer.session_stopped.connect(self._session_stopped)
+        self.events: list[str] = []  # what happened after the end of the audio, for the log
+        self.closed_at: float | None = None
         self.recognizer.start_continuous_recognition_async()
 
     def _recognized(self, evt) -> None:
@@ -229,14 +231,26 @@ class AzureRecognition:
         if result.reason != self.sdk.ResultReason.RecognizedSpeech or not (result.text or "").strip():
             return
         with self.lock:
+            self._event("recognized")
             self.texts.append(result.text.strip())
             self.segments.append(_nbest(result.json) or [{"text": result.text.strip(), "confidence": 0.0}])
 
     def _canceled(self, evt) -> None:
+        """Only an error ends the turn here. The end of the stream is also reported as canceled, possibly before
+        the last part of the speech is recognised: the turn ends with session_stopped (REQ-BE-150)."""
         details = evt.cancellation_details
+        self._event(f"canceled:{details.reason}")
         if details.reason == self.sdk.CancellationReason.Error:
             self.error = f"{details.error_code}: {(details.error_details or '')[:200]}"
+            self.done.set()
+
+    def _session_stopped(self, _evt) -> None:
+        self._event("session_stopped")
         self.done.set()
+
+    def _event(self, name: str) -> None:
+        if self.closed_at is not None:
+            self.events.append(f"{name}@{int((time.monotonic() - self.closed_at) * 1000)}ms")
 
     def write(self, pcm: bytes) -> None:
         if not self.closed:
@@ -244,9 +258,15 @@ class AzureRecognition:
 
     def finish(self) -> Heard:
         self.closed = True
+        self.closed_at = time.monotonic()
         self.stream.close()
         ended = self.done.wait(FINISH_TIMEOUT_SECONDS)
         self._end()
+        logger.info(
+            "Speech to text: %d parts; after the end of the audio: %s",
+            len(self.texts),
+            ", ".join(self.events) or "nothing",
+        )
         if self.error:
             raise SpeechUnavailable(self.error)
         if not ended:
