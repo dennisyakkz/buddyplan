@@ -169,7 +169,8 @@ def test_reason_not_understood(client, make_user, collecting, gemini, fake_speec
     assert events[-1]["response"]["status"] == "completed"
     kept = turns(person["id"])
     assert reasons(kept[0]) == {"not_understood"} and kept[0].agent_note == "Onduidelijk woord"
-    assert "mark_not_understood" in gemini.requests[0]["system"][2]  # the instruction while collecting
+    # the instruction while collecting
+    assert any("mark_not_understood" in part for part in gemini.requests[0]["system"])
 
     # the previous turn of the connection, which was not kept by itself
     fake_speech.heard += ["Wat eten we", "Nee, dat bedoel ik niet"]

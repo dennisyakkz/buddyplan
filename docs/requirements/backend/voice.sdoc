@@ -233,7 +233,7 @@ RATIONALE: >>>
 The model knows whether it asks a real question; a question mark does not. A rhetorical question ('Goed gedaan, toch?') would open a listening window, and a request without a question mark ('Zeg maar welke je bedoelt.') would not. A marker in the text works with every AI service and costs no extra round, unlike a tool call. What the backend knows for certain (a confirmation it asked for) does not depend on the model.
 <<<
 COMMENT: >>>
-Asked by the TECHO5 side in the requests repository (issue 6). Implement only once protocol 4 is in a TECHO5 release tag.
+Asked by the TECHO5 side in the requests repository (issue 6). Protocol 4 is in TECHO5 tag v1.6.63.7.
 <<<
 RELATIONS:
 - TYPE: Parent
