@@ -11,6 +11,7 @@ import (
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/host"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/store"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/syncer"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
 )
 
 func (d *device) swipe(from, to image.Point) {
@@ -312,4 +313,21 @@ func TestThreeDaysOnShow5(t *testing.T) {
 	clock.Store(&tomorrow)
 	r.onLoop(r.app.checkDay)
 	r.eventually(t, "tomorrow first", shows(data.AddDays(today, 1)))
+}
+
+// VER-ECH-120 (REQ-DSH-020): an item whose three lines don't fit in a low cell, as on the Echo Show 5,
+// is shown with fewer lines instead of left out.
+func TestLongItemInLowCell(t *testing.T) {
+	c := ui.NewCanvas(image.NewRGBA(image.Rect(0, 0, 200, 200)))
+	long := data.CalendarItem{Text: "18:30 Training bij de club met het hele team en de trainers"}
+	cell := image.Rect(0, 0, 180, 52) // room for two lines, not three
+	if n := drawChips(c, ui.For(false), cell, []data.CalendarItem{long}); n != 1 {
+		t.Errorf("%d chips drawn, want 1", n)
+	}
+	if n := drawChips(c, ui.For(false), cell, []data.CalendarItem{long, long}); n != 1 {
+		t.Errorf("%d chips drawn in a full cell, want 1", n)
+	}
+	if n := drawChips(c, ui.For(false), image.Rect(0, 0, 180, 10), []data.CalendarItem{long}); n != 0 {
+		t.Errorf("%d chips drawn where no line fits", n)
+	}
 }

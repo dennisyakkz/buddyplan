@@ -661,17 +661,20 @@ func chipColors(it data.CalendarItem, dark bool) (bg, fg color.RGBA) {
 	return palette.DefaultChip(dark)
 }
 
-// drawChips puts a cell's items in r as chips of up to three lines, as many as fit.
-func drawChips(c *ui.Canvas, th ui.Theme, r image.Rectangle, items []data.CalendarItem) {
+// drawChips puts a cell's items in r as chips of up to three lines, as many as fit, and returns how
+// many it drew. A chip gets fewer lines, the last one cut short with '…', rather than be left out when
+// its three lines don't fit (REQ-DSH-020).
+func drawChips(c *ui.Canvas, th ui.Theme, r image.Rectangle, items []data.CalendarItem) int {
 	const size = 15
 	lh := ui.LineHeight(ui.Regular, size)
 	y := r.Min.Y
-	for _, it := range items {
-		lines := ui.Wrap(ui.Regular, size, it.Text, r.Dx()-12, 3)
-		h := len(lines)*lh + 8
-		if y+h > r.Max.Y {
-			return
+	for n, it := range items {
+		room := (r.Max.Y - y - 8) / lh
+		if room < 1 {
+			return n
 		}
+		lines := ui.Wrap(ui.Regular, size, it.Text, r.Dx()-12, min(3, room))
+		h := len(lines)*lh + 8
 		bg, fg := chipColors(it, th.Dark)
 		edge := fg
 		edge.A = 0x66 // a thin border, so a chip stays visible on today's column (REQ-DSH-020)
@@ -683,6 +686,7 @@ func drawChips(c *ui.Canvas, th ui.Theme, r image.Rectangle, items []data.Calend
 		}
 		y += h + 2
 	}
+	return len(items)
 }
 
 // drawDayView is one day's items with a clock each (REQ-DSH-023).

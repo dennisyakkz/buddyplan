@@ -628,10 +628,10 @@ UID: VER-ECH-120
 METHOD: Inspection
 TITLE: Week calendar
 STATEMENT: >>>
-The screen rendered to PNG has the panel 'Agenda' over three quarters of the width, a header row with the server's day names and dates, a row per person with their items as chips in their colour label (grey without one), and today's column in teal. The tests tap the day headers and cells it draws.
+The screen rendered to PNG has the panel 'Agenda' over three quarters of the width, a header row with the server's day names and dates, a row per person with their items as chips in their colour label (grey without one), and today's column in teal. The tests tap the day headers and cells it draws, and check that an item too long for a low cell is drawn with fewer lines rather than left out.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/dashboard_test.go: TestDayView, TestWeekNavigation
+echo_dashboard/internal/app/dashboard_test.go: TestDayView, TestWeekNavigation, TestLongItemInLowCell
 <<<
 COMMENT: >>>
 The layout and colours are checked by rendering the screen to PNG, not by a test.
