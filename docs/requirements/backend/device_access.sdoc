@@ -1,0 +1,79 @@
+[DOCUMENT]
+TITLE: Device access
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Maintenance access to the wall devices, set centrally by an administrator: for now SSH on the Echo Show under TECHO5. The backend keeps the setting; the Echo Show app carries it to the device (REQ-ECH-060). UIDs: REQ-BE-160 .. 169.
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-160
+STATUS: Draft
+TITLE: Device access page
+STATEMENT: >>>
+The web admin shall have a page 'Apparaattoegang', for administrators only, with:
+
+- a switch 'SSH-toegang', off by default;
+- the list of SSH public keys, each with its name, key type and SHA-256 fingerprint, and a button to remove it;
+- a form to add a key: a name and the public key, pasted or uploaded as a ``.pub`` file.
+
+The setting applies to every Echo Show logged in to this backend. Changing the switch or the keys takes effect on a device at its next sync.
+<<<
+RATIONALE: >>>
+Lets the administrator reach a device for maintenance without walking to it, and close that access again, from one place.
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-161
+STATUS: Draft
+TITLE: Accepted SSH public keys
+STATEMENT: >>>
+The backend shall accept only a single public key in OpenSSH ``authorized_keys`` form, ``<type> <base64> [comment]``, of type ``ssh-ed25519``, ``ecdsa-sha2-nistp256/384/521``, ``sk-ssh-ed25519@openssh.com``, ``sk-ecdsa-sha2-nistp256@openssh.com``, or ``ssh-rsa`` of at least 3072 bits. It refuses with a Dutch message, without changing the list:
+
+- a private key, or anything that is not one such line;
+- a line with ``authorized_keys`` options in front (such as ``command=`` or ``from=``);
+- a key whose base64 does not decode to the stated type;
+- a key already in the list (same fingerprint);
+- an eleventh key, and a name that is empty, longer than 50 characters or already used.
+
+The comment is not kept: the key is stored as ``<type> <base64>``, with the name as its comment.
+<<<
+RATIONALE: >>>
+What is stored here ends up as root's ``authorized_keys`` on the device, so only plain keys of current strength, never options that change what a login may do.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-160
+
+[REQUIREMENT]
+UID: REQ-BE-162
+STATUS: Draft
+TITLE: Device access API
+STATEMENT: >>>
+The API shall report to logged-in devices whether SSH access is on, the public keys as ``authorized_keys`` lines, and a revision that changes with every change to the switch or the keys. When SSH access is off, the list of keys is empty.
+<<<
+COMMENT: >>>
+Planned as ``GET /api/app/device-access``, beside ``/api/app/echo-upgrade``. Public keys are not secret; the route still needs a device login, like the update API (REQ-BE-053).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-160
+
+[REQUIREMENT]
+UID: REQ-BE-163
+STATUS: Draft
+TITLE: Device access changes logged
+STATEMENT: >>>
+Every change to the switch or the keys shall be written to the backend log with the administrator, what changed and, for a key, its name and fingerprint.
+<<<
+RATIONALE: >>>
+A change here opens or closes root access to the devices, so it must be traceable.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-160
