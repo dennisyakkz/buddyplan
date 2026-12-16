@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+{# Linked devices and SSH access to the Echo Shows (REQ-BE-160) #}
+<div class="page-header">
+    <h1>Gekoppelde apparaten</h1>
+</div>
+
+<div class="settings-section">
+    <h2>Apparaten</h2>
+    <p class="hint">
+        Alle apparaten die nu ingelogd zijn. Bij een Echo Show kun je SSH-toegang aanzetten, voor dat apparaat alleen.
+        Een wijziging gaat mee bij de volgende synchronisatie van het apparaat, meestal binnen een minuut.
+    </p>
+    <ul class="feed-list" id="device-list">
+        <li class="feed-item"><span class="hint">Laden…</span></li>
+    </ul>
+</div>
+
+<div class="settings-section">
+    <h2>SSH-sleutels</h2>
+    <p class="hint">
+        Deze publieke sleutels geven toegang tot elke Echo Show waarop SSH aan staat. Andere sleutels op de Echo worden
+        niet meer geaccepteerd. Gebruik alleen de publieke sleutel (het <code>.pub</code>-bestand), nooit de privésleutel.
+    </p>
+    <ul class="feed-list" id="key-list"></ul>
+
+    <form id="key-form">
+        <div class="form-group">
+            <label for="key-name">Naam</label>
+            <input type="text" id="key-name" maxlength="50" autocomplete="off" placeholder="Laptop" required>
+        </div>
+        <div class="form-group">
+            <label for="key-text">Publieke sleutel</label>
+            <textarea id="key-text" rows="3" spellcheck="false" placeholder="ssh-ed25519 AAAA…"></textarea>
+        </div>
+        <div class="form-group">
+            <label for="key-file">Of upload het .pub-bestand</label>
+            <input type="file" id="key-file" accept=".pub,text/plain">
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Sleutel toevoegen</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/admin_devices.js') }}"></script>
+{% endblock %}

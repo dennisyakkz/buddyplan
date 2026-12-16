@@ -12,7 +12,7 @@ Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 
 
 Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
 
-UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates, 040 .. 049 voice, 050 .. 059 look.
+UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates, 040 .. 049 voice, 050 .. 059 look, 060 .. 069 device access.
 <<<
 
 [[SECTION]]
@@ -412,6 +412,52 @@ RELATIONS:
   VALUE: REQ-DSH-045
 - TYPE: Parent
   VALUE: REQ-DSH-044
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Device access
+
+[REQUIREMENT]
+UID: REQ-ECH-060
+STATUS: Draft
+TITLE: SSH access set from the backend
+STATEMENT: >>>
+At every sync the app shall ask the backend for this device's access setting (REQ-BE-162), saying whether its OS can apply it: true under the protocol version that defines ``access.json``, false under an older one or without ``TECHO5_APP_SHARE``.
+
+When the OS can apply it, the app publishes the setting in ``access.json`` in the directory named by ``TECHO5_APP_SHARE``, in the format the protocol defines:
+
+- ``ssh.enabled``: whether the device's SSH server is to run;
+- ``ssh.authorized_keys``: the public keys, as ``authorized_keys`` lines; empty when SSH is off;
+- ``revision``: the backend's revision of the setting.
+
+The OS applies the file as follows, which the app relies on and asks the OS for:
+
+- only the keys in the file open a login: keys set earlier on the device are not kept;
+- with ``ssh.enabled`` false the SSH server does not run at all, so nothing listens on port 22, and open sessions are closed;
+- while the file is there, the device's own SSH switch shows the setting and cannot change it;
+- when the file is removed, as described below.
+
+How it is written and kept up to date:
+
+- written only when the revision changed;
+- written beside its place and then renamed (as REQ-ECH-020), with mode 0600;
+- when the request fails, the file stays as it is;
+- each key line is checked again before it is written: a line that is not a plain public key of an accepted type (REQ-BE-161) is left out and logged.
+
+After a logout or a change of server, and while the app is not set up, the app removes ``access.json``. The OS then stops the SSH server, keeps the keys from the last file as root's keys, and lets the device's own SSH switch work again, so SSH can be switched on at the device with those keys. The app never changes the device's SSH server or ``authorized_keys`` itself: the OS applies the file.
+<<<
+RATIONALE: >>>
+The device's settings belong to the OS (PROTOCOL.md, "What version 4 does not have"). The app runs as root and could write the files itself, but that would be a second owner of the SSH setup behind the OS's back.
+<<<
+COMMENT: >>>
+Waits on an app request to the TECHO5 side in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 8): a new protocol version with ``access.json``. Like the glance file (REQ-ECH-021) and ``auth.json`` (REQ-ECH-040), ``access.json`` is a contract with the OS: a change to it must be reported to the OS side.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-162
+- TYPE: Parent
+  VALUE: REQ-ECH-020
 
 [[/SECTION]]
 

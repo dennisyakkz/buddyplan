@@ -51,4 +51,7 @@ FILE: voice_data.sdoc
 FILE: speech_recognition.sdoc
 
 [DOCUMENT_FROM_FILE]
+FILE: device_access.sdoc
+
+[DOCUMENT_FROM_FILE]
 FILE: general.sdoc

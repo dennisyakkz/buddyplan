@@ -1235,6 +1235,9 @@ def admin_revoke_user_device(
 def admin_delete_user(user_id: int, _admin=Depends(require_admin), db: Session = Depends(get_db)):
     if not PersonService(db).delete(user_id):
         raise HTTPException(404, "Gebruiker niet gevonden")
+    from app.services.device_access import device_revoked
+
+    device_revoked(db)  # REQ-BE-160: the user's devices lose their login, so their SSH goes off
     return {"ok": True}
 
 
@@ -1966,6 +1969,79 @@ def app_echo_upgrade_signature(_user=Depends(get_current_user), db: Session = De
     if not latest:
         raise HTTPException(404, "Geen update beschikbaar")
     return PlainTextResponse(latest.signature)
+
+
+# ---------------------------------------------------------------------------
+# Linked devices and SSH access to the Echo Shows (REQ-BE-160 .. 163)
+# ---------------------------------------------------------------------------
+
+
+class SshSwitch(BaseModel):
+    enabled: bool
+
+
+class SshKeyCreate(BaseModel):
+    name: str = ""
+    public_key: str = ""
+
+
+@router.get("/admin/devices")
+def admin_list_devices(_admin=Depends(require_admin), db: Session = Depends(get_db)):
+    from app.services import device_access
+
+    return {
+        "devices": device_access.list_devices(db),
+        "keys": [device_access.key_to_dict(key) for key in device_access.list_keys(db)],
+    }
+
+
+@router.put("/admin/devices/{device_id}/ssh")
+def admin_switch_device_ssh(
+    device_id: str, data: SshSwitch, admin=Depends(require_admin), db: Session = Depends(get_db)
+):
+    from app.services import device_access
+
+    echo = device_access.set_ssh(db, admin, device_id, data.enabled)
+    if echo is None:
+        raise HTTPException(404, "Echo Show niet gevonden")
+    return {"ssh_enabled": echo.ssh_enabled, "can_apply": echo.can_apply}
+
+
+@router.post("/admin/ssh-keys")
+def admin_add_ssh_key(data: SshKeyCreate, admin=Depends(require_admin), db: Session = Depends(get_db)):
+    from app.services import device_access
+
+    try:
+        key = device_access.add_key(db, admin, data.name, data.public_key)
+    except device_access.KeyRefused as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return device_access.key_to_dict(key)
+
+
+@router.delete("/admin/ssh-keys/{key_id}")
+def admin_remove_ssh_key(key_id: int, admin=Depends(require_admin), db: Session = Depends(get_db)):
+    from app.services import device_access
+
+    if not device_access.remove_key(db, admin, key_id):
+        raise HTTPException(404, "Sleutel niet gevonden")
+    return {"ok": True}
+
+
+@router.get("/app/device-access")
+def app_device_access(
+    request: Request,
+    can_apply: bool = False,
+    _user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.models import PersonApiToken
+    from app.services import device_access
+
+    token_id = getattr(request.state, "api_token_id", None)
+    token = db.get(PersonApiToken, token_id) if token_id else None
+    if token is None:
+        raise HTTPException(400, "Alleen voor apparaten")
+    return device_access.access_for(db, token.device_id, can_apply)
 
 
 # ---------------------------------------------------------------------------
