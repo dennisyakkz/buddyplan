@@ -435,7 +435,8 @@ The OS applies the file as follows, which the app relies on and asks the OS for:
 
 - only the keys in the file open a login: keys set earlier on the device are not kept;
 - with ``ssh.enabled`` false the SSH server does not run at all, so nothing listens on port 22, and open sessions are closed;
-- while the file is there, the device's own SSH switch shows the setting and cannot change it.
+- while the file is there, the device's own SSH switch shows the setting and cannot change it;
+- when the file is removed, as described below.
 
 How it is written and kept up to date:
 
@@ -444,7 +445,7 @@ How it is written and kept up to date:
 - when the request fails, the file stays as it is;
 - each key line is checked again before it is written: a line that is not a plain public key of an accepted type (REQ-BE-161) is left out and logged.
 
-After a logout or a change of server, and while the app is not set up, the app writes ``access.json`` with ``ssh.enabled`` false and no keys, so the device is closed until it is linked again. The app never changes the device's SSH server or ``authorized_keys`` itself: the OS applies the file.
+After a logout or a change of server, and while the app is not set up, the app removes ``access.json``. The OS then stops the SSH server, keeps the keys from the last file as root's keys, and lets the device's own SSH switch work again, so SSH can be switched on at the device with those keys. The app never changes the device's SSH server or ``authorized_keys`` itself: the OS applies the file.
 <<<
 RATIONALE: >>>
 The device's settings belong to the OS (PROTOCOL.md, "What version 4 does not have"). The app runs as root and could write the files itself, but that would be a second owner of the SSH setup behind the OS's back.
