@@ -451,7 +451,7 @@ RATIONALE: >>>
 The device's settings belong to the OS (PROTOCOL.md, "What version 4 does not have"). The app runs as root and could write the files itself, but that would be a second owner of the SSH setup behind the OS's back.
 <<<
 COMMENT: >>>
-Waits on an app request to the TECHO5 side in the private requests repository: a new protocol version with ``access.json``. Like the glance file (REQ-ECH-021) and ``auth.json`` (REQ-ECH-040), ``access.json`` is a contract with the OS: a change to it must be reported to the OS side.
+Waits on an app request to the TECHO5 side in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 8): a new protocol version with ``access.json``. Like the glance file (REQ-ECH-021) and ``auth.json`` (REQ-ECH-040), ``access.json`` is a contract with the OS: a change to it must be reported to the OS side.
 <<<
 RELATIONS:
 - TYPE: Parent
