@@ -5,7 +5,6 @@ import '../../core/preferences.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/persons_provider.dart';
 import '../../providers/task_users_provider.dart';
-import '../../ui/buddyplan_colors.dart';
 import '../../widgets/person_settings_row.dart';
 import '../../widgets/task_user_settings_row.dart';
 
@@ -93,7 +92,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.account_circle,
-                  color: BuddyplanColors.teal),
+                  color: Theme.of(context).colorScheme.primary),
               title: Text('Ingelogd als: ${auth.name ?? ''}'),
               trailing: TextButton(
                 onPressed: () => ref.read(authProvider.notifier).logout(),
@@ -122,7 +121,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(auth.error!,
-                    style: const TextStyle(color: Colors.red)),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
             SizedBox(
               width: double.infinity,
@@ -154,7 +153,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ))
             else if (personsState.error != null)
               Text(personsState.error!,
-                  style: const TextStyle(color: Colors.red))
+                  style: TextStyle(color: Theme.of(context).colorScheme.error))
             else if (personsState.persons.isEmpty)
               const Text('Geen kalenders gevonden.')
             else
@@ -183,7 +182,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ))
             else if (taskUsersState.error != null)
               Text(taskUsersState.error!,
-                  style: const TextStyle(color: Colors.red))
+                  style: TextStyle(color: Theme.of(context).colorScheme.error))
             else if (taskUsersState.users.isEmpty)
               const Text('Geen gebruikers met taken gevonden.')
             else

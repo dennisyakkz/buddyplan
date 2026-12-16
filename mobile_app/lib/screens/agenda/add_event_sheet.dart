@@ -183,7 +183,7 @@ class _AddEventSheetState extends ConsumerState<AddEventSheet> {
                 if (_error != null) ...[
                   const SizedBox(height: 8),
                   Text(_error!,
-                      style: const TextStyle(color: Colors.red)),
+                      style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
                 const SizedBox(height: 16),
                 FilledButton(

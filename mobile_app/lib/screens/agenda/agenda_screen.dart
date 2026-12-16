@@ -221,7 +221,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen>
           physics: alwaysScrollable,
           children: [
             const SizedBox(height: 120),
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            Icon(Icons.error_outline,
+                size: 48, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),

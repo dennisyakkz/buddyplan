@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/calendar_event.dart';
 import '../../../models/person.dart';
-import '../../../ui/buddyplan_colors.dart';
 import '../../../ui/color_palette.dart';
 import '../../../widgets/outlook_refresh_indicator.dart';
 import '../../../widgets/swipe_nav_detector.dart';
@@ -73,14 +72,16 @@ class WeekView extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: isToday
-                              ? BuddyplanColors.teal
+                              ? Theme.of(context).colorScheme.primary
                               : Colors.transparent,
                         ),
                         child: Center(
                           child: Text(
                             dayFmt.format(d),
                             style: TextStyle(
-                              color: isToday ? Colors.white : null,
+                              color: isToday
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : null,
                               fontWeight: isToday ? FontWeight.bold : null,
                             ),
                           ),

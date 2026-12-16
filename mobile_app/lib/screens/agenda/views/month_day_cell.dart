@@ -107,14 +107,14 @@ class MonthDayCell extends StatelessWidget {
         width: 24,
         height: 24,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: BuddyplanColors.teal,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary,
           shape: BoxShape.circle,
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onPrimary,
             fontSize: 12,
             fontWeight: FontWeight.w600,
             height: 1,

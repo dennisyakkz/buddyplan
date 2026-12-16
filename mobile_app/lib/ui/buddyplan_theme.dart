@@ -16,7 +16,10 @@ class BuddyplanTheme {
       surface: BuddyplanColors.card,
       onSurface: BuddyplanColors.slateDark,
       onSurfaceVariant: BuddyplanColors.mutedSlate,
-      outline: BuddyplanColors.mutedGray,
+      outline: BuddyplanColors.controlBorder,
+      outlineVariant: BuddyplanColors.mutedGray,
+      error: BuddyplanColors.error,
+      onError: Colors.white,
     );
 
     final base = ThemeData(
@@ -27,7 +30,7 @@ class BuddyplanTheme {
 
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(BuddyplanColors.borderRadius),
-      borderSide: const BorderSide(color: BuddyplanColors.mutedGray),
+      borderSide: const BorderSide(color: BuddyplanColors.controlBorder),
     );
 
     return base.copyWith(
@@ -80,16 +83,23 @@ class BuddyplanTheme {
           );
         }),
       ),
+      // REQ-DSH-044: off, a light track with a controlBorder outline and a muted thumb
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return Colors.white;
-          return Colors.white;
+          return BuddyplanColors.mutedSlate;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return BuddyplanColors.teal;
           }
           return BuddyplanColors.mutedGray;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return BuddyplanColors.teal;
+          }
+          return BuddyplanColors.controlBorder;
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -142,14 +152,20 @@ class BuddyplanTheme {
     final heading = GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme);
     final body = GoogleFonts.interTextTheme(ThemeData.dark().textTheme);
 
+    // REQ-DSH-045: in dark mode buttons, switches and focus are a lighter teal with dark labels; the
+    // app bar stays dark teal with white text.
     final colorScheme = ColorScheme.dark(
-      primary: BuddyplanColors.teal,
-      onPrimary: Colors.white,
+      primary: BuddyplanColors.lightTeal,
+      onPrimary: BuddyplanColors.deepCharcoal,
       secondary: BuddyplanColors.coral,
-      surface: const Color(0xFF2D3748),
+      onSecondary: BuddyplanColors.deepCharcoal,
+      surface: BuddyplanColors.cardDark,
       onSurface: BuddyplanColors.paleGray,
-      onSurfaceVariant: const Color(0xFFA0AEC0),
-      outline: BuddyplanColors.borderDark,
+      onSurfaceVariant: BuddyplanColors.mutedDark,
+      outline: BuddyplanColors.controlBorderDark,
+      outlineVariant: BuddyplanColors.borderDark,
+      error: BuddyplanColors.errorDark,
+      onError: BuddyplanColors.deepCharcoal,
     );
 
     final base = ThemeData(
@@ -161,7 +177,7 @@ class BuddyplanTheme {
 
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(BuddyplanColors.borderRadius),
-      borderSide: const BorderSide(color: BuddyplanColors.borderDark),
+      borderSide: const BorderSide(color: BuddyplanColors.controlBorderDark),
     );
 
     return base.copyWith(
@@ -186,26 +202,39 @@ class BuddyplanTheme {
         ),
       ),
       switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return BuddyplanColors.deepCharcoal;
+          }
+          return BuddyplanColors.mutedDark;
+        }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return BuddyplanColors.teal;
+            return BuddyplanColors.lightTeal;
           }
           return BuddyplanColors.borderDark;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return BuddyplanColors.lightTeal;
+          }
+          return BuddyplanColors.controlBorderDark;
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFF2D3748),
+        fillColor: BuddyplanColors.cardDark,
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: BuddyplanColors.teal, width: 2),
+          borderSide:
+              const BorderSide(color: BuddyplanColors.lightTeal, width: 2),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: BuddyplanColors.teal,
-          foregroundColor: Colors.white,
+          backgroundColor: BuddyplanColors.lightTeal,
+          foregroundColor: BuddyplanColors.deepCharcoal,
           shape: RoundedRectangleBorder(
             borderRadius:
                 BorderRadius.circular(BuddyplanColors.borderRadius),
@@ -213,8 +242,8 @@ class BuddyplanTheme {
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: BuddyplanColors.teal,
-        foregroundColor: Colors.white,
+        backgroundColor: BuddyplanColors.lightTeal,
+        foregroundColor: BuddyplanColors.deepCharcoal,
         elevation: 1,
       ),
     );
