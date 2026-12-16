@@ -205,7 +205,7 @@ RATIONALE: >>>
 The dashboard is read from a distance, by children and by people with limited sight or a cognitive impairment. The TECHO5 side takes over the same look for the OS of the Echo Show and holds it to the same rules (requests repository, issue 7); several of the earlier values failed them, for example the light secondary text ``#718096`` (4.02:1 on white) and the dark teal ``#2C6A6B`` as a switch or focus colour on ``#2D3748`` (1.93:1).
 <<<
 COMMENT: >>>
-Step 1 is the Echo Show app (REQ-ECH-050). The Android wall tablet, the mobile app and the web admin follow in their own changes, each with a requirement of their own.
+The Echo Show app (REQ-ECH-050) and the Android wall tablet meet it with these requirements; the mobile app and the web admin have their own (REQ-MOB-070, REQ-BE-075).
 <<<
 RELATIONS:
 - TYPE: Parent

@@ -67,7 +67,7 @@ Deze kleuren worden ook gebruikt door het besturingssysteem van de Echo Show (TE
 3. **Een status wordt nooit alleen met kleur of vervaging getoond.** Een afgeronde taak houdt leesbare tekst en is daarnaast doorgestreept met een duim omhoog; een taak die wacht op bevestiging heeft een zandloper.
 4. **Een kleur die als tekst én als vulling dient, wordt in beide rollen gecontroleerd.** Lukt dat niet met één waarde, dan zijn er twee tokens (zoals Coral en Coral Tekst, en Primair en Link in donkere modus).
 
-Elke wijziging van deze kleuren wordt eerst met de TECHO5-kant afgestemd. De Echo Show-app neemt deze waarden als eerste over; het wandtablet, de mobiele app en de web-admin volgen.
+Elke wijziging van deze kleuren wordt eerst met de TECHO5-kant afgestemd. Alle apps gebruiken deze waarden: de Echo Show-app, het wandtablet, de mobiele app en de web-admin (die alleen een lichte modus heeft). Elke app heeft een automatische test die de kleurparen controleert.
 
 ---
 

@@ -7,17 +7,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // REQ-BE-075: the palette shared with the apps (REQ-DSH-045, brand/brandbook.md)
         buddy: {
           teal: "#2C6A6B",
-          coral: "#D8745E",
+          coral: "#D8745E", // a fill without text only
+          "coral-text": "#B5533F",
           "teal-dark": "#1F4A4B",
         },
         main: {
           bg: "#F7FAFC",
           card: "#FFFFFF",
           text: "#2D3748",
-          muted: "#718096",
+          muted: "#5A6A7E",
           border: "#E2E8F0",
+          "control-border": "#7B8BA0",
+          error: "#C53030",
+          success: "#276749",
         },
         agenda: {
           rood: { bg: "#FED7D7", text: "#9B2C2C" },

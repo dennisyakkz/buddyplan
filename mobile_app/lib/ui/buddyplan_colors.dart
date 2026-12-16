@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Buddyplan brandbook design tokens: the palette shared with the dashboards and the Echo Show OS
-/// (REQ-MOB-080, REQ-DSH-045). Every pair the app draws meets the contrast rules of REQ-DSH-044
+/// (REQ-MOB-070, REQ-DSH-045). Every pair the app draws meets the contrast rules of REQ-DSH-044
 /// (test/theme_contrast_test.dart).
 class BuddyplanColors {
   BuddyplanColors._();

@@ -242,3 +242,18 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-013
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-070
+METHOD: Test
+TITLE: Readable colours and the shared palette
+STATEMENT: >>>
+The colour tokens have the values of REQ-DSH-045; text on every fill meets 4.5:1 and controls 3:1, in light and dark mode, including buttons, the app bars, a done task and the switches.
+<<<
+TEST: >>>
+mobile_app/test/theme_contrast_test.dart: palette values, text is readable (4.5:1), controls are visible (3:1)
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-070
+  ROLE: Verifies

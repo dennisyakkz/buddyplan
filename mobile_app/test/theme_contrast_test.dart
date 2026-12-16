@@ -1,4 +1,4 @@
-// VER-MOB-080 (REQ-MOB-080, REQ-DSH-044, REQ-DSH-045): the mobile app's colours are the shared palette,
+// VER-MOB-070 (REQ-MOB-070, REQ-DSH-044, REQ-DSH-045): the mobile app's colours are the shared palette,
 // and every pair it draws is readable in light and dark mode.
 import 'dart:math';
 
