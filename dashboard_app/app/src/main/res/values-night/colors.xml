@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- REQ-DSH-045: the palette shared with the Echo Show and its OS (brand/brandbook.md). -->
     <color name="background">#1A202C</color>
     <color name="panel_todo">#2D3748</color>
     <color name="panel_calendar">#2D3748</color>
@@ -9,10 +10,10 @@
     <color name="tile_border_completed">#718096</color>
     <color name="text_primary">#EDF2F7</color>
     <color name="text_secondary">#A0AEC0</color>
-    <color name="text_completed">#718096</color>
+    <color name="text_completed">#EDF2F7</color>
     <color name="text_on_button">#FFFFFF</color>
-    <color name="button_done">#2C6A6B</color>
-    <color name="button_done_pressed">#1F4A4B</color>
+    <color name="button_done">#4FB3B3</color>
+    <color name="button_done_pressed">#3D9A9A</color>
     <color name="header_todo">#1F4A4B</color>
     <color name="header_calendar">#1F4A4B</color>
     <color name="calendar_header_bg">#2D3748</color>
@@ -24,9 +25,18 @@
     <color name="calendar_border">#4A5568</color>
     <color name="overlay_background">#E6000000</color>
     <color name="popup_background">#2D3748</color>
-    <color name="thumb_green">#2C6A6B</color>
+    <color name="thumb_green">#4FB3B3</color>
     <color name="divider">#4A5568</color>
-    <color name="connection_status_tint">#EDF2F7</color>
+    <color name="connection_status_tint">#FFFFFF</color>
     <color name="accent_coral">#D8745E</color>
     <color name="buddy_teal">#1F4A4B</color>
+    <color name="text_on_primary">#1A202C</color>
+    <color name="control_border">#8090A6</color>
+    <color name="link">#4FB3B3</color>
+    <color name="header_button">#2C6A6B</color>
+    <color name="error">#FC8181</color>
+    <color name="success">#68D391</color>
+    <color name="accent_text">#E8957F</color>
+    <color name="tab_selected">#4FB3B3</color>
+    <color name="tab_selected_text">#1A202C</color>
 </resources>

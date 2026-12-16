@@ -340,7 +340,7 @@ class SettingsActivity : AppCompatActivity() {
 
             LoginForm.validate(username, password)?.let { message ->
                 feedbackText.text = message
-                feedbackText.setTextColor(Color.RED)
+                feedbackText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 feedbackText.visibility = View.VISIBLE
                 return@setOnClickListener
             }
@@ -361,13 +361,13 @@ class SettingsActivity : AppCompatActivity() {
                     AppPreferences.setConnectionConfigured(this@SettingsActivity, true)
                     statusText.text = "Ingelogd als: ${result.name}"
                     feedbackText.text = LoginForm.SUCCESS
-                    feedbackText.setTextColor(Color.parseColor("#43A047"))
+                    feedbackText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.success))
                     usernameInput.setText("")
                     passwordInput.setText("")
                     DataRepository.reset(this@SettingsActivity)
                 } else {
                     feedbackText.text = LoginForm.FAILED
-                    feedbackText.setTextColor(Color.RED)
+                    feedbackText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 }
                 feedbackText.visibility = View.VISIBLE
             }
@@ -402,7 +402,7 @@ class SettingsActivity : AppCompatActivity() {
                 layout.addView(TextView(this@SettingsActivity).apply {
                     text = "Ophalen mislukt. Controleer server-URL en login."
                     textSize = 16f
-                    setTextColor(Color.RED)
+                    setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 })
                 return@launch
             }
@@ -580,14 +580,14 @@ class SettingsActivity : AppCompatActivity() {
             val pin = pinInput.text.toString().trim()
             if (pin.length != 4 || !pin.all { it.isDigit() }) {
                 pinFeedback.text = "Voer een geldige 4-cijferige pincode in"
-                pinFeedback.setTextColor(Color.RED)
+                pinFeedback.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 pinFeedback.visibility = View.VISIBLE
                 return@setOnClickListener
             }
             AppPreferences.setPinEnabled(this, true)
             AppPreferences.setPinCode(this, pin)
             pinFeedback.text = "Pincode opgeslagen"
-            pinFeedback.setTextColor(Color.parseColor("#43A047"))
+            pinFeedback.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.success))
             pinFeedback.visibility = View.VISIBLE
             pinInput.setText("")
         }
@@ -652,7 +652,12 @@ class SettingsActivity : AppCompatActivity() {
                 else
                     ContextCompat.getColor(this@SettingsActivity, R.color.button_done)
             )
-            setTextColor(Color.WHITE)
+            setTextColor(
+                ContextCompat.getColor(
+                    this@SettingsActivity,
+                    if (isAlreadyLauncher) R.color.text_secondary else R.color.text_on_primary
+                )
+            )
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -715,7 +720,7 @@ class SettingsActivity : AppCompatActivity() {
         checkBtn.setOnClickListener {
             if (AppPreferences.getAuthToken(this).isNullOrBlank()) {
                 statusText.text = "Log eerst in via de tab Connectie."
-                statusText.setTextColor(Color.RED)
+                statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 statusText.visibility = View.VISIBLE
                 return@setOnClickListener
             }
@@ -731,7 +736,7 @@ class SettingsActivity : AppCompatActivity() {
 
                 if (info == null) {
                     statusText.text = "Controleren mislukt. Controleer server-URL en login."
-                    statusText.setTextColor(Color.RED)
+                    statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                     return@launch
                 }
 
@@ -750,10 +755,10 @@ class SettingsActivity : AppCompatActivity() {
                         "Er is een nieuwe versie beschikbaar (versie ${info.version}, geüpload op $uploadedAt).",
                     )
                     statusText.text = "Update beschikbaar."
-                    statusText.setTextColor(Color.parseColor("#43A047"))
+                    statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.success))
                 } else {
                     statusText.text = "Je gebruikt de nieuwste versie."
-                    statusText.setTextColor(Color.parseColor("#43A047"))
+                    statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.success))
                 }
             }
         }
@@ -835,7 +840,7 @@ class SettingsActivity : AppCompatActivity() {
         updateOverlayHintDuration.visibility = View.GONE
         updateOverlayHintRestart.visibility = View.GONE
         updateOverlayStatus.text = getString(R.string.update_install_timeout)
-        updateOverlayStatus.setTextColor(Color.RED)
+        updateOverlayStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
         updateOverlayStatus.visibility = View.VISIBLE
         updateOverlayButtons.visibility = View.VISIBLE
         btnUpdateInstall.isEnabled = true
@@ -877,7 +882,7 @@ class SettingsActivity : AppCompatActivity() {
             awaitingInstallPermission = true
             btnUpdateInstall.text = getString(R.string.update_open_settings)
             updateOverlayStatus.text = getString(R.string.update_permission_required)
-            updateOverlayStatus.setTextColor(Color.RED)
+            updateOverlayStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
             updateOverlayStatus.visibility = View.VISIBLE
             if (!DashboardUpgradeManager.openInstallPermissionSettings(this)) {
                 updateOverlayStatus.text = getString(R.string.update_permission_settings_failed)
@@ -903,7 +908,7 @@ class SettingsActivity : AppCompatActivity() {
             if (apkFile == null) {
                 UpgradeInstallState.clear(this@SettingsActivity)
                 updateOverlayStatus.text = getString(R.string.update_download_failed)
-                updateOverlayStatus.setTextColor(Color.RED)
+                updateOverlayStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 updateOverlayButtons.visibility = View.VISIBLE
                 btnUpdateInstall.isEnabled = true
                 btnUpdateLater.isEnabled = true
@@ -918,7 +923,7 @@ class SettingsActivity : AppCompatActivity() {
                 is DashboardUpgradeManager.InstallResult.Failed -> {
                     UpgradeInstallState.clear(this@SettingsActivity)
                     updateOverlayStatus.text = result.message
-                    updateOverlayStatus.setTextColor(Color.RED)
+                    updateOverlayStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                     updateOverlayProgress.visibility = View.GONE
                     updateOverlayHintDuration.visibility = View.GONE
                     updateOverlayHintRestart.visibility = View.GONE

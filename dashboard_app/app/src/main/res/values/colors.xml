@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- REQ-DSH-045: the palette shared with the Echo Show and its OS (brand/brandbook.md). -->
     <color name="background">#F7FAFC</color>
     <color name="panel_todo">#FFFFFF</color>
     <color name="panel_calendar">#FFFFFF</color>
@@ -8,8 +9,8 @@
     <color name="tile_border">#E2E8F0</color>
     <color name="tile_border_completed">#CBD5E0</color>
     <color name="text_primary">#2D3748</color>
-    <color name="text_secondary">#718096</color>
-    <color name="text_completed">#9E9E9E</color>
+    <color name="text_secondary">#5A6A7E</color>
+    <color name="text_completed">#2D3748</color>
     <color name="text_on_button">#FFFFFF</color>
     <color name="button_done">#2C6A6B</color>
     <color name="button_done_pressed">#1F4A4B</color>
@@ -26,7 +27,16 @@
     <color name="popup_background">#FFFFFF</color>
     <color name="thumb_green">#2C6A6B</color>
     <color name="divider">#E2E8F0</color>
-    <color name="connection_status_tint">#2D3748</color>
+    <color name="connection_status_tint">#FFFFFF</color>
     <color name="accent_coral">#D8745E</color>
     <color name="buddy_teal">#2C6A6B</color>
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="control_border">#7B8BA0</color>
+    <color name="link">#2C6A6B</color>
+    <color name="header_button">#1F4A4B</color>
+    <color name="error">#C53030</color>
+    <color name="success">#276749</color>
+    <color name="accent_text">#B5533F</color>
+    <color name="tab_selected">#FFFFFF</color>
+    <color name="tab_selected_text">#2C6A6B</color>
 </resources>

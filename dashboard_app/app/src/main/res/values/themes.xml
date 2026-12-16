@@ -5,6 +5,7 @@
         <item name="colorPrimaryDark">@color/buddy_teal</item>
         <item name="colorAccent">@color/accent_coral</item>
         <item name="android:windowBackground">@color/background</item>
+        <item name="colorControlNormal">@color/control_border</item>
     </style>
 
     <style name="Theme.BuddyplanDisplay.Fullscreen" parent="Theme.BuddyplanDisplay">
@@ -102,7 +103,7 @@
         <item name="android:fontFamily">@font/plus_jakarta_sans_semibold</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/text_on_button</item>
+        <item name="android:textColor">@color/settings_tab_text</item>
         <item name="android:background">@drawable/settings_tab_background</item>
         <item name="android:paddingTop">10dp</item>
         <item name="android:paddingBottom">10dp</item>
