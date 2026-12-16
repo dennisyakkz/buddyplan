@@ -247,8 +247,8 @@ func TestOtherScreenSizeIsNotSupported(t *testing.T) {
 // connection works.
 func TestOtherProtocolVersion(t *testing.T) {
 	r := start(t, nil)
-	d := dial(t, r.socket, host.Hello{Protocol: 5, W: 1280, H: 800})
-	if m := d.next(); m.kind != 2 || m.text != "Deze app spreekt protocol 1 tot en met 4, het apparaat 5." {
+	d := dial(t, r.socket, host.Hello{Protocol: 6, W: 1280, H: 800})
+	if m := d.next(); m.kind != 2 || m.text != "Deze app spreekt protocol 1 tot en met 5, het apparaat 6." {
 		t.Errorf("got kind %d %q", m.kind, m.text)
 	}
 	if _, ok := <-d.msgs; ok {

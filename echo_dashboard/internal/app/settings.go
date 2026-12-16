@@ -151,6 +151,7 @@ func (a *App) login() {
 			a.hasData = false
 			a.publishGlance() // nothing cached for the new login yet: removed (REQ-ECH-021)
 			a.clearVoice()    // the old login's voice token goes; the first sync asks a new one (REQ-ECH-040)
+			a.clearAccess()   // and the old server's access setting (REQ-ECH-060)
 			a.set.url.Value, a.set.user.Value, a.set.pass.Value = url, "", ""
 			a.set.feedback, a.set.feedbackTone = msgLoggedIn, success
 			a.startSync(a.ctx)

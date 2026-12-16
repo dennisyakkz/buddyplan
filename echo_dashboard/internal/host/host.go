@@ -23,7 +23,7 @@ import (
 // The versions of PROTOCOL.md this package speaks: MinProtocol up to Protocol (REQ-ECH-002).
 const (
 	MinProtocol = 1
-	Protocol    = 4
+	Protocol    = 5
 )
 
 // RestartCode is the exit code that asks the device to put the version at Env.New in place.
