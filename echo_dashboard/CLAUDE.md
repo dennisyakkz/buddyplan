@@ -203,10 +203,12 @@ ARM build as in PROTOCOL.md, "Files".
    - still to add: a release step that builds the binary and packs it with `cmd/echo-release`, with the
      private key from the secret `BUDDYPLAN_ECHO_RELEASE_KEY` (the PEM's contents).
 7. ~~Glance file for the home screen~~: done for protocol 2 (techo5 `v1.6.63.2`), REQ-ECH-021. The
-   app speaks protocols 1 to 3 (`internal/host`), and `internal/glance` writes `share/glance.json` from
+   app speaks protocols 1 to 4 (`internal/host`), and `internal/glance` writes `share/glance.json` from
    the cache (`internal/app/glance.go`). The golden file is `internal/glance/testdata/glance.golden.json`
    (`go test ./internal/glance -run TestGlanceGolden -update`).
 8. ~~Voice login for the OS~~: done for protocol 3 (techo5 `v1.6.63.4`), REQ-ECH-040. `internal/auth`
    writes `share/auth.json` (mode 0600) with a voice token from `POST /api/app/voice-token`, renewed at
    half its life (`internal/app/voice.go`). Like the glance file, `auth.json` is a contract with the OS:
    report any change to it.
+9. ~~Protocol 4~~ (techo5 `v1.6.63.7`): only `bp_voice` in the voice server's `response.done`, sent by
+   the backend (REQ-BE-132). Nothing changed for the app beyond accepting the version 4 hello.
