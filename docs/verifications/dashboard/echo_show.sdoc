@@ -768,10 +768,10 @@ UID: VER-ECH-060
 METHOD: Test
 TITLE: Device access published for the OS
 STATEMENT: >>>
-Against the fake backend: with SSH on, ``access.json`` holds the switch, the keys and the revision, with mode 0600; it is not written again while the revision stays the same; with SSH off the key list is empty; a failed request leaves the file as it was; a line that is not a plain public key is left out; logout, a change of server and an older protocol leave no file.
+Against the fake backend: the request says ``can_apply`` true under the new protocol and false under an older one; with SSH on, ``access.json`` holds the switch, the keys and the revision, with mode 0600; it is not written again while the revision stays the same; with SSH off the key list is empty; a failed request leaves the file as it was; a line that is not a plain public key is left out; logout and a change of server leave a file with SSH off and no keys; an older protocol leaves no file. How the OS applies the file (only these keys, port 22 closed when off) is checked by hand on the device with ``ssh`` and a port scan, once the OS has the protocol version.
 <<<
 TEST: >>>
-echo_dashboard/internal/access/access_test.go: TestWriteAccess, TestUnchangedRevision, TestSSHOff, TestRequestFails, TestBadKeyLeftOut; echo_dashboard/internal/app/access_test.go: TestAccessRemovedOnLogout, TestNoAccessFileOldProtocol
+echo_dashboard/internal/access/access_test.go: TestWriteAccess, TestUnchangedRevision, TestSSHOff, TestRequestFails, TestBadKeyLeftOut; echo_dashboard/internal/app/access_test.go: TestCanApply, TestClosedOnLogout, TestNoAccessFileOldProtocol
 <<<
 RELATIONS:
 - TYPE: Parent

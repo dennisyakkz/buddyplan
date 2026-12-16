@@ -423,22 +423,28 @@ UID: REQ-ECH-060
 STATUS: Draft
 TITLE: SSH access set from the backend
 STATEMENT: >>>
-From the protocol version that defines it, the app shall publish the backend's device access setting (REQ-BE-162) for the OS in ``access.json`` in the directory named by ``TECHO5_APP_SHARE``, in the format the protocol defines:
+At every sync the app shall ask the backend for this device's access setting (REQ-BE-162), saying whether its OS can apply it: true under the protocol version that defines ``access.json``, false under an older one or without ``TECHO5_APP_SHARE``.
 
-- ``ssh.enabled``: whether the device's SSH server is to be on;
+When the OS can apply it, the app publishes the setting in ``access.json`` in the directory named by ``TECHO5_APP_SHARE``, in the format the protocol defines:
+
+- ``ssh.enabled``: whether the device's SSH server is to run;
 - ``ssh.authorized_keys``: the public keys, as ``authorized_keys`` lines; empty when SSH is off;
 - ``revision``: the backend's revision of the setting.
 
+The OS applies the file as follows, which the app relies on and asks the OS for:
+
+- only the keys in the file open a login: keys set earlier on the device are not kept;
+- with ``ssh.enabled`` false the SSH server does not run at all, so nothing listens on port 22, and open sessions are closed;
+- while the file is there, the device's own SSH switch shows the setting and cannot change it.
+
 How it is written and kept up to date:
 
-- fetched at every sync, and written only when the revision changed;
+- written only when the revision changed;
 - written beside its place and then renamed (as REQ-ECH-020), with mode 0600;
 - when the request fails, the file stays as it is;
 - each key line is checked again before it is written: a line that is not a plain public key of an accepted type (REQ-BE-161) is left out and logged.
 
-The file is removed after a logout or a change of server, and while the app is not set up; the device's own SSH setting then applies again. Under an older protocol, or without ``TECHO5_APP_SHARE``, the app writes no ``access.json``.
-
-The app never changes the device's SSH server or ``authorized_keys`` itself: the OS applies the file.
+After a logout or a change of server, and while the app is not set up, the app writes ``access.json`` with ``ssh.enabled`` false and no keys, so the device is closed until it is linked again. The app never changes the device's SSH server or ``authorized_keys`` itself: the OS applies the file.
 <<<
 RATIONALE: >>>
 The device's settings belong to the OS (PROTOCOL.md, "What version 4 does not have"). The app runs as root and could write the files itself, but that would be a second owner of the SSH setup behind the OS's back.

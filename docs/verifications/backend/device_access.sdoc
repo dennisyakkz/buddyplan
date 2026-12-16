@@ -14,12 +14,12 @@ How the requirements in ``docs/requirements/backend/device_access.sdoc`` are ver
 [VERIFICATION]
 UID: VER-BE-096
 METHOD: Test
-TITLE: Device access page
+TITLE: Linked devices page
 STATEMENT: >>>
-An administrator sees the page and can switch SSH on and off, add a pasted key, upload a ``.pub`` file and remove a key; the list shows name, type and fingerprint. A user who is not an administrator gets no page and cannot change anything.
+An administrator sees every logged-in device and a switch only for the Echo Shows, with whether each can apply it; switching one device leaves the others off; adding a pasted key, uploading a ``.pub`` file and removing a key change the shared list, shown with name, type and fingerprint; revoking a device removes it from the list and turns its switch off. A user who is not an administrator gets no page and cannot change anything.
 <<<
 TEST: >>>
-backend/tests/test_device_access.py: test_page_admin_only, test_toggle_ssh, test_add_and_remove_key, test_upload_pub_file
+backend/tests/test_device_access.py: test_page_admin_only, test_lists_devices, test_switch_per_device, test_add_and_remove_key, test_upload_pub_file, test_revoked_device_switched_off
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -46,10 +46,10 @@ UID: VER-BE-098
 METHOD: Test
 TITLE: Device access API
 STATEMENT: >>>
-A logged-in device gets the switch, the keys and the revision; the revision changes after each change; with SSH off the key list is empty; without a login the route answers 401.
+A logged-in device gets its own switch, the shared keys and the revision; the revision changes after a change to its switch or the keys, and not after a change to another device's switch; with SSH off the key list is empty; the request marks the device as an Echo Show with its ``can_apply`` and the time; without a login the route answers 401.
 <<<
 TEST: >>>
-backend/tests/test_device_access.py: test_api_reports_access, test_api_revision_changes, test_api_off_has_no_keys, test_api_needs_login
+backend/tests/test_device_access.py: test_api_reports_access, test_api_revision_changes, test_api_records_device, test_api_off_has_no_keys, test_api_needs_login
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -61,7 +61,7 @@ UID: VER-BE-099
 METHOD: Test
 TITLE: Device access changes logged
 STATEMENT: >>>
-Switching SSH and adding or removing a key each write one log line with the administrator and the change, and for a key its name and fingerprint, never the whole key.
+Switching SSH on a device and adding or removing a key each write one log line with the administrator and the change, and for a key its name and fingerprint, never the whole key.
 <<<
 TEST: >>>
 backend/tests/test_device_access.py: test_changes_logged

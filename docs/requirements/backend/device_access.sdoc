@@ -8,24 +8,24 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Maintenance access to the wall devices, set centrally by an administrator: for now SSH on the Echo Show under TECHO5. The backend keeps the setting; the Echo Show app carries it to the device (REQ-ECH-060). UIDs: REQ-BE-160 .. 169.
+Maintenance access to the wall devices, set centrally by an administrator: for now SSH on the Echo Show under TECHO5, switched per device, with one set of keys for all. The backend keeps the setting; the Echo Show app carries it to the device (REQ-ECH-060). UIDs: REQ-BE-160 .. 169.
 <<<
 
 [REQUIREMENT]
 UID: REQ-BE-160
 STATUS: Draft
-TITLE: Device access page
+TITLE: Linked devices page
 STATEMENT: >>>
-The web admin shall have a page 'Apparaattoegang', for administrators only, with:
+The web admin shall have a page 'Gekoppelde apparaten', for administrators only, with:
 
-- a switch 'SSH-toegang', off by default;
-- the list of SSH public keys, each with its name, key type and SHA-256 fingerprint, and a button to remove it;
-- a form to add a key: a name and the public key, pasted or uploaded as a ``.pub`` file.
+- every logged-in device (REQ-BE-012) that has not been revoked: its name, type, the user it is logged in as and its last contact;
+- for each Echo Show (a device that has asked for its access setting, REQ-BE-162) a switch 'SSH-toegang', off by default, that applies to that device only, and whether the device's OS can apply it ('Wordt toegepast' or 'Apparaat ondersteunt dit nog niet');
+- one list of SSH public keys shared by all Echo Shows, each with its name, key type and SHA-256 fingerprint and a button to remove it, and a form to add a key: a name and the public key, pasted or uploaded as a ``.pub`` file.
 
-The setting applies to every Echo Show logged in to this backend. Changing the switch or the keys takes effect on a device at its next sync.
+A change takes effect on a device at its next sync. A device whose token is revoked leaves the list, and its switch is set back to off.
 <<<
 RATIONALE: >>>
-Lets the administrator reach a device for maintenance without walking to it, and close that access again, from one place.
+Lets the administrator open SSH on one device for maintenance and close it again, from one place, without opening the others.
 <<<
 
 [REQUIREMENT]
@@ -55,10 +55,12 @@ UID: REQ-BE-162
 STATUS: Draft
 TITLE: Device access API
 STATEMENT: >>>
-The API shall report to logged-in devices whether SSH access is on, the public keys as ``authorized_keys`` lines, and a revision that changes with every change to the switch or the keys. When SSH access is off, the list of keys is empty.
+The API shall report to a logged-in device its own access setting: whether SSH is on for this device, the shared public keys as ``authorized_keys`` lines, and a revision that changes with every change to either. When SSH is off for the device, the list of keys is empty.
+
+The request says whether the device's OS can apply the setting. The backend keeps, per device: that it is an Echo Show, that answer, and the time of the request, for the page of REQ-BE-160.
 <<<
 COMMENT: >>>
-Planned as ``GET /api/app/device-access``, beside ``/api/app/echo-upgrade``. Public keys are not secret; the route still needs a device login, like the update API (REQ-BE-053).
+Planned as ``GET /api/app/device-access?can_apply=true|false``, beside ``/api/app/echo-upgrade``. Public keys are not secret; the route still needs a device login, like the update API (REQ-BE-053).
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -69,7 +71,7 @@ UID: REQ-BE-163
 STATUS: Draft
 TITLE: Device access changes logged
 STATEMENT: >>>
-Every change to the switch or the keys shall be written to the backend log with the administrator, what changed and, for a key, its name and fingerprint.
+Every change to a device's switch or to the keys shall be written to the backend log with the administrator, what changed and, for a switch, the device's name, or for a key, its name and fingerprint.
 <<<
 RATIONALE: >>>
 A change here opens or closes root access to the devices, so it must be traceable.
