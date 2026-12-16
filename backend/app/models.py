@@ -407,6 +407,10 @@ class AiCall(Base):
     characters: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # REQ-BE-148: the ids of the intents (voice turns) given with the call, as JSON
     intent_ids: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # REQ-BE-133, on the speech to text call of a voice turn: why the device was asked to wait for an answer
+    # ("confirmation", "marker", "not_heard", or "none"), and whether a next turn followed on the connection
+    expect_reply: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    replied: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class VoiceConfig(Base):

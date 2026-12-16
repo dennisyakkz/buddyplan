@@ -196,7 +196,7 @@ UID: VER-BE-089
 METHOD: Test
 TITLE: Waiting for an answer in the AI log
 STATEMENT: >>>
-The AI log shows for a spoken answer whether ``expect_reply`` was ``true`` and why, and whether a next turn followed on the same connection.
+Three turns over two connections (marker with a next turn, a plain answer as the last turn of its connection, nothing heard) give the speech to text calls 'marker' / replied, 'none' / not replied and 'not_heard' / not replied, in the database and in the AI log API.
 <<<
 TEST: >>>
 backend/tests/test_voice.py: test_expect_reply_logged

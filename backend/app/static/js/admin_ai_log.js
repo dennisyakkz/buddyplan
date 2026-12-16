@@ -62,9 +62,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // REQ-BE-130: a speech call has a length in audio or characters instead of tokens
     function speechLength(c) {
-        if (c.activity === "voice_stt") return `Spraakherkenning: ${(c.audio_ms / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} s audio`;
+        if (c.activity === "voice_stt") return `Spraakherkenning: ${(c.audio_ms / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} s audio${turnOutcome(c)}`;
         if (c.activity === "voice_tts") return `Spraakuitvoer: ${aiFormatNumber(c.characters)} tekens`;
         return "";
+    }
+
+    // REQ-BE-133: whether the device was asked to wait for an answer, and whether one followed
+    const EXPECT_REASONS = { confirmation: "vroeg om bevestiging", marker: "AI wachtte op een reactie", not_heard: "niet verstaan" };
+    function turnOutcome(c) {
+        if (!c.expect_reply) return "";
+        const replied = c.replied ? "er volgde een reactie" : "geen reactie";
+        if (c.expect_reply === "none") return ` · wachtte niet op antwoord, ${replied}`;
+        return ` · wachtte op antwoord (${EXPECT_REASONS[c.expect_reply] || escapeHtml(c.expect_reply)}), ${replied}`;
     }
 
     function render(data) {

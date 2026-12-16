@@ -247,6 +247,8 @@ STATUS: Draft
 TITLE: Waiting for an answer in the AI log
 STATEMENT: >>>
 For each spoken answer, the AI log (REQ-BE-091) shall show whether ``expect_reply`` was sent as ``true`` and why (confirmation, marker, not understood), and whether a next turn followed on the same connection before it closed. An administrator can then see where the AI buddy waited without a reply, or got a reply it did not wait for.
+
+It is shown with the speech to text call of the turn, which every turn has once, in the list and in the call's details (for example 'wachtte op antwoord (AI wachtte op een reactie), er volgde een reactie'). A turn without a spoken answer (failed or cancelled) shows nothing.
 <<<
 RELATIONS:
 - TYPE: Parent

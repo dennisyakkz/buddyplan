@@ -856,3 +856,43 @@ def test_voice_prompt_explains_marker(client, make_user, voice, gemini, fake_spe
     assert voice_session.REPLY_MARKER in voice_session.REPLY_PROMPT
     client.post("/api/ai/messages", headers=headers, json={"text": "Hallo"})
     assert voice_session.REPLY_PROMPT not in gemini.requests[-1]["system"]
+
+
+# --- REQ-BE-133: waiting for an answer in the AI log ----------------------------------------------
+
+
+def stt_calls(person_id: int) -> list[AiCall]:
+    db = SessionLocal()
+    try:
+        return (
+            db.query(AiCall)
+            .filter(AiCall.person_id == person_id, AiCall.activity == "voice_stt")
+            .order_by(AiCall.id)
+            .all()
+        )
+    finally:
+        db.close()
+
+
+def test_expect_reply_logged(client, admin_headers, make_user, voice, gemini, fake_speech):
+    person, headers = make_user("Wacht log")
+    fake_speech.heard += ["Zet iets in de agenda", "Voor mij", "Hallo"]
+    gemini.reply("Voor wie is het? [antwoord]").reply("Goed gedaan, toch?")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        until_done(ws)
+        say(ws)
+        until_done(ws)
+    # nothing heard on a new connection, and no next turn after it
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        fake_speech.heard.clear()
+        say(ws)
+        until_done(ws)
+    outcomes = [(c.expect_reply, c.replied) for c in stt_calls(person["id"])]
+    assert outcomes == [("marker", True), ("none", False), ("not_heard", False)]
+
+    listed = client.get("/api/admin/ai/calls", headers=admin_headers, params={"activity": "voice_stt"}).json()
+    mine = [c for c in listed["items"] if c["person"] and c["person"]["id"] == person["id"]]
+    assert {(c["expect_reply"], c["replied"]) for c in mine} == set(outcomes)

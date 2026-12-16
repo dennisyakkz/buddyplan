@@ -170,6 +170,9 @@ class VoiceSession:
         self.history: list[tuple[str, str]] = []  # (role, text) of earlier turns (REQ-BE-126)
         self.pending_deletions: dict = {}
         self.asked_confirmation = False  # REQ-BE-132: a tool of the current turn asked for a confirmation
+        # REQ-BE-133: the speech to text call of the current turn, and of the last answer that ended
+        self.stt_call_id: int | None = None
+        self.answered_call_id: int | None = None
         self.turns = 0
         self.turn: Turn | None = None
         self.task: asyncio.Task | None = None
@@ -444,6 +447,10 @@ class VoiceSession:
         self, first: Turn, audio: bytes, turn_no: int, recognition: speech.RecordedRecognition | None = None
     ) -> None:
         self.record = None
+        self.stt_call_id = None
+        if self.answered_call_id is not None:  # REQ-BE-133: a next turn followed the last answer
+            call_id, self.answered_call_id = self.answered_call_id, None
+            await asyncio.to_thread(ai_monitoring.record_turn_outcome, call_id, replied=True)
         try:
             await self._run_turn(first, audio, turn_no, recognition)
         except Exception:
@@ -539,7 +546,10 @@ class VoiceSession:
             recognition.write(audio)
         if self.record is not None:
             self.record.phrases = list(recognition.phrases)
-        return recognition.finish()
+        try:
+            return recognition.finish()
+        finally:
+            self.stt_call_id = recognition.call_id
 
     async def _run_turn(
         self, first: Turn, audio: bytes, turn_no: int, recognition: speech.RecordedRecognition | None
@@ -721,6 +731,9 @@ class VoiceSession:
             }
         ]
         await self.settle()
+        if self.stt_call_id is not None:  # REQ-BE-133, stored before the device has the answer
+            self.answered_call_id = self.stt_call_id
+            await asyncio.to_thread(ai_monitoring.record_turn_outcome, self.stt_call_id, expect_reply=expect_reply)
         await self.finish(turn, "completed", output, expect_reply)
 
     async def _delta(self, turn: Turn, event_type: str, **fields) -> None:
