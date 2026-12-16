@@ -455,15 +455,15 @@ func navButton(c *ui.Canvas, th ui.Theme, id string, r image.Rectangle, label st
 	c.RoundRect(r, 8, color.RGBA{0xff, 0xff, 0xff, 0x33})
 	c.RoundRect(r.Inset(1), 7, th.Header)
 	c.RoundRect(r.Inset(1), 7, color.RGBA{0xff, 0xff, 0xff, 0x1a})
-	c.TextIn(r, ui.Bold, 22, ui.Center, label, th.OnPrimary)
+	c.TextIn(r, ui.Bold, 22, ui.Center, label, th.OnHeader)
 	c.OnTap(id, r, action)
 }
 
 func (a *App) drawTasks(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	bar := panelHeader(c, th, r)
-	c.TextIn(bar, ui.Bold, 28, ui.Center, "Taken", th.OnPrimary)
+	c.TextIn(bar, ui.Bold, 28, ui.Center, "Taken", th.OnHeader)
 	btn := image.Rect(r.Max.X-12-56, r.Min.Y+8, r.Max.X-12, r.Min.Y+64)
-	c.Symbol("settings", center(btn), 32, th.OnPrimary)
+	c.Symbol("settings", center(btn), 32, th.OnHeader)
 	c.OnTap("settings", btn, a.openSettings)
 	a.drawStatus(c, th, image.Rect(r.Min.X+12, btn.Min.Y, r.Min.X+12+56, btn.Max.Y)) // top left, as on the tablet
 
@@ -497,7 +497,7 @@ func drawDots(c *ui.Canvas, th ui.Theme, r image.Rectangle, pages, page int) {
 	}
 	y := r.Max.Y - dotsH/2
 	for i := range pages {
-		col := th.Border
+		col := th.ControlBorder
 		if i == page {
 			col = th.Primary
 		}
@@ -510,7 +510,7 @@ func (a *App) drawTile(c *ui.Canvas, th ui.Theme, r image.Rectangle, t data.Todo
 	bg, fg, sub := th.Tile, th.Text, th.TextMuted
 	switch {
 	case state == data.Done:
-		bg, fg, sub = th.TileDone, th.TextDone, th.TextDone
+		bg, fg, sub = th.TileDone, th.Text, th.Text // REQ-DSH-044: readable, done by strikethrough and thumbs-up
 	default:
 		if cb, ct, ok := palette.Chip(a.personLabel(t), th.Dark); ok {
 			bg, fg, sub = cb, ct, ct
@@ -559,14 +559,14 @@ func (a *App) drawStatus(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	}
 	switch a.syncState {
 	case syncer.Offline:
-		c.Symbol("cloud_off", center(r), 32, th.OnPrimary)
+		c.Symbol("cloud_off", center(r), 32, th.OnHeader)
 		c.OnTap("connection", r, a.refresh)
 	case syncer.Syncing:
 		step := int(time.Now().UnixMilli()/int64(spinInterval/time.Millisecond)) % 8
 		p := center(r)
 		for i := range 8 {
 			a := float64(i)*math.Pi/4 - math.Pi/2
-			col := th.OnPrimary
+			col := th.OnHeader
 			col.A = uint8(60 + 195*((i-step+8)%8)/7)
 			c.Circle(image.Pt(p.X+int(12*math.Cos(a)), p.Y+int(12*math.Sin(a))), 3, col)
 		}
@@ -575,7 +575,7 @@ func (a *App) drawStatus(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 
 func (a *App) drawAgenda(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	bar := panelHeader(c, th, r)
-	c.TextIn(image.Rect(bar.Min.X+20, bar.Min.Y, bar.Max.X, bar.Max.Y), ui.Bold, 28, ui.Left, "Agenda", th.OnPrimary)
+	c.TextIn(image.Rect(bar.Min.X+20, bar.Min.Y, bar.Max.X, bar.Max.Y), ui.Bold, 28, ui.Left, "Agenda", th.OnHeader)
 	x := r.Max.X - 12
 	for _, b := range []struct {
 		id, label string
@@ -695,7 +695,7 @@ func (a *App) drawDayView(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	panelHeader(c, th, r)
 	back := image.Rect(r.Min.X+12, r.Min.Y+12, r.Min.X+12+160, r.Min.Y+60)
 	navButton(c, th, "day-back", back, "← Terug", a.closeDayView)
-	c.TextIn(image.Rect(back.Max.X+20, r.Min.Y, r.Max.X-20, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, data.DayTitle(dv.day), th.OnPrimary)
+	c.TextIn(image.Rect(back.Max.X+20, r.Min.Y, r.Max.X-20, r.Min.Y+panelHead), ui.Bold, 28, ui.Left, data.DayTitle(dv.day), th.OnHeader)
 
 	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead+12, r.Max.X-12, r.Max.Y-12)
 	a.dash.dayArea = list
@@ -733,7 +733,7 @@ func (a *App) drawDayView(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 		c.TextIn(image.Rect(x, row.Min.Y, row.Max.X-16, row.Max.Y), ui.Bold, 24, ui.Left, title, fg)
 		if suffix != "" {
 			sx := x + ui.TextWidth(ui.Bold, 24, title)
-			c.TextIn(image.Rect(sx, row.Min.Y+4, row.Max.X-16, row.Max.Y), ui.Regular, 16, ui.Left, " "+suffix, th.TextMuted)
+			c.TextIn(image.Rect(sx, row.Min.Y+4, row.Max.X-16, row.Max.Y), ui.Regular, 16, ui.Left, " "+suffix, fg) // REQ-DSH-044: readable on the item's colour
 		}
 	}
 	drawDots(c, th, list, pages, page)

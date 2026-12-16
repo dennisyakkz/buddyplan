@@ -73,3 +73,17 @@ RELATIONS:
   VALUE: REQ-BE-074
   ROLE: Verifies
 
+[VERIFICATION]
+UID: VER-BE-095
+METHOD: Test
+TITLE: Readable colours in the web admin
+STATEMENT: >>>
+The stylesheet's colour variables and the Tailwind config have the light palette; text meets 4.5:1 on the background, panels and a done task, white meets 4.5:1 on the buttons, controls meet 3:1; done tasks are not faded.
+<<<
+TEST: >>>
+backend/tests/test_web_contrast.py: test_palette_values, test_text_contrast, test_control_contrast, test_no_faded_done_state
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-075
+  ROLE: Verifies

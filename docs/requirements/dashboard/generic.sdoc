@@ -122,7 +122,7 @@ STATUS: Active
 TITLE: Today's tasks
 STATEMENT: >>>
 The left part of the screen (a quarter of its width) shall be the panel 'Taken', under a teal header bar (dark teal in dark mode) with 'Taken' in white in the middle and the settings button in white on the right, with a tile per task of today, in the server's order. A tile shows the task's icon (a Material Symbol or one of the waste bin icons), title and description, on the colour of the task's person. Tasks of persons hidden in the settings (REQ-DSH-016) are left out.
-- A done task is greyed out, its title struck through, with a thumbs-up, and cannot be tapped.
+- A done task is shown on a grey fill, its title struck through, with a thumbs-up, and cannot be tapped. Its text stays readable (REQ-DSH-044).
 - A task waiting for approval shows '⏳ Wacht op bevestiging' in place of its description (REQ-DSH-026).
 <<<
 
@@ -188,6 +188,138 @@ TITLE: Dark mode
 STATEMENT: >>>
 The app shall offer a dark mode, switched with 'Donkere modus' on the tab 'Systeem'; it applies to the dashboard and the settings at once.
 <<<
+
+[REQUIREMENT]
+UID: REQ-DSH-044
+STATUS: Draft
+TITLE: Readable colours
+STATEMENT: >>>
+In light and in dark mode, the app's colours shall meet these rules. Contrast is the WCAG 2.x relative-luminance ratio on opaque sRGB.
+
+1. **Text** has a contrast of at least 4.5:1 (WCAG 1.4.3) against every fill it is drawn on: the background, a panel, and any other fill such as a done task, a day header or a chip. This covers titles, body text, labels, placeholders, secondary text, links, error and success messages, button labels, and text on the teal header and on primary buttons.
+2. **Controls** have a contrast of at least 3:1 (WCAG 1.4.11) against what is next to them, for whatever shows a control or its state: switch tracks (off and on), text field outlines, the focus outline, selected or active markers, and icons that carry meaning.
+3. **A state is never shown by colour or fading alone.** A done task keeps readable text (rule 1) and also shows 'done' with its strikethrough and thumbs-up (REQ-DSH-021); a task waiting for approval with its hourglass (REQ-DSH-026).
+4. **A colour used both as text and as a fill is checked in both roles.** Where one value cannot meet both, the palette has two tokens (REQ-DSH-045).
+<<<
+RATIONALE: >>>
+The dashboard is read from a distance, by children and by people with limited sight or a cognitive impairment. The TECHO5 side takes over the same look for the OS of the Echo Show and holds it to the same rules (requests repository, issue 7); several of the earlier values failed them, for example the light secondary text ``#718096`` (4.02:1 on white) and the dark teal ``#2C6A6B`` as a switch or focus colour on ``#2D3748`` (1.93:1).
+<<<
+COMMENT: >>>
+The Echo Show app (REQ-ECH-050) and the Android wall tablet meet it with these requirements; the mobile app and the web admin have their own (REQ-MOB-070, REQ-BE-075).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-041
+
+[REQUIREMENT]
+UID: REQ-DSH-045
+STATUS: Draft
+TITLE: Brand palette for the dashboard
+STATEMENT: >>>
+The app shall draw with these colours. ``brand/brandbook.md`` lists the same values.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Token
+     - Used for
+     - Light
+     - Dark
+   * - background
+     - app background
+     - ``#F7FAFC``
+     - ``#1A202C``
+   * - panel
+     - cards, popups, fields, task tiles, agenda cells
+     - ``#FFFFFF``
+     - ``#2D3748``
+   * - text
+     - main text and titles, also of a done task
+     - ``#2D3748``
+     - ``#EDF2F7``
+   * - text_muted
+     - labels, secondary text, placeholders
+     - ``#5A6A7E``
+     - ``#A0AEC0``
+   * - border
+     - dividers, grid lines, the fill of an off switch and of a disabled button
+     - ``#E2E8F0``
+     - ``#4A5568``
+   * - control_border
+     - outline of a text field and of an off switch
+     - ``#7B8BA0``
+     - ``#8090A6``
+   * - header
+     - header bars, with white text
+     - ``#2C6A6B``
+     - ``#1F4A4B``
+   * - header_button
+     - buttons in a header bar, with white text
+     - ``#1F4A4B``
+     - ``#2C6A6B``
+   * - primary
+     - primary buttons, switch on, selection, focus outline
+     - ``#2C6A6B``
+     - ``#4FB3B3``
+   * - on_primary
+     - label on primary and pressed
+     - ``#FFFFFF``
+     - ``#1A202C``
+   * - pressed
+     - a pressed primary button
+     - ``#1F4A4B``
+     - ``#3D9A9A``
+   * - link
+     - teal text
+     - ``#2C6A6B``
+     - ``#4FB3B3``
+   * - error
+     - error text; the fill of a danger button, with white text in light mode and ``#1A202C`` in dark mode
+     - ``#C53030``
+     - ``#FC8181``
+   * - success
+     - success text
+     - ``#276749``
+     - ``#68D391``
+   * - accent_text
+     - coral as text, and the fill of a coral button with white text (light)
+     - ``#B5533F``
+     - ``#E8957F``
+   * - accent_fill
+     - coral without text on it; in dark mode also a coral button, with ``#1A202C`` text
+     - ``#D8745E``
+     - ``#D8745E``
+   * - tile_done
+     - fill of a done task
+     - ``#EDF2F7``
+     - ``#4A5568``
+   * - cal_header, cal_name
+     - day headers and the name column of the agenda
+     - ``#EDF2F7``
+     - ``#2D3748`` (header), ``#4A5568`` (names)
+   * - cal_today_header, cal_today_text
+     - today's day header and its text
+     - ``#2C6A6B``, ``#FFFFFF``
+     - ``#234E52``, ``#E6FFFA``
+   * - cal_today_cell
+     - today's column
+     - ``#E6FFFA``
+     - ``#234E52``
+   * - overlay
+     - behind a popup
+     - black at 80 %
+     - black at 90 %
+
+The eight colour labels (REQ-DSH-020, REQ-DSH-025) keep their chip colours of the brand book; they already meet REQ-DSH-044.
+
+Dark mode keeps the dark teal header bars and draws buttons, switches, the selection and the focus in a lighter teal with dark labels, since ``#2C6A6B`` is too dark to be seen on the dark fills.
+<<<
+RATIONALE: >>>
+One palette for the app and for the OS of the Echo Show, so both look the same (requests repository, issue 7). The values were proposed by the TECHO5 side and meet REQ-DSH-044; the ones that changed are text_muted, error and success in light mode, coral as text, the new control_border and link, and primary, on_primary and pressed in dark mode. A done task no longer greys out its text (it was ``#9E9E9E`` and ``#718096``, 2.38:1 and 1.87:1).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-044
 
 [REQUIREMENT]
 UID: REQ-DSH-027

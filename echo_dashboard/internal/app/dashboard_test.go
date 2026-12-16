@@ -2,6 +2,7 @@ package app
 
 import (
 	"image"
+	"image/color"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -254,6 +255,29 @@ func TestSessionExpired(t *testing.T) {
 	r.eventually(t, "login", func() bool {
 		return r.app.view == viewSettings && r.app.set.tab == tabConnectie && !r.app.dash.expired
 	})
+}
+
+// VER-ECH-050 (REQ-DSH-044, REQ-DSH-021): a done task is drawn in the normal text colour on its done fill,
+// with the thumbs-up, so 'done' is not shown by fading alone.
+func TestDoneTaskReadable(t *testing.T) {
+	for _, th := range []ui.Theme{ui.Light, ui.Dark} {
+		img := image.NewRGBA(image.Rect(0, 0, 400, 100))
+		c := ui.NewCanvas(img)
+		a := &App{}
+		a.drawTile(c, th, img.Rect, data.TodoItem{ID: "1", Title: "Tafel dekken", Completed: true})
+		counts := map[color.RGBA]int{}
+		for y := 0; y < 100; y++ {
+			for x := 0; x < 400; x++ {
+				counts[img.RGBAAt(x, y)]++
+			}
+		}
+		if counts[th.TileDone] == 0 || counts[th.Text] < 20 || counts[th.Primary] < 20 {
+			t.Errorf("dark=%v: fill %d, text %d, thumbs-up %d pixels", th.Dark, counts[th.TileDone], counts[th.Text], counts[th.Primary])
+		}
+		if len(c.Hits) != 0 {
+			t.Errorf("dark=%v: a done task can be tapped", th.Dark)
+		}
+	}
 }
 
 // VER-ECH-007 (REQ-ECH-007): on the Echo Show 5 the agenda shows today and the next two days, moves

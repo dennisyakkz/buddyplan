@@ -84,7 +84,7 @@ func (p *pinPad) draw(c *ui.Canvas, th ui.Theme) {
 	cy := titleY + 86
 	mid := info.Min.X + info.Dx()/2
 	for i := range PinLength {
-		col := th.Border
+		col := th.ControlBorder
 		if i < len(p.entered) {
 			col = th.Primary
 		}

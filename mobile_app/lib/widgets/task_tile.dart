@@ -27,12 +27,17 @@ class TaskTile extends StatelessWidget {
     final completed = task.completed;
     final accent = ColorPalette.accentColor(context, profileColor);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF2D3748) : BuddyplanColors.card;
+    final scheme = Theme.of(context).colorScheme;
+    // REQ-DSH-044: a done task keeps readable text on its done fill, and shows 'done' with a
+    // strikethrough and a check, not by fading. Controls use primary: the person's colour is too dark
+    // on the dark fills.
+    final cardBg = completed
+        ? (isDark ? BuddyplanColors.tileDoneDark : BuddyplanColors.tileDone)
+        : (isDark ? BuddyplanColors.cardDark : BuddyplanColors.card);
     final borderColor =
         isDark ? BuddyplanColors.borderDark : BuddyplanColors.mutedGray;
-    final textColor = completed
-        ? Theme.of(context).colorScheme.onSurfaceVariant
-        : Theme.of(context).colorScheme.onSurface;
+    final textColor = scheme.onSurface;
+    final subColor = completed ? scheme.onSurface : scheme.onSurfaceVariant;
 
     final card = Container(
       decoration: BoxDecoration(
@@ -63,13 +68,14 @@ class TaskTile extends StatelessWidget {
               leading: MaterialTaskIcon(
                 iconId: task.icon,
                 size: dense ? 22 : 26,
-                color: textColor.withValues(alpha: 0.85),
+                color: textColor,
               ),
               title: Text(
                 task.title,
                 style: TextStyle(
                   color: textColor,
                   fontWeight: FontWeight.w500,
+                  decoration: completed ? TextDecoration.lineThrough : null,
                 ),
               ),
               subtitle: task.waitingForApproval && !completed
@@ -78,26 +84,23 @@ class TaskTile extends StatelessWidget {
                   ? Text(
                       task.description,
                       style: TextStyle(
-                        color: textColor.withValues(alpha: 0.75),
+                        color: subColor,
                       ),
                     )
                   : null,
               trailing: completed
-                  ? Icon(
-                      Icons.check_circle,
-                      color: accent.withValues(alpha: 0.7),
-                    )
+                  ? Icon(Icons.check_circle, color: scheme.primary)
                   : task.waitingForApproval
                   ? Tooltip(
                       message: 'Wacht op bevestiging',
                       child: Icon(Icons.hourglass_top,
-                          color: accent.withValues(alpha: 0.7)),
+                          color: scheme.onSurfaceVariant),
                     )
                   : (canComplete && onComplete != null)
                       ? IconButton(
                           icon: Icon(
                             Icons.radio_button_unchecked,
-                            color: accent,
+                            color: scheme.primary,
                           ),
                           onPressed: onComplete,
                           tooltip: 'Markeer als gedaan',
@@ -114,9 +117,7 @@ class TaskTile extends StatelessWidget {
         horizontal: dense ? 8 : 12,
         vertical: dense ? 2 : 4,
       ),
-      child: completed
-          ? Opacity(opacity: 0.4, child: card)
-          : card,
+      child: card,
     );
   }
 }

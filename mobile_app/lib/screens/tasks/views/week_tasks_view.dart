@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/task_item.dart';
 import '../../../models/person.dart';
-import '../../../ui/buddyplan_colors.dart';
 import '../../../widgets/outlook_refresh_indicator.dart';
 import '../../../widgets/swipe_nav_detector.dart';
 import '../../../widgets/task_tile.dart';
@@ -76,17 +75,20 @@ class WeekTasksView extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: isToday
-                              ? BuddyplanColors.teal
+                              ? Theme.of(context).colorScheme.primary
                               : null,
                         ),
                       ),
                     ),
                     if (dayTasks.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                         child: Text('—',
-                            style:
-                                TextStyle(color: Colors.grey, fontSize: 13)),
+                            style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 13)),
                       )
                     else
                       ...dayTasks.map((task) {

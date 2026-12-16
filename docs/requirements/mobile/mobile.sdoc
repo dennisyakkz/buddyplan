@@ -332,4 +332,24 @@ STATEMENT: >>>
 All user-facing text shall be in Dutch, with Dutch date and time formatting.
 <<<
 
+[REQUIREMENT]
+UID: REQ-MOB-070
+STATUS: Draft
+TITLE: Readable colours and the shared palette
+STATEMENT: >>>
+The app shall draw in light and dark mode with the palette of REQ-DSH-045 and meet the contrast rules of REQ-DSH-044. In particular:
+
+- dark mode draws buttons, switches that are on, the focus outline, today's marker and teal text in the lighter teal ``#4FB3B3`` with dark labels (``#1A202C``); the app bar stays dark teal with white text;
+- error text and icons use the error colour of the theme (``#C53030`` light, ``#FC8181`` dark), secondary text the muted text colour;
+- text fields and switches that are off have the control outline (``#7B8BA0`` light, ``#8090A6`` dark);
+- a done task keeps readable text on the done fill, its title struck through, with a check; it is not faded. Its controls use the primary colour, not the person's colour, which is too dark on the dark fills.
+
+An automated test checks the palette and every pair the app draws.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-045
+- TYPE: Parent
+  VALUE: REQ-DSH-044
+
 [[/SECTION]]

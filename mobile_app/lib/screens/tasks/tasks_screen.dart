@@ -174,7 +174,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
           physics: alwaysScrollable,
           children: [
             const SizedBox(height: 120),
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            Icon(Icons.error_outline,
+                size: 48, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -290,7 +291,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
                       ? Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(taskUsersState.error!,
-                              style: const TextStyle(color: Colors.red)),
+                              style: TextStyle(color: Theme.of(context).colorScheme.error)),
                         )
                       : taskUsersState.users.isEmpty
                           ? const Padding(

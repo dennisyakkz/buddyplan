@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- REQ-DSH-044: the selected tab stands out from the header-coloured tabs, with readable text. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/tab_selected_text" android:state_selected="true" />
+    <item android:color="@color/text_on_button" />
+</selector>

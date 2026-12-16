@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Cross-cutting: language, migrations, admin navigation, version. UIDs: REQ-BE-070 .. 079.
+Cross-cutting: language, migrations, admin navigation, version, colours. UIDs: REQ-BE-070 .. 079.
 <<<
 
 [REQUIREMENT]
@@ -63,6 +63,19 @@ The version is fixed when the image is built (REQ-BE-074), not at run time: the 
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-072
+
+[REQUIREMENT]
+UID: REQ-BE-075
+STATUS: Draft
+TITLE: Readable colours in the web admin
+STATEMENT: >>>
+The web admin (light mode only) shall draw with the light palette of REQ-DSH-045 and meet the contrast rules of REQ-DSH-044: secondary text ``#5A6A7E``, error ``#C53030``, success ``#276749``, coral as text ``#B5533F``, the outline of fields and pickers ``#7B8BA0``, and a done task readable on its done fill, struck through and not faded. The stylesheet and the Tailwind config hold the same values. An automated test checks them and the pairs drawn.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-045
+- TYPE: Parent
+  VALUE: REQ-DSH-044
 
 [REQUIREMENT]
 UID: REQ-BE-074

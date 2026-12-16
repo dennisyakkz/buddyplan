@@ -259,3 +259,21 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-023
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-TAB-044
+METHOD: Test
+TITLE: Readable colours and the shared palette
+STATEMENT: >>>
+``values/colors.xml`` and ``values-night/colors.xml`` have the palette of REQ-DSH-045; every text colour meets 4.5:1 on the fills it is drawn on (also a done task, the headers, the buttons and the selected settings tab) and the controls meet 3:1, in both modes.
+<<<
+TEST: >>>
+dashboard_app/app/src/test/java/nl/buddyplan/display/ui/ThemeContrastTest.kt: paletteValues, textContrast, controlContrast
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-044
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-DSH-045
+  ROLE: Verifies

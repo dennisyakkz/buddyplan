@@ -79,8 +79,8 @@ class PlanningView extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                       color: isToday
-                          ? BuddyplanColors.teal
-                          : BuddyplanColors.slateDark,
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
