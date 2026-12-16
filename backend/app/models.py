@@ -545,3 +545,27 @@ class PushConfig(Base):
     project_id: Mapped[str] = mapped_column(String(200), nullable=False)
     client_email: Mapped[str] = mapped_column(String(320), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class SshKey(Base):
+    """An SSH public key that opens the Echo Shows on which SSH is switched on (REQ-BE-160, REQ-BE-161)."""
+
+    __tablename__ = "ssh_keys"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    key_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    key_data: Mapped[str] = mapped_column(Text, nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class EchoDevice(Base):
+    """An Echo Show that has asked for its access setting, with its own SSH switch (REQ-BE-160, REQ-BE-162)."""
+
+    __tablename__ = "echo_devices"
+
+    device_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    ssh_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    can_apply: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

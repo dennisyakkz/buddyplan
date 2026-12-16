@@ -53,6 +53,7 @@ ADMIN_SECTIONS = [
     "/admin/ai",
     "/admin/meldingen",
     "/admin/upgrades",
+    "/admin/apparaten",
 ]
 
 
@@ -72,6 +73,7 @@ def test_admin_pages_show_navigation_panel(browser, make_user):
         "/admin/ai/prices": "/admin/ai",
         "/admin/meldingen": "/admin/meldingen",
         "/admin/upgrades": "/admin/upgrades",
+        "/admin/apparaten": "/admin/apparaten",
     }
     for path, section in pages.items():
         html = browser.get(path).text

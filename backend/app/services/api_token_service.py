@@ -94,6 +94,9 @@ def revoke_device(db: Session, *, person_id: int, device_id: str) -> bool:
     # REQ-BE-101: a revoked device gets no notifications
     db.query(PushDevice).filter(PushDevice.api_token_id == record.id).delete()
     db.commit()
+    from app.services.device_access import device_revoked
+
+    device_revoked(db)  # REQ-BE-160: no login, no SSH
     return True
 
 
