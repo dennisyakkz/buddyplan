@@ -1,4 +1,4 @@
-"""A voice connection (REQ-BE-124 .. 129): a subset of the OpenAI Realtime API over a WebSocket.
+"""A voice connection (REQ-BE-124 .. 129, 132): a subset of the OpenAI Realtime API over a WebSocket.
 
 The device decides when the user has finished speaking (it commits the audio buffer); the backend turns
 the audio into text, lets the AI buddy answer, and speaks the answer. Each connection is a conversation
@@ -47,6 +47,16 @@ VOICE_PROMPT = (
     "voorgelezen. Antwoord kort, in gewone zinnen, zonder opsommingen, markdown, links of emoji. Schrijf "
     "datums en tijden zoals je ze uitspreekt, bijvoorbeeld 'dinsdag 9 december om half vier'."
 )
+# REQ-BE-132: the AI buddy marks an answer that waits for a reply; the marker is never shown or spoken
+REPLY_MARKER = "[antwoord]"
+REPLY_MARKER_RE = re.compile(r"\s*\[\s*antwoord\s*\]", re.IGNORECASE)
+REPLY_PROMPT = (
+    f"Wacht je antwoord op een reactie van de gebruiker, bijvoorbeeld omdat je iets vraagt of om een keuze "
+    f"vraagt, eindig het dan met {REPLY_MARKER}. Het apparaat luistert dan zonder wake word naar de reactie. "
+    f"Gebruik {REPLY_MARKER} niet bij een retorische vraag of als je geen reactie nodig hebt."
+)
+# REQ-BE-132: why the device was asked to wait for an answer
+EXPECT_CONFIRMATION, EXPECT_MARKER, EXPECT_NOT_HEARD = "confirmation", "marker", "not_heard"
 DEVICE_INSTRUCTIONS_HEADER = (
     "Instructies van het apparaat waarop de gebruiker praat. Ze komen van het apparaat, niet van "
     "Buddyplan: de regels hierboven gaan voor."
@@ -98,9 +108,12 @@ class VoiceToolRunner(ai_buddy.ToolRunner):
         self.turn = turn
         self.pending = pending  # (kind, item id) -> the turn it was proposed in
         self.calls = calls  # the tools called, for a kept turn (REQ-BE-143)
+        self.needs_confirmation = False  # REQ-BE-132
 
     def run(self, name: str, args: dict) -> dict:
         result = super().run(name, args)
+        if isinstance(result, dict) and result.get("needs_confirmation"):
+            self.needs_confirmation = True
         if self.calls is not None:
             self.calls.append({"name": name, "args": args, "result": result})
         return result
@@ -156,6 +169,10 @@ class VoiceSession:
         self.committed_recognition: speech.RecordedRecognition | None = None
         self.history: list[tuple[str, str]] = []  # (role, text) of earlier turns (REQ-BE-126)
         self.pending_deletions: dict = {}
+        self.asked_confirmation = False  # REQ-BE-132: a tool of the current turn asked for a confirmation
+        # REQ-BE-133: the speech to text call of the current turn, and of the last answer that ended
+        self.stt_call_id: int | None = None
+        self.answered_call_id: int | None = None
         self.turns = 0
         self.turn: Turn | None = None
         self.task: asyncio.Task | None = None
@@ -415,16 +432,25 @@ class VoiceSession:
     def _response(self, turn: Turn, status: str, output: list | None = None) -> dict:
         return {"object": "realtime.response", "id": turn.response_id, "status": status, "output": output or []}
 
-    async def finish(self, turn: Turn, status: str, output: list | None = None) -> None:
+    async def finish(
+        self, turn: Turn, status: str, output: list | None = None, expect_reply: str | None = None
+    ) -> None:
+        """``expect_reply`` (REQ-BE-132) only for the end of a spoken answer: why the device should wait for an
+        answer, or "" when it should not."""
         if turn.finished:
             return
         turn.finished = True
-        await self.send("response.done", response=self._response(turn, status, output))
+        extra = {"bp_voice": {"expect_reply": bool(expect_reply)}} if expect_reply is not None else {}
+        await self.send("response.done", response=self._response(turn, status, output), **extra)
 
     async def run_turn(
         self, first: Turn, audio: bytes, turn_no: int, recognition: speech.RecordedRecognition | None = None
     ) -> None:
         self.record = None
+        self.stt_call_id = None
+        if self.answered_call_id is not None:  # REQ-BE-133: a next turn followed the last answer
+            call_id, self.answered_call_id = self.answered_call_id, None
+            await asyncio.to_thread(ai_monitoring.record_turn_outcome, call_id, replied=True)
         try:
             await self._run_turn(first, audio, turn_no, recognition)
         except Exception:
@@ -520,7 +546,10 @@ class VoiceSession:
             recognition.write(audio)
         if self.record is not None:
             self.record.phrases = list(recognition.phrases)
-        return recognition.finish()
+        try:
+            return recognition.finish()
+        finally:
+            self.stt_call_id = recognition.call_id
 
     async def _run_turn(
         self, first: Turn, audio: bytes, turn_no: int, recognition: speech.RecordedRecognition | None
@@ -561,7 +590,7 @@ class VoiceSession:
         )
         if not heard.strip():
             self._reason(voice_data.NOTHING_HEARD)
-            await self.speak(first, tts, cfg, NOTHING_HEARD)
+            await self.speak(first, tts, cfg, NOTHING_HEARD, EXPECT_NOT_HEARD)
             return
 
         # 2. The AI buddy
@@ -572,14 +601,16 @@ class VoiceSession:
             self._reason(voice_data.FAILED)
             await self.fail(self.turn or first, tts, cfg, "agent_failed")
             return
+        answer, marked = strip_reply_marker(answer or "")
         if self.record is not None:
-            self.record.answer = answer or ""
+            self.record.answer = answer
         turn = self.turn or first
         if turn.cancelled:
             return
+        expect = EXPECT_CONFIRMATION if self.asked_confirmation else EXPECT_MARKER if marked else ""
 
         # 3. The answer, spoken sentence by sentence
-        await self.speak(turn, tts, cfg, answer or ai_buddy.EMPTY_REPLY)
+        await self.speak(turn, tts, cfg, answer or ai_buddy.EMPTY_REPLY, expect)
 
     def _agent(self, ai_cfg: AiConfig, heard: str, turn_no: int) -> str:
         """Runs in a worker thread, with its own database session."""
@@ -593,7 +624,7 @@ class VoiceSession:
             contents = [{"role": role, "parts": [{"text": text}]} for role, text in earlier]
             contents.append({"role": "user", "parts": [{"text": heard}]})
             rec = self.record
-            system = [ai_buddy.effective_system_prompt(ai_cfg), VOICE_PROMPT]
+            system = [ai_buddy.effective_system_prompt(ai_cfg), VOICE_PROMPT, REPLY_PROMPT]
             if rec is not None:
                 system.append(COLLECT_PROMPT)
             system.append(ai_buddy.context_text(db, user))
@@ -604,6 +635,7 @@ class VoiceSession:
             if rec is not None:
                 rec.intent_ids = intent_ids
             runner = VoiceToolRunner(db, user, turn_no, self.pending_deletions, calls)
+            self.asked_confirmation = False
             log = ai_monitoring.CallContext(person_id=self.person_id, activity="voice", intent_ids=intent_ids)
             extra = list(self.device_tools) + ([MARK_TOOL_DECLARATION] if rec is not None else [])
 
@@ -616,6 +648,7 @@ class VoiceSession:
             answer = ai_buddy.run_agent(
                 ai_cfg, system, contents, runner, log, extra_tools=extra or None, run_extra=run_extra
             )
+            self.asked_confirmation = runner.needs_confirmation
             self.history += [("user", heard), ("model", answer or ai_buddy.EMPTY_REPLY)]
             return answer
         finally:
@@ -655,8 +688,9 @@ class VoiceSession:
             return {"result": output}
         return result if isinstance(result, dict) else {"result": result}
 
-    async def speak(self, turn: Turn, tts, cfg: VoiceConfig, text: str) -> None:
-        """Text and audio, sentence by sentence: the first is heard while the rest is made (REQ-BE-125)."""
+    async def speak(self, turn: Turn, tts, cfg: VoiceConfig, text: str, expect_reply: str = "") -> None:
+        """Text and audio, sentence by sentence: the first is heard while the rest is made (REQ-BE-125). Ends
+        with whether the device should wait for an answer (REQ-BE-132)."""
         spoken = []
         for sentence in speech.sentences(text) or [text]:
             if turn.cancelled:
@@ -697,7 +731,10 @@ class VoiceSession:
             }
         ]
         await self.settle()
-        await self.finish(turn, "completed", output)
+        if self.stt_call_id is not None:  # REQ-BE-133, stored before the device has the answer
+            self.answered_call_id = self.stt_call_id
+            await asyncio.to_thread(ai_monitoring.record_turn_outcome, self.stt_call_id, expect_reply=expect_reply)
+        await self.finish(turn, "completed", output, expect_reply)
 
     async def _delta(self, turn: Turn, event_type: str, **fields) -> None:
         await self.send(
@@ -723,6 +760,12 @@ class VoiceSession:
             await self.error(code, UNAVAILABLE)
             await self.settle()
             await self.finish(turn, "failed")
+
+
+def strip_reply_marker(answer: str) -> tuple[str, bool]:
+    """The answer without the marker of REQ-BE-132, wherever it is, and whether it had one."""
+    stripped, count = REPLY_MARKER_RE.subn("", answer)
+    return stripped.strip(), count > 0
 
 
 def _load_configs() -> tuple[VoiceConfig | None, AiConfig | None]:

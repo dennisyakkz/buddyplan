@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Requirements for using the AI buddy (REQ-BE-080) by voice from a device, such as the Echo Show under TECHO5. The device does the wake word, the end of speech, playback and its own tools; the backend does speech to text, the agent and text to speech. UIDs: REQ-BE-120 .. 130.
+Requirements for using the AI buddy (REQ-BE-080) by voice from a device, such as the Echo Show under TECHO5. The device does the wake word, the end of speech, playback and its own tools; the backend does speech to text, the agent and text to speech. UIDs: REQ-BE-120 .. 130, 132 .. 133.
 
 Asked and designed with the TECHO5 side in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 4).
 <<<
@@ -210,5 +210,48 @@ The text heard and the text spoken are stored only while the debug log is on, as
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-120
+- TYPE: Parent
+  VALUE: REQ-BE-091
+
+[REQUIREMENT]
+UID: REQ-BE-132
+STATUS: Draft
+TITLE: Waiting for an answer
+STATEMENT: >>>
+In the ``response.done`` with status ``completed`` that ends a spoken answer, the backend shall send ``bp_voice.expect_reply`` (TECHO5 app screen protocol 4): ``true`` when the answer waits for a reply from the person, otherwise ``false``. It is always sent with such an answer, so the device does not fall back to its own rule (an answer ending in a question mark). The device then listens for the reply without the wake word, on the same connection (REQ-BE-126).
+
+The backend decides, in this order:
+
+1. ``true`` when, in this turn, one of the AI buddy's own tools returned that it needs the person's confirmation, such as the first step of a deletion (REQ-BE-086);
+2. ``true`` when the AI buddy marked the answer as waiting for a reply. The system prompt for a voice turn (REQ-BE-128) asks it to end such an answer with the marker ``[antwoord]``, and not to use it for a rhetorical question. The backend removes the marker wherever it appears before the answer is sent as text or spoken;
+3. ``true`` after 'Sorry, dat verstond ik niet.' (REQ-BE-125), so the person can say it again without the wake word;
+4. otherwise ``false``, also for an answer that ends in a question mark.
+
+``bp_voice.listen_seconds`` is not sent: the device's own setting applies. A ``response.done`` with status ``failed`` or ``cancelled``, or of a response that only called device tools, has no ``bp_voice``.
+<<<
+RATIONALE: >>>
+The model knows whether it asks a real question; a question mark does not. A rhetorical question ('Goed gedaan, toch?') would open a listening window, and a request without a question mark ('Zeg maar welke je bedoelt.') would not. A marker in the text works with every AI service and costs no extra round, unlike a tool call. What the backend knows for certain (a confirmation it asked for) does not depend on the model.
+<<<
+COMMENT: >>>
+Asked by the TECHO5 side in the requests repository (issue 6). Protocol 4 is in TECHO5 tag v1.6.63.7.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-125
+- TYPE: Parent
+  VALUE: REQ-BE-124
+
+[REQUIREMENT]
+UID: REQ-BE-133
+STATUS: Draft
+TITLE: Waiting for an answer in the AI log
+STATEMENT: >>>
+For each spoken answer, the AI log (REQ-BE-091) shall show whether ``expect_reply`` was sent as ``true`` and why (confirmation, marker, not understood), and whether a next turn followed on the same connection before it closed. An administrator can then see where the AI buddy waited without a reply, or got a reply it did not wait for.
+
+It is shown with the speech to text call of the turn, which every turn has once, in the list and in the call's details (for example 'wachtte op antwoord (AI wachtte op een reactie), er volgde een reactie'). A turn without a spoken answer (failed or cancelled) shows nothing.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-132
 - TYPE: Parent
   VALUE: REQ-BE-091

@@ -175,3 +175,33 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-130
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-088
+METHOD: Test
+TITLE: Waiting for an answer
+STATEMENT: >>>
+The ``response.done`` of an answer has ``bp_voice.expect_reply``: ``true`` after a delete tool asked for confirmation, ``true`` for an answer with the marker (which is in neither the transcript events, the output nor the speech), ``true`` after 'Sorry, dat verstond ik niet.', ``false`` for an answer ending in a question mark without the marker; no ``bp_voice`` with ``failed``, ``cancelled`` or a device tool call; the voice system prompt explains the marker.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_expect_reply_after_confirmation, test_expect_reply_marker, test_expect_reply_not_understood, test_no_expect_reply_for_question_mark, test_no_bp_voice_without_answer, test_voice_prompt_explains_marker
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-132
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-089
+METHOD: Test
+TITLE: Waiting for an answer in the AI log
+STATEMENT: >>>
+Three turns over two connections (marker with a next turn, a plain answer as the last turn of its connection, nothing heard) give the speech to text calls 'marker' / replied, 'none' / not replied and 'not_heard' / not replied, in the database and in the AI log API.
+<<<
+TEST: >>>
+backend/tests/test_voice.py: test_expect_reply_logged
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-133
+  ROLE: Verifies
