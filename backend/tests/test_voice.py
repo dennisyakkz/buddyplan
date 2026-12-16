@@ -730,3 +730,169 @@ def test_voice_costs(client, admin_headers, make_user, voice, gemini, fake_speec
     # 18 seconds at 2.00 per hour, and 4 characters at 16.00 per million
     assert by_activity["voice_stt"]["cost_eur"] >= 0.01 - 1e-9
     assert by_activity["voice_tts"]["cost_eur"] >= 4 * 16 / 1_000_000 - 1e-12
+
+
+# --- REQ-BE-132: waiting for an answer ----------------------------------------------------------
+
+
+def bp_voice(events) -> dict | None:
+    return events[-1].get("bp_voice")
+
+
+def test_expect_reply_after_confirmation(client, make_user, voice, gemini, fake_speech):
+    person, headers = make_user("Wacht bevestiging")
+    item = add_item(person["id"], "Dokter")
+    fake_speech.heard += ["Haal de dokter weg", "ja"]
+    # no marker and no question mark: the tool's request for a confirmation decides
+    gemini.call("delete_agenda_item", id=item).reply("Ik verwijder de dokter als je dat bevestigt.")
+    gemini.call("delete_agenda_item", id=item, confirmed=True).reply("Verwijderd.")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        first = until_done(ws)
+        say(ws)
+        second = until_done(ws)
+    assert bp_voice(first) == {"expect_reply": True}
+    assert bp_voice(second) == {"expect_reply": False}
+
+
+def test_expect_reply_marker(client, make_user, voice, gemini, fake_speech):
+    _person, headers = make_user("Wacht marker")
+    fake_speech.heard.append("Zet iets in de agenda")
+    gemini.reply("Voor wie is het? Zeg maar welke naam. [Antwoord]")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        events = until_done(ws)
+    assert bp_voice(events) == {"expect_reply": True}
+    texts = [e.get("delta", "") for e in events if e["type"] == "response.output_audio_transcript.delta"]
+    texts += [e["transcript"] for e in events if e["type"] == "response.output_audio_transcript.done"]
+    texts += [c["transcript"] for c in events[-1]["response"]["output"][0]["content"]]
+    texts += [text for text, _lang, _voice in fake_speech.spoken]
+    assert texts and not any("antwoord" in t.lower() for t in texts)
+    assert events[-3]["transcript"] == "Voor wie is het? Zeg maar welke naam."
+    assert voice_session.strip_reply_marker("Wil je dat?[antwoord] Goed.") == ("Wil je dat? Goed.", True)
+
+
+def test_expect_reply_not_understood(client, make_user, voice, gemini, fake_speech):
+    _person, headers = make_user("Wacht stil")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        events = until_done(ws)
+    assert events[-3]["transcript"] == "Sorry, dat verstond ik niet."
+    assert bp_voice(events) == {"expect_reply": True}
+
+
+def test_no_expect_reply_for_question_mark(client, make_user, voice, gemini, fake_speech):
+    _person, headers = make_user("Wacht niet")
+    fake_speech.heard.append("Ik heb mijn kamer opgeruimd")
+    gemini.reply("Goed gedaan, toch?")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        events = until_done(ws)
+    assert events[-1]["response"]["status"] == "completed"
+    assert bp_voice(events) == {"expect_reply": False}
+
+
+def test_no_bp_voice_without_answer(client, make_user, voice, gemini, fake_speech, monkeypatch):
+    _person, headers = make_user("Geen antwoord")
+    # a device tool call
+    fake_speech.heard.append("Zet een timer van vijf minuten")
+    gemini.call("device_timer_start", seconds=300).reply("De timer loopt.")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        ws.send_json({"type": "session.update", "session": {"tools": [TIMER]}})
+        ws.receive_json()
+        say(ws)
+        events = until_done(ws)
+        assert events[-2]["item"]["type"] == "function_call"
+        assert bp_voice(events) is None
+        call = events[-2]["item"]
+        output = {"type": "function_call_output", "call_id": call["call_id"], "output": '{"ok": true}'}
+        ws.send_json({"type": "conversation.item.create", "item": output})
+        ws.receive_json()
+        ws.send_json({"type": "response.create"})
+        assert bp_voice(until_done(ws)) == {"expect_reply": False}
+
+    # failed
+    fake_speech.heard.append("Hallo")
+    fake_speech.tts_fails = True
+    gemini.reply("Hoi.")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        events = until_done(ws)
+    assert events[-1]["response"]["status"] == "failed" and bp_voice(events) is None
+    fake_speech.tts_fails = False
+
+    # cancelled
+    fake_speech.heard.append("Vertel een verhaal")
+    gemini.reply("Er was eens een kat. Die liep weg.")
+    second = threading.Event()
+    fake_speech.before_speaking = lambda text: second.wait(5) if text != "Er was eens een kat." else None
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        while ws.receive_json()["type"] != "response.output_audio.delta":
+            pass
+        ws.send_json({"type": "response.cancel"})
+        while (event := ws.receive_json())["type"] != "response.done":
+            pass
+        second.set()
+    assert event["response"]["status"] == "cancelled" and "bp_voice" not in event
+
+
+def test_voice_prompt_explains_marker(client, make_user, voice, gemini, fake_speech):
+    _person, headers = make_user("Prompt marker")
+    fake_speech.heard.append("Hallo")
+    gemini.reply("Hoi.")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        until_done(ws)
+    assert voice_session.REPLY_PROMPT in gemini.requests[0]["system"]
+    assert voice_session.REPLY_MARKER in voice_session.REPLY_PROMPT
+    client.post("/api/ai/messages", headers=headers, json={"text": "Hallo"})
+    assert voice_session.REPLY_PROMPT not in gemini.requests[-1]["system"]
+
+
+# --- REQ-BE-133: waiting for an answer in the AI log ----------------------------------------------
+
+
+def stt_calls(person_id: int) -> list[AiCall]:
+    db = SessionLocal()
+    try:
+        return (
+            db.query(AiCall)
+            .filter(AiCall.person_id == person_id, AiCall.activity == "voice_stt")
+            .order_by(AiCall.id)
+            .all()
+        )
+    finally:
+        db.close()
+
+
+def test_expect_reply_logged(client, admin_headers, make_user, voice, gemini, fake_speech):
+    person, headers = make_user("Wacht log")
+    fake_speech.heard += ["Zet iets in de agenda", "Voor mij", "Hallo"]
+    gemini.reply("Voor wie is het? [antwoord]").reply("Goed gedaan, toch?")
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        say(ws)
+        until_done(ws)
+        say(ws)
+        until_done(ws)
+    # nothing heard on a new connection, and no next turn after it
+    with connect(client, voice_token(client, headers)) as ws:
+        opened(ws)
+        fake_speech.heard.clear()
+        say(ws)
+        until_done(ws)
+    outcomes = [(c.expect_reply, c.replied) for c in stt_calls(person["id"])]
+    assert outcomes == [("marker", True), ("none", False), ("not_heard", False)]
+
+    listed = client.get("/api/admin/ai/calls", headers=admin_headers, params={"activity": "voice_stt"}).json()
+    mine = [c for c in listed["items"] if c["person"] and c["person"]["id"] == person["id"]]
+    assert {(c["expect_reply"], c["replied"]) for c in mine} == set(outcomes)

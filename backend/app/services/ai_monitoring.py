@@ -97,28 +97,52 @@ def record_speech_call(
     characters: int = 0,
     error_message: str | None = None,
     text: str | None = None,
-) -> None:
-    """One call to a speech service (REQ-BE-130); the text only while the debug log is on."""
+) -> int | None:
+    """One call to a speech service (REQ-BE-130); the text only while the debug log is on. Returns its id."""
     db = SessionLocal()
     try:
         cfg = db.query(AiConfig).order_by(AiConfig.id).first()
         debug = bool(cfg and cfg.debug_log_enabled)
-        db.add(
-            AiCall(
-                person_id=person_id,
-                activity=activity,
-                model=model,
-                status=status,
-                duration_ms=max(0, int(duration_ms)),
-                error_message=error_message,
-                audio_ms=max(0, int(audio_ms)),
-                characters=max(0, int(characters)),
-                response_body=text if debug and text else None,
-            )
+        call = AiCall(
+            person_id=person_id,
+            activity=activity,
+            model=model,
+            status=status,
+            duration_ms=max(0, int(duration_ms)),
+            error_message=error_message,
+            audio_ms=max(0, int(audio_ms)),
+            characters=max(0, int(characters)),
+            response_body=text if debug and text else None,
         )
+        db.add(call)
         db.commit()
+        return call.id
     except Exception:
         logger.exception("Storing the speech call record failed")
+        db.rollback()
+        return None
+    finally:
+        db.close()
+
+
+def record_turn_outcome(call_id: int | None, *, expect_reply: str | None = None, replied: bool | None = None) -> None:
+    """REQ-BE-133: on the speech to text call of a voice turn, whether the device was asked to wait for an
+    answer and why, and whether a next turn followed."""
+    if call_id is None:
+        return
+    db = SessionLocal()
+    try:
+        call = db.get(AiCall, call_id)
+        if call is None:
+            return
+        if expect_reply is not None:
+            call.expect_reply = expect_reply or "none"
+            call.replied = False
+        if replied is not None:
+            call.replied = replied
+        db.commit()
+    except Exception:
+        logger.exception("Storing the outcome of a voice turn failed")
         db.rollback()
     finally:
         db.close()
@@ -312,6 +336,8 @@ def call_to_dict(call: AiCall, book: PriceBook, names: dict[int, str], *, with_c
         "cached_tokens": call.cached_tokens or 0,
         "audio_ms": call.audio_ms or 0,  # REQ-BE-130
         "characters": call.characters or 0,
+        "expect_reply": call.expect_reply,  # REQ-BE-133
+        "replied": call.replied,
         "cost_eur": book.cost(call),
         "has_content": bool(call.request_body or call.response_body),
     }

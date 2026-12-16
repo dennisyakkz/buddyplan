@@ -363,6 +363,7 @@ class RecordedRecognition:
         self.sent = 0
         self.failed: str | None = None
         self.ended = False
+        self.call_id: int | None = None  # the record in the AI call log (REQ-BE-133)
 
     def write(self, pcm: bytes) -> None:
         if self.ended or self.failed:
@@ -403,7 +404,7 @@ class RecordedRecognition:
             logger.debug("Stopping a recognition failed", exc_info=True)
 
     def _record(self, status: str, *, error: str | None = None, text: str | None = None) -> None:
-        _record(
+        self.call_id = _record(
             self.stt,
             "voice_stt",
             self.person_id,
@@ -438,7 +439,7 @@ def synthesize(tts: TextToSpeech, text: str, language: str, voice: str, person_i
 
 
 def _record(service, activity, person_id, started, *, status, audio=0, characters=0, error=None, text=None):
-    ai_monitoring.record_speech_call(
+    return ai_monitoring.record_speech_call(
         person_id=person_id,
         activity=activity,
         model=getattr(service, "model", type(service).__name__),
