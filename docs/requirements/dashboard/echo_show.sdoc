@@ -12,7 +12,7 @@ Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 
 
 Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
 
-UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates, 040 .. 049 voice.
+UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates, 040 .. 049 voice, 050 .. 059 look.
 <<<
 
 [[SECTION]]
@@ -351,3 +351,27 @@ RELATIONS:
   VALUE: REQ-ECH-020
 
 [[/SECTION]]
+
+[[SECTION]]
+TITLE: Look
+
+[REQUIREMENT]
+UID: REQ-ECH-050
+STATUS: Draft
+TITLE: Theme shared with the OS
+STATEMENT: >>>
+The app shall draw in light and dark mode with exactly the palette of REQ-DSH-045, which the TECHO5 OS also uses for its own Buddyplan theme. The palette is a contract with the OS, like the glance file (REQ-ECH-021): a change to it must be agreed with the OS side first.
+
+An automated test shall check every pair of colours the app draws (text on a fill, a control on what is next to it) against REQ-DSH-044, in both modes.
+<<<
+COMMENT: >>>
+Agreed with the TECHO5 side in the requests repository (issue 7). The OS takes the values over first as a fixed theme; following the app's dark mode through a file in ``share/`` comes later as a protocol change of its own.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-045
+- TYPE: Parent
+  VALUE: REQ-DSH-044
+
+[[/SECTION]]
+

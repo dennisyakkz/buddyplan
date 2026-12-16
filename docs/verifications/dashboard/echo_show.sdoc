@@ -709,3 +709,23 @@ RELATIONS:
   VALUE: REQ-ECH-040
   ROLE: Verifies
 
+[VERIFICATION]
+UID: VER-ECH-050
+METHOD: Test
+TITLE: Readable colours and the shared palette
+STATEMENT: >>>
+The light and dark themes have the values of REQ-DSH-045. Every pair of colours the app draws (text on each fill it is drawn on, including the chips of the eight colour labels, a done task and today's column; controls and focus against what is next to them) meets 4.5:1 for text and 3:1 for controls, in both modes. A done task is drawn in the normal text colour, struck through and with the thumbs-up.
+<<<
+TEST: >>>
+echo_dashboard/internal/ui/theme_test.go: TestPaletteValues, TestTextContrast, TestControlContrast; echo_dashboard/internal/palette/palette_test.go: TestChipContrast; echo_dashboard/internal/app/dashboard_test.go: TestDoneTaskReadable
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-050
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-DSH-045
+  ROLE: Verifies
+- TYPE: Parent
+  VALUE: REQ-DSH-044
+  ROLE: Verifies
