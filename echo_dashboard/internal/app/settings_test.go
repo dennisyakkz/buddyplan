@@ -2,8 +2,11 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
+	"image"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/data"
@@ -199,5 +202,63 @@ func TestDarkMode(t *testing.T) {
 	})
 	if !r.settingsOnDisk(t).DarkMode {
 		t.Error("not saved")
+	}
+}
+
+// VER-ECH-019 (REQ-ECH-019): thirty persons on 'Taken' are shown a page at a time, four on the Echo
+// Show 5, and a swipe over them moves through the pages.
+func TestPersonsInPages(t *testing.T) {
+	srv := fakeserver.New("tok")
+	defer srv.Close()
+	for i := range 30 {
+		srv.Users = append(srv.Users, map[string]any{"id": 100 + i, "name": fmt.Sprintf("Persoon %d", i), "profile_color": nil})
+	}
+	r := start(t, &store.Settings{ServerURL: srv.URL, Token: "tok", LoggedInAs: "Ouder", DeviceID: "d"})
+	d := dial(t, r.socket, show5)
+	d.next()
+	d.tap(r.hit(t, "settings"))
+	d.tap(r.hit(t, "tab:Taken"))
+	r.eventually(t, "persons loaded", func() bool { return r.app.set.usersState == usersLoaded })
+	onScreen := func() []string {
+		var ids []string
+		r.onLoop(func() {
+			for _, h := range r.app.Frame(Show5.X, Show5.Y).Hits {
+				if strings.HasPrefix(h.ID, "user:") {
+					ids = append(ids, h.ID)
+				}
+			}
+		})
+		return ids
+	}
+	if got := onScreen(); len(got) != 4 || got[0] != "user:100" {
+		t.Fatalf("first page %v", got)
+	}
+	d.swipe(image.Pt(480, 300), image.Pt(480, 200))
+	r.eventually(t, "second page", func() bool { return r.app.set.usersPage == 1 })
+	if got := onScreen(); len(got) != 4 || got[0] != "user:104" {
+		t.Errorf("second page %v", got)
+	}
+	d.tap(r.hit(t, "user:105"))
+	r.eventually(t, "a person on the second page switched", func() bool { return !r.app.settings.UserEnabled[105] })
+	for range 10 {
+		d.swipe(image.Pt(480, 300), image.Pt(480, 200))
+	}
+	r.eventually(t, "last page", func() bool { return r.app.set.usersPage == 7 })
+	if got := onScreen(); len(got) != 2 || got[0] != "user:128" {
+		t.Errorf("last page %v", got)
+	}
+	d.swipe(image.Pt(480, 200), image.Pt(480, 300))
+	r.eventually(t, "back a page", func() bool { return r.app.set.usersPage == 6 })
+}
+
+// VER-ECH-016 (REQ-ECH-016): an Echo Show 5 logs in as 'Echo Show 5 (<device name>)'.
+func TestShow5DeviceName(t *testing.T) {
+	r := start(t, nil)
+	d := dial(t, r.socket, show5)
+	d.next()
+	var name string
+	r.onLoop(func() { name = r.app.deviceName() })
+	if name != "Echo Show 5 (Slaapkamer)" {
+		t.Errorf("device name %q", name)
 	}
 }

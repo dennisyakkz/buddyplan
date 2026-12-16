@@ -25,10 +25,10 @@ import (
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
 )
 
-// The only screen size supported for now (REQ-ECH-003).
-const (
-	SupportedW = 1280
-	SupportedH = 800
+// The screen sizes supported (REQ-ECH-003): the Echo Show 8's and the Echo Show 5's.
+var (
+	Show8 = image.Pt(1280, 800)
+	Show5 = image.Pt(960, 480)
 )
 
 // MinFrameInterval keeps the app under about 30 updates a second (REQ-ECH-004).
@@ -61,6 +61,8 @@ type App struct {
 	dashboard data.Dashboard
 	hasData   bool
 	viewWeek  atomic.Pointer[string] // the Monday on screen, "" for the current week; read by the syncer
+	viewDay   atomic.Pointer[string] // the first day on screen on the Echo Show 5, "" for today
+	threeDays atomic.Bool            // the agenda shows three days, on the Echo Show 5 (REQ-ECH-007)
 	tracker   *data.DayTracker
 	glance    glanceState
 	voice     voiceState
@@ -227,7 +229,16 @@ func (a *App) startSync(ctx context.Context) {
 	sctx, cancel := context.WithCancel(ctx)
 	a.syncStop = cancel
 	s := syncer.New(a.repo, a.viewMonday)
-	s.OnUpdate = func(d data.Dashboard) { a.post(func() { a.dashboard, a.hasData = d, true; a.dirty = true }) }
+	s.OnUpdate = func(d data.Dashboard) {
+		a.post(func() {
+			if a.threeDays.Load() {
+				a.reloadView() // the days are put together from the weeks just synced (REQ-ECH-007)
+				return
+			}
+			a.dashboard, a.hasData = d, true
+			a.dirty = true
+		})
+	}
 	s.OnState = func(st syncer.State) {
 		a.post(func() {
 			a.syncState, a.dirty = st, true
@@ -279,11 +290,13 @@ func (a *App) attach(c *host.Conn) {
 	a.conn, a.shown, a.canvas = c, nil, nil
 	a.editor.cancel() // the keyboard belonged to the old connection
 	a.gesture = Recognizer{}
-	a.unsupported = c.Hello.W != SupportedW || c.Hello.H != SupportedH
+	size := image.Pt(c.Hello.W, c.Hello.H)
+	a.unsupported = size != Show8 && size != Show5
 	if a.unsupported {
 		_ = c.Problem(fmt.Sprintf("Dit scherm (%d×%d) wordt nog niet ondersteund.", c.Hello.W, c.Hello.H))
 		return
 	}
+	a.setThreeDays(size == Show5)
 	a.dirty = true
 	a.lastFrame = time.Time{} // the whole screen at once (REQ-ECH-004)
 }
@@ -340,7 +353,7 @@ func (a *App) maybeRender() {
 	if !a.dirty || a.conn == nil || a.unsupported {
 		return
 	}
-	wait := MinFrameInterval - a.now().Sub(a.lastFrame)
+	wait := MinFrameInterval - time.Since(a.lastFrame) // monotonic: the wall clock may be set meanwhile
 	if wait > 0 && !a.lastFrame.IsZero() {
 		if a.frameTimer == nil {
 			a.frameTimer = time.AfterFunc(wait, func() { a.post(func() { a.frameTimer = nil }) })
@@ -389,7 +402,7 @@ func (a *App) render() {
 			return // the reader sees the connection go
 		}
 	}
-	a.shown, a.canvas, a.dirty, a.lastFrame = c.Img, c, false, a.now()
+	a.shown, a.canvas, a.dirty, a.lastFrame = c.Img, c, false, time.Now()
 }
 
 // changed is the smallest rectangle in which next differs from prev; all of next without prev.

@@ -42,13 +42,13 @@ A device on a newer version then greets the app again with an older one (protoco
 
 [REQUIREMENT]
 UID: REQ-ECH-003
-STATUS: Active
+STATUS: Draft
 TITLE: Screen size from the device
 STATEMENT: >>>
-For now the app supports only the Echo Show 8, at the 1280×800 its layout is designed for. It shall take the size from the device's hello, never from a constant. At another size it shall show only the problem message 'Dit scherm (<width>×<height>) wordt nog niet ondersteund.'.
+The app supports the Echo Show 8 (1280×800) and the Echo Show 5 (960×480). It shall take the size from the device's hello, never from a constant, and lay out every screen for that size (REQ-ECH-019). At another size it shall show only the problem message 'Dit scherm (<width>×<height>) wordt nog niet ondersteund.'.
 <<<
 COMMENT: >>>
-Other Echo Show models (a Show 5 is 960×480) may follow later.
+Earlier versions supported only the Echo Show 8.
 <<<
 
 [REQUIREMENT]
@@ -171,7 +171,7 @@ UID: REQ-ECH-016
 STATUS: Active
 TITLE: Settings on the Echo Show
 STATEMENT: >>>
-The settings (REQ-DSH-014) shall have the tablet's tabs without 'Apps'. The tab 'Systeem' has 'Donkere modus' and 'Systeeminstellingen openen' (REQ-ECH-015), and nothing about the battery. At login the device name sent to the server is 'Echo Show 8 (<device name>)', with the name from the device's hello.
+The settings (REQ-DSH-014) shall have the tablet's tabs without 'Apps'. The tab 'Systeem' has 'Donkere modus' and 'Systeeminstellingen openen' (REQ-ECH-015), and nothing about the battery. At login the device name sent to the server is 'Echo Show 8 (<device name>)' on an Echo Show 8 and 'Echo Show 5 (<device name>)' on an Echo Show 5, with the name and the size from the device's hello.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -208,6 +208,46 @@ RELATIONS:
   VALUE: REQ-DSH-021
 - TYPE: Parent
   VALUE: REQ-DSH-023
+
+[REQUIREMENT]
+UID: REQ-ECH-019
+STATUS: Draft
+TITLE: Layout on the Echo Show 5
+STATEMENT: >>>
+On the Echo Show 5 (960×480) every screen and popup shall fit on the screen whole, with every control reachable and clear of the edges (REQ-ECH-012), and with text and controls as large as on the Echo Show 8. Where the Echo Show 8's layout does not fit:
+
+- the dashboard gives a third of its width to today's tasks instead of a quarter, and the agenda shows three days instead of a week (REQ-ECH-007);
+- the day view's rows are lower, so that three fit on a page;
+- the PIN keypad has smaller keys, at least 64 pixels square;
+- 'Connectie' takes two rows: the server URL, then the user name, the password and 'Inloggen' side by side;
+- the task popup is lower.
+
+On both devices, the persons on the settings tab 'Taken' that don't fit are shown a page at a time, as in REQ-ECH-018, where the app now shows only '… en nog <n>'.
+<<<
+RATIONALE: >>>
+The Echo Show 5's pixels are about as large as the Echo Show 8's (both about 190 per inch), so the same text and control sizes stay readable and easy to tap; there is only less room. Persons beyond the first page could not be switched on or off at all, which on the Echo Show 5 already happens from the fifth person.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-003
+
+[REQUIREMENT]
+UID: REQ-ECH-007
+STATUS: Draft
+TITLE: Three days on the Echo Show 5
+STATEMENT: >>>
+On the Echo Show 5 the panel 'Agenda' shall show three days instead of a week, as the week calendar of REQ-DSH-020 with three day columns: at first today in the first column, then the next two days. '▶' or a swipe to the left over the calendar shows the next three days, '◀' or a swipe to the right the previous three, also across the end of a week, and 'Vandaag' brings today back to the first column. When a new day starts while today is in the first column, the days move along so that the new today is first. Tapping a day's header or a cell opens the day view (REQ-DSH-023) as on the Echo Show 8.
+<<<
+RATIONALE: >>>
+Seven columns on the Echo Show 5 leave about 74 pixels per day, too narrow to read the items.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-020
+- TYPE: Parent
+  VALUE: REQ-DSH-024
+- TYPE: Parent
+  VALUE: REQ-ECH-019
 
 [[/SECTION]]
 

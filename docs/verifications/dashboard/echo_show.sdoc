@@ -51,10 +51,10 @@ UID: VER-ECH-003
 METHOD: Test
 TITLE: Layout follows the hello
 STATEMENT: >>>
-Every screen renders to a golden PNG at 1280×800. A hello with another size gets only the problem message naming that size.
+A hello at 1280×800 or 960×480 gets the whole screen at that size. A hello with another size gets only the problem message naming that size.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/device_test.go: TestOtherScreenSizeIsNotSupported
+echo_dashboard/internal/app/device_test.go: TestWholeScreenOnEveryConnection, TestOtherScreenSizeIsNotSupported
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -212,10 +212,10 @@ UID: VER-ECH-016
 METHOD: Test
 TITLE: The Echo Show's settings
 STATEMENT: >>>
-The settings have the tabs 'Connectie', 'Taken', 'Beveiliging', 'Systeem' and 'Updates', all controls clear of the edges; the login sends 'Echo Show 8 (<device name>)'.
+The settings have the tabs 'Connectie', 'Taken', 'Beveiliging', 'Systeem' and 'Updates', all controls clear of the edges; the login sends 'Echo Show 8 (<device name>)' from an Echo Show 8 and 'Echo Show 5 (<device name>)' from an Echo Show 5.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/device_test.go: TestControlsClearOfTheEdges; echo_dashboard/internal/app/settings_test.go: TestFirstLogin
+echo_dashboard/internal/app/device_test.go: TestControlsClearOfTheEdges; echo_dashboard/internal/app/settings_test.go: TestFirstLogin, TestShow5DeviceName
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -253,6 +253,39 @@ echo_dashboard/internal/app/input_test.go: TestSwipeRecognition; echo_dashboard/
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-018
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-019
+METHOD: Test
+TITLE: Layout on the Echo Show 5
+STATEMENT: >>>
+At both sizes, every screen and popup (dashboard, day view, task, session expired, PIN, every settings tab, update offer) has all its controls inside the screen and clear of the edges, the PIN keys are at least 64 pixels, 'Inloggen' is reachable, and thirty persons on 'Taken' are shown in pages that a swipe moves through.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/device_test.go: TestControlsClearOfTheEdges; echo_dashboard/internal/app/settings_test.go: TestPersonsInPages
+<<<
+COMMENT: >>>
+How the screens look at both sizes is checked by rendering them to PNG, not by a test.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-019
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-007
+METHOD: Test
+TITLE: Three days on the Echo Show 5
+STATEMENT: >>>
+At 960×480 the agenda shows today and the next two days, from the cached weeks also when they span two weeks; '▶', '◀' and the swipes move three days, 'Vandaag' brings back today, a new day moves the days along, and a tap on a day opens that day's view. At 1280×800 the agenda still shows the week.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/dashboard_test.go: TestThreeDaysOnShow5; echo_dashboard/internal/data/days_test.go: TestDaysAcrossWeeks, TestDaysMissingWeek
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-007
   ROLE: Verifies
 
 [[/SECTION]]
@@ -595,10 +628,10 @@ UID: VER-ECH-120
 METHOD: Inspection
 TITLE: Week calendar
 STATEMENT: >>>
-The screen rendered to PNG has the panel 'Agenda' over three quarters of the width, a header row with the server's day names and dates, a row per person with their items as chips in their colour label (grey without one), and today's column in teal. The tests tap the day headers and cells it draws.
+The screen rendered to PNG has the panel 'Agenda' over three quarters of the width, a header row with the server's day names and dates, a row per person with their items as chips in their colour label (grey without one), and today's column in teal. The tests tap the day headers and cells it draws, and check that an item too long for a low cell is drawn with fewer lines rather than left out.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/dashboard_test.go: TestDayView, TestWeekNavigation
+echo_dashboard/internal/app/dashboard_test.go: TestDayView, TestWeekNavigation, TestLongItemInLowCell
 <<<
 COMMENT: >>>
 The layout and colours are checked by rendering the screen to PNG, not by a test.
