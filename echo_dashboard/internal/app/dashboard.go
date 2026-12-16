@@ -366,6 +366,7 @@ func (a *App) sessionExpired() {
 	a.dirty = true
 	a.publishGlance() // logged out: removed (REQ-ECH-021)
 	a.clearVoice()    // and the voice login (REQ-ECH-040)
+	a.clearAccess()   // and the access file: SSH goes off (REQ-ECH-060)
 }
 
 func (a *App) closeExpired() {

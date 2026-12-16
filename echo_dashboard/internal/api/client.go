@@ -202,6 +202,23 @@ func (c *Client) VoiceToken(ctx context.Context) (VoiceLogin, error) {
 	return out, err
 }
 
+// DeviceAccess is this device's access setting on the server (REQ-BE-162).
+type DeviceAccess struct {
+	Revision string `json:"revision"`
+	SSH      struct {
+		Enabled        bool     `json:"enabled"`
+		AuthorizedKeys []string `json:"authorized_keys"`
+	} `json:"ssh"`
+}
+
+// DeviceAccess asks for this device's access setting, saying whether the device can apply it.
+func (c *Client) DeviceAccess(ctx context.Context, canApply bool) (DeviceAccess, error) {
+	var out DeviceAccess
+	q := url.Values{"can_apply": {strconv.FormatBool(canApply)}}
+	err := c.do(ctx, http.MethodGet, "api/app/device-access", q, nil, &out)
+	return out, err
+}
+
 // EchoRelease is the Echo Show program on the server (REQ-BE-053); Version is "" when there is none.
 type EchoRelease struct {
 	Version    string `json:"version"`

@@ -36,7 +36,7 @@ UID: VER-ECH-002
 METHOD: Test
 TITLE: Another protocol version is refused
 STATEMENT: >>>
-Fake devices send hellos with protocol 1, 2, 3 and 4: all are accepted. One with protocol 5 gets a kind 2 problem naming the versions, before any picture, and is closed; the next connection, with protocol 1, 2, 3 or 4, works.
+Fake devices send hellos with protocol 1, 2, 3, 4 and 5: all are accepted. One with protocol 6 gets a kind 2 problem naming the versions, before any picture, and is closed; the next connection, with protocol 1 to 5, works.
 <<<
 TEST: >>>
 echo_dashboard/internal/host/host_test.go: TestBothProtocolVersionsAreSpoken, TestAnotherProtocolIsRefused; echo_dashboard/internal/app/device_test.go: TestOtherProtocolVersion
@@ -768,10 +768,10 @@ UID: VER-ECH-060
 METHOD: Test
 TITLE: Device access published for the OS
 STATEMENT: >>>
-Against the fake backend: the request says ``can_apply`` true under the new protocol and false under an older one; with SSH on, ``access.json`` holds the switch, the keys and the revision, with mode 0600; it is not written again while the revision stays the same; with SSH off the key list is empty; a failed request leaves the file as it was; a line that is not a plain public key is left out; logout and a change of server remove the file; an older protocol leaves no file. How the OS applies the file (only these keys, port 22 closed when off, and after a logout SSH off with the keys kept and the device's own switch working) is checked by hand on the device with ``ssh`` and a port scan, once the OS has the protocol version.
+Against the fake backend: the request says ``can_apply`` true under the new protocol and false under an older one; with SSH on, ``access.json`` holds the switch, the keys and the revision, with mode 0600; it is not written again while the revision stays the same; with SSH off the key list is empty; a failed request leaves the file as it was; a line that is not a plain public key is left out; logout and a change of server remove the file; an older protocol leaves no file. How the OS applies the file (only these keys, port 22 closed when off, and after a logout SSH off with the keys kept and the device's own switch working) is checked by hand on the device with ``ssh`` and a port scan.
 <<<
 TEST: >>>
-echo_dashboard/internal/access/access_test.go: TestWriteAccess, TestUnchangedRevision, TestSSHOff, TestRequestFails, TestBadKeyLeftOut; echo_dashboard/internal/app/access_test.go: TestCanApply, TestRemovedOnLogout, TestNoAccessFileOldProtocol
+echo_dashboard/internal/access/access_test.go: TestWriteAccess, TestBadKeyLeftOut; echo_dashboard/internal/app/access_test.go: TestAccessWritten, TestUnchangedRevision, TestAccessRemovedOnLogout, TestNoAccessFileOldProtocol
 <<<
 RELATIONS:
 - TYPE: Parent

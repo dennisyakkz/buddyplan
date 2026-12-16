@@ -66,6 +66,7 @@ type App struct {
 	tracker   *data.DayTracker
 	glance    glanceState
 	voice     voiceState
+	access    accessState
 	dash      dashUI
 	upd       updatesUI
 	restarted bool               // an update is in place: Run returns ErrRestart
@@ -123,6 +124,7 @@ func New(opt Options) (*App, error) {
 	a.client.Token = func() string { return a.creds.Load().token }
 	a.glance.writer = &glance.Writer{Dir: opt.Env.Share, Now: a.now}
 	a.initVoice()
+	a.initAccess()
 	a.repo, err = repo.New(a.client, a.store, a.now)
 	if err != nil {
 		return nil, err

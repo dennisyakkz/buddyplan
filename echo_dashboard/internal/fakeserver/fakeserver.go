@@ -39,6 +39,11 @@ type Server struct {
 	VoiceTokens int
 	VoiceLife   time.Duration // one hour when 0
 	Now         func() time.Time
+
+	// The device access API (REQ-BE-162).
+	SSH      bool
+	SSHKeys  []string
+	Revision string // "r1" when ""
 }
 
 // EchoRelease is the answer of /api/app/echo-upgrade.
@@ -176,6 +181,15 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			"token":      fmt.Sprintf("bpv_voice-%d", s.VoiceTokens),
 			"expires_at": now().Add(life).UTC().Format(time.RFC3339),
 		}
+	case r.URL.Path == "/api/app/device-access":
+		keys, rev := []string{}, s.Revision
+		if s.SSH {
+			keys = append(keys, s.SSHKeys...)
+		}
+		if rev == "" {
+			rev = "r1"
+		}
+		out = map[string]any{"revision": rev, "ssh": map[string]any{"enabled": s.SSH, "authorized_keys": keys}}
 	case r.URL.Path == "/api/app/users":
 		out = s.Users
 		if s.Users == nil {
