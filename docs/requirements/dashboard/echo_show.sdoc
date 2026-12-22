@@ -492,7 +492,7 @@ STATEMENT: >>>
 When an occurrence becomes 'now', and at each reminder (REQ-BE-181), an Echo Show that shows the person shall say it, in the tone of the person's support profile, such as 'Sam, het is tijd om je tanden te poetsen.'. Steps are read out as they are shown (REQ-DSH-061).
 <<<
 COMMENT: >>>
-The app cannot play sound or speak under protocol 5 (PROTOCOL.md, "What version 5 does not have"); the device speaking without being asked is also still open in the requests repository (issue 6). Needs an app request to the TECHO5 side.
+The app cannot play sound or speak under protocol 5 (PROTOCOL.md, "What version 5 does not have"); asked in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 10) as announcement files in ``share/announce/``, with the speech made by the backend. A spoken question followed by listening is the device speaking first (issue 6), not part of this.
 <<<
 RELATIONS:
 - TYPE: Parent
