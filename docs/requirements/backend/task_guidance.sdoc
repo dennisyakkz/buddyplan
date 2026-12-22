@@ -1,0 +1,359 @@
+[DOCUMENT]
+TITLE: Task guidance
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Guiding a person through their tasks, so that they can do them on their own and a caregiver only hears about it when help is needed: step plans, moments, routines, what is to be done now, reminders, follow-up, 'lukt niet' and support profiles. Built on the tasks of REQ-BE-030 .. 038. Moments that need Home Assistant (presence, events, sensor checks) and the alarm clock come later, in their own requirements. UIDs: REQ-BE-170 .. 189.
+<<<
+
+[[SECTION]]
+TITLE: Tasks and step plans
+
+[REQUIREMENT]
+UID: REQ-BE-170
+STATUS: Draft
+TITLE: One kind of task, steps optional
+STATEMENT: >>>
+There shall be one kind of task (REQ-BE-030). A task can have a step plan; a task without steps behaves as before. A task manager (REQ-BE-022) shall be able to add, change, reorder and remove the steps of a task on the website at any time, also on a task that had none.
+<<<
+RATIONALE: >>>
+One form for the caregiver to learn; a simple task can grow into a step plan when someone needs it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-030
+
+[REQUIREMENT]
+UID: REQ-BE-171
+STATUS: Draft
+TITLE: Steps
+STATEMENT: >>>
+A step plan shall have 1 to 20 steps, in order. A step has:
+
+- a text of 1 to 120 characters;
+- optionally an image: a pictogram from the library (REQ-BE-173) or a photo uploaded by a task manager (JPEG or PNG, at most 5 MB, stored scaled down to at most 1024 pixels on its longest side);
+- optionally a timer of 5 seconds to 60 minutes, after which the step is done by itself.
+
+The steps of a repeating task are the same for every occurrence. A photo is served only to users and devices that may see the task, and is deleted with its step or task.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-170
+
+[REQUIREMENT]
+UID: REQ-BE-172
+STATUS: Draft
+TITLE: Step mode
+STATEMENT: >>>
+A task with steps shall have a step mode, chosen by its task manager:
+
+- 'Stap voor stap': the person goes through the steps one at a time and confirms each one; the task is done when the last step is;
+- 'Alleen uitleg': the steps are shown as an explanation, and the person marks the whole task as done.
+
+A new task with steps gets the mode of the person's support profile (REQ-BE-186).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-171
+
+[REQUIREMENT]
+UID: REQ-BE-173
+STATUS: Draft
+TITLE: Step plan templates and pictograms
+STATEMENT: >>>
+The website shall offer a library of step plan templates: a built-in set ('Tanden poetsen', 'Douchen', 'Aankleden', 'Tas inpakken', 'Tafel dekken') and the step plans that task managers saved as a template. Choosing a template copies its steps into the task; later changes to the task or the template do not affect each other. A template saved by one task manager can be used by all task managers. Templates can be renamed and deleted by the one who saved them and by administrators; the built-in set cannot.
+
+The pictograms for steps come from a library that ships with the backend, under a licence that allows it.
+<<<
+COMMENT: >>>
+Which pictogram set (licence for a self-hosted product) is still to be decided.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-171
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Moments and routines
+
+[REQUIREMENT]
+UID: REQ-BE-174
+STATUS: Draft
+TITLE: Moment of a task
+STATEMENT: >>>
+A task shall have a moment, which says when an occurrence is due. The website offers it as one choice in plain Dutch:
+
+- 'Vandaag' (no time, as before): due from the start of the day;
+- 'Om <tijd>': due at that time;
+- 'Tussen <tijd> en <tijd>': due from the first time; the second is when it should be done;
+- 'Klaar om <tijd>': due at that time minus the task's duration (REQ-BE-176);
+- 'Na <taak>': due when the other task, of the same person on the same day, is done;
+- '<minuten> minuten voor <afspraak>': due that long before the start of an agenda item of the person, chosen from their agenda; a repeating item counts on each day it occurs, and the moment moves along when the item moves.
+
+A task without a moment is 'Vandaag'. Moments that need Home Assistant are not offered until it is connected.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-030
+
+[REQUIREMENT]
+UID: REQ-BE-175
+STATUS: Draft
+TITLE: Routines
+STATEMENT: >>>
+A task manager shall be able to make a routine for a person: a name (such as 'Ochtend'), a moment as in REQ-BE-174 and an ordered list of that person's tasks. The first task is due at the routine's moment, and each next task is due when the one before it is done. A routine repeats as its tasks do: on a day, it holds the tasks that occur on that day, in its order. A task is in at most one routine.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-174
+
+[REQUIREMENT]
+UID: REQ-BE-176
+STATUS: Draft
+TITLE: Duration of a task
+STATEMENT: >>>
+A task shall have a duration: the task manager's estimate in minutes (5 when not given), and the duration Buddyplan learned. The learned duration is the median of the time from start to done of the last 10 occurrences the person completed, leaving out those longer than three times the estimate; with fewer than 3 such occurrences the estimate is used. The task manager sees both and can pin the duration to the estimate. 'Klaar om' (REQ-BE-174) uses the learned duration unless it is pinned.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-174
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: What is to be done now
+
+[REQUIREMENT]
+UID: REQ-BE-177
+STATUS: Draft
+TITLE: Due and now
+STATEMENT: >>>
+For each person the backend shall keep, per occurrence of today, whether it is waiting for its moment, due, started, paused or done, and which due occurrence is the person's 'now':
+
+1. An occurrence is due from its moment (REQ-BE-174) until it is done, skipped or the day ends.
+2. A due occurrence is only offered as 'now' at a good moment for the person:
+   - not in the person's rest times (REQ-BE-186);
+   - not during an agenda item of the person with a start and an end time;
+   - not while another occurrence of the person is started or paused (REQ-BE-179).
+3. When several are due at a good moment, they are ordered: first the one that must be done first (the end of 'Tussen', the time of 'Klaar om'), then by routine order, then by moment, then by the order of the day (REQ-BE-033). With 'Systeem kiest' (REQ-BE-186) the first is 'now'; with 'Bewoner kiest' the first three are offered and the person picks one, which becomes 'now'.
+4. The next one in the order is 'next'.
+
+The API gives each logged-in device and app the 'now' and 'next' of the persons it may see, and tells them when these change.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-174
+
+[REQUIREMENT]
+UID: REQ-BE-178
+STATUS: Draft
+TITLE: Missed moment
+STATEMENT: >>>
+A task shall have 'Inhalen' or 'Vervalt', chosen by its task manager ('Inhalen' when not chosen), for when its moment passes without a good moment:
+
+- 'Inhalen': the occurrence stays due and is offered at the next good moment, until the day ends;
+- 'Vervalt': when the end of its 'Tussen', the time of 'Klaar om' or the time of 'Om' plus its duration passes before it was started, it is marked as skipped; it is not done and is not offered again.
+
+A skipped occurrence is shown as skipped to the person's task managers.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-177
+
+[REQUIREMENT]
+UID: REQ-BE-179
+STATUS: Draft
+TITLE: Acting on now
+STATEMENT: >>>
+The person, or a device showing their 'now', shall be able to:
+
+- 'Start' a task with steps: the occurrence is started (the start time is kept, for REQ-BE-176), at its first step;
+- 'Klaar' on a step: the next step; on the last step, or on a task without steps or in 'Alleen uitleg', the occurrence is completed as in REQ-BE-032, with approval when needed (REQ-BE-035);
+- 'Later': the occurrence is put back for the number of minutes of the person's support profile, at most as often as it allows (REQ-BE-186); after that 'Later' is no longer offered;
+- 'Lukt niet': see REQ-BE-182.
+
+A step with a timer is done by itself when its time is up. A started occurrence that gets no action for 30 minutes is paused, and offered again as 'now' at the next good moment, at the step where it stopped.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-177
+- TYPE: Parent
+  VALUE: REQ-BE-024
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Reminders and follow-up
+
+[REQUIREMENT]
+UID: REQ-BE-180
+STATUS: Draft
+TITLE: Follow-up chain
+STATEMENT: >>>
+When an occurrence has been 'now' for a while without being done, the backend shall follow up in three steps, at times counted from when it became 'now', taken from the person's support profile (REQ-BE-186) or overridden per task:
+
+1. a reminder to the person (REQ-BE-181);
+2. the question 'Lukt het?' to the person, with 'Ja, ik ben bezig' (the chain waits for the next step), 'Klaar' and 'Lukt niet';
+3. a notification to the caregivers (REQ-BE-183): '<persoon> heeft <taak> nog niet gedaan'.
+
+'Later' and the pause of REQ-BE-179 start the chain over. A task manager can switch the chain off for a task. Nothing is sent outside a good moment (REQ-BE-177).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-177
+
+[REQUIREMENT]
+UID: REQ-BE-181
+STATUS: Draft
+TITLE: Reminder channels
+STATEMENT: >>>
+A reminder, and the moment an occurrence becomes 'now', shall reach the person on each channel switched on for them (all on by default):
+
+- the wall dashboards that show the person (REQ-DSH-060);
+- the person's phone, as a push notification when they are logged in to the mobile app (REQ-MOB-080);
+- spoken by an Echo Show that shows the person (REQ-ECH-070).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-180
+
+[REQUIREMENT]
+UID: REQ-BE-182
+STATUS: Draft
+TITLE: 'Lukt niet'
+STATEMENT: >>>
+When the person says 'Lukt niet' on an occurrence:
+
+1. the device offers help from the AI buddy: going through the steps with the person (with the steps it has, or steps the AI buddy suggests for a task without steps), or the person declines;
+2. when the occurrence is done with that help, it is completed (REQ-BE-179) and no caregiver is notified;
+3. when the help does not lead to done within 15 minutes, or the person declines it, the occurrence is paused: no 'now', no reminders and no follow-up for it, and the caregivers are notified (REQ-BE-183): '<persoon> geeft aan dat <taak> niet lukt'.
+
+A caregiver answers the notification with one of:
+
+- 'Later opnieuw' (with a time): it is due again from that time;
+- 'Vervalt vandaag': it is skipped (REQ-BE-178);
+- 'Ik kom helpen': it stays paused, and the person's device shows '<begeleider> komt helpen'.
+
+The first answer counts; the others' notifications are replaced, as in REQ-BE-104.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-179
+- TYPE: Parent
+  VALUE: REQ-BE-085
+
+[REQUIREMENT]
+UID: REQ-BE-183
+STATUS: Draft
+TITLE: Who gets the notifications
+STATEMENT: >>>
+An administrator shall be able to choose, per person, who gets the notifications of REQ-BE-180 and REQ-BE-182: the person's task managers other than the person (REQ-BE-022), the caregivers on duty for the person (REQ-BE-185), or both. Notifications are push notifications in the mobile app (REQ-BE-101). When no one would get it, the administrators get it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-101
+- TYPE: Parent
+  VALUE: REQ-BE-022
+
+[REQUIREMENT]
+UID: REQ-BE-184
+STATUS: Draft
+TITLE: How notifications are spread
+STATEMENT: >>>
+An administrator shall be able to choose for the whole system how a notification of REQ-BE-180 and REQ-BE-182 is spread over its receivers (REQ-BE-183):
+
+- 'Iedereen tegelijk' (default): all receivers at once;
+- 'Om de beurt': one receiver; when they have not answered or opened it within the waiting time (5 minutes by default), the next, in a fixed order that starts with the receiver after the one who got the previous notification for this person.
+
+When nobody answered after all receivers had their turn, all of them get it at once.
+<<<
+COMMENT: >>>
+'Alleen een centraal systeem' (a care alarm platform or a webhook) comes later in a requirement of its own.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-183
+
+[REQUIREMENT]
+UID: REQ-BE-185
+STATUS: Draft
+TITLE: Duty roster
+STATEMENT: >>>
+An administrator shall be able to keep a weekly duty roster per person: blocks of a weekday, a start and an end time, and a caregiver (a user who can log in). The caregivers on duty for a person are those with a block that holds the current time. A block may pass midnight.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-183
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Support profiles
+
+[REQUIREMENT]
+UID: REQ-BE-186
+STATUS: Draft
+TITLE: Support profiles
+STATEMENT: >>>
+In a person's task settings, an administrator shall choose one of four support profiles; choosing one sets all of the settings below to its values, after which each can be changed on its own. A new person gets 'Gemiddeld'.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Setting
+     - Veel structuur
+     - Gemiddeld
+     - Zelfstandig
+     - Kind
+   * - Show 'now' (REQ-DSH-060)
+     - full screen, automatically
+     - card on top, automatically
+     - card on top, on request
+     - full screen, automatically
+   * - Who chooses among several (REQ-BE-177)
+     - Systeem kiest
+     - Systeem kiest
+     - Bewoner kiest
+     - Systeem kiest
+   * - Show 'next'
+     - no
+     - yes
+     - yes
+     - yes
+   * - Follow-up chain, minutes (REQ-BE-180)
+     - 5 / 10 / 15
+     - 10 / 20 / 30
+     - 15 / 30 / 60
+     - 5 / 10 / 15
+   * - 'Later' (REQ-BE-179)
+     - once, 5 minutes
+     - twice, 10 minutes
+     - three times, 15 minutes
+     - once, 5 minutes
+   * - Step mode of new tasks (REQ-BE-172)
+     - Stap voor stap
+     - Stap voor stap
+     - Alleen uitleg
+     - Stap voor stap
+   * - Tone of compliments and reminders
+     - rustig
+     - rustig
+     - direct
+     - speels
+
+Rest times are a setting of their own, 22:00 to 07:00 by default.
+<<<
+RATIONALE: >>>
+Many settings depend on the person. A profile gives sensible values in one choice, so that a caregiver does not have to set ten things for each new person.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-177
+
+[[/SECTION]]

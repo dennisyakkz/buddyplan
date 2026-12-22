@@ -257,3 +257,48 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-070
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-080
+METHOD: Test
+TITLE: 'Now' and reminders on the phone
+STATEMENT: >>>
+The 'now' logic and the push that opens the 'now' screen.
+<<<
+TEST: >>>
+mobile_app/test/guidance_test.dart: now at top, push opens now screen
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-080
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-081
+METHOD: Test
+TITLE: Caregiver notifications with an answer
+STATEMENT: >>>
+The answers of 'Lukt niet' are sent; an answer by someone else shows '<naam> heeft dit al opgepakt' without answers.
+<<<
+TEST: >>>
+mobile_app/test/guidance_test.dart: cant answers, already handled
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-081
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-082
+METHOD: Demonstration
+TITLE: Reminders on a Wear OS watch
+STATEMENT: >>>
+On a paired Wear OS watch the reminder vibrates with the title and has 'Klaar' and 'Later'.
+<<<
+COMMENT: >>>
+Needs a real watch.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-082
+  ROLE: Verifies

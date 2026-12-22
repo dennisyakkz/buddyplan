@@ -793,3 +793,95 @@ RELATIONS:
   VALUE: REQ-ECH-051
   ROLE: Verifies
 
+[VERIFICATION]
+UID: VER-ECH-160
+METHOD: Test
+TITLE: What to do now
+STATEMENT: >>>
+The card and the full screen per profile setting, automatic and on request; the buttons shown; 'Daarna'; several persons one after another; 'Bewoner kiest' with three; sound and pulse at 'now' and a reminder.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/guidance_test.go: TestNowCard, TestNowFullScreen, TestNowOnRequest, TestNowButtons, TestNowNext, TestNowSeveralPersons, TestNowResidentPicks, TestNowSignal
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-060
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-161
+METHOD: Test
+TITLE: Going through the steps
+STATEMENT: >>>
+One step at a time with image, text and 'Stap n van m'; 'Klaar' to the next and done on the last; a timer step goes on by itself; 'Alleen uitleg' as a list; after a pause at the same step.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/guidance_test.go: TestStepsOneAtATime, TestStepsDoneOnLast, TestStepsTimer, TestStepsExplanationOnly, TestStepsResume
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-061
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-162
+METHOD: Test
+TITLE: 'Later', 'Lukt het?' and 'Lukt niet'
+STATEMENT: >>>
+The texts and buttons of 'Later', 'Lukt het?' and 'Lukt niet', with help and without, and '<begeleider> komt helpen'.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/guidance_test.go: TestLaterText, TestAreYouDoingIt, TestCantHelp, TestCantNoHelp, TestComingToHelp
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-062
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-163
+METHOD: Test
+TITLE: Compliment
+STATEMENT: >>>
+A compliment in the profile's tone for about two seconds, then the next 'now' or the dashboard.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/guidance_test.go: TestComplimentTone, TestComplimentThenNext
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-063
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-070
+METHOD: Demonstration
+TITLE: Spoken 'now' and reminders
+STATEMENT: >>>
+On the device, 'now', a reminder and each step are spoken in the profile's tone.
+<<<
+COMMENT: >>>
+Sound is the OS's; it can only be checked on a device once the protocol allows it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-070
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-071
+METHOD: Test
+TITLE: Steps by voice
+STATEMENT: >>>
+'klaar', 'volgende' and 'lukt niet' said to the voice assistant act as the buttons: the backend's tool for it is tested, and the device by hand.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_voice_step_tools
+<<<
+COMMENT: >>>
+The spoken part is demonstrated on an Echo Show.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-071
+  ROLE: Verifies

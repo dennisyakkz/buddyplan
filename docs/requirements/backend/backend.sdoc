@@ -58,6 +58,9 @@ Requirements for the FastAPI backend and web admin in ``backend/``, split into o
    * - Device access
      - ``device_access.sdoc``
      - REQ-BE-160 .. 169
+   * - Task guidance
+     - ``task_guidance.sdoc``
+     - REQ-BE-170 .. 189
    * - General
      - ``general.sdoc``
      - REQ-BE-070 .. 079
@@ -106,6 +109,9 @@ FILE: speech_recognition.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: device_access.sdoc
+
+[DOCUMENT_FROM_FILE]
+FILE: task_guidance.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: general.sdoc

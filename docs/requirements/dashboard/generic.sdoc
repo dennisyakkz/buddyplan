@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-What every wall dashboard shall do, on whichever device it runs: the Android wall tablet (``dashboard_app/``) and the Echo Show 8 (``echo_dashboard/``). Each implementation shall meet every requirement here; device-specific requirements are in ``android_tablet.sdoc`` and ``echo_show.sdoc`` and name the generic requirement they refine as ``Parent``. UIDs: REQ-DSH-001 .. 059.
+What every wall dashboard shall do, on whichever device it runs: the Android wall tablet (``dashboard_app/``) and the Echo Show 8 (``echo_dashboard/``). Each implementation shall meet every requirement here; device-specific requirements are in ``android_tablet.sdoc`` and ``echo_show.sdoc`` and name the generic requirement they refine as ``Parent``. UIDs: REQ-DSH-001 .. 069.
 
 The status of an Active requirement here reflects the Android tablet app, which was the only implementation when it was set. Until the Echo Show app meets it, that shows in the Echo Show verifications.
 <<<
@@ -438,3 +438,73 @@ The dashboards are installed by hand, outside any store; the household's server 
 <<<
 
 [[/SECTION]]
+
+[[SECTION]]
+TITLE: Task guidance
+
+[REQUIREMENT]
+UID: REQ-DSH-060
+STATUS: Draft
+TITLE: What to do now
+STATEMENT: >>>
+The dashboard shall show the 'now' of each person it shows (REQ-BE-177), in the way of that person's support profile (REQ-BE-186):
+
+- 'card on top': a large card at the top of the panel 'Taken', in the person's colour, with the person's name, the task's icon and title, and a time bar; tapping it opens the full 'now' screen;
+- 'full screen': the full 'now' screen takes over the dashboard when the occurrence becomes 'now', and the dashboard returns when it is done, put off with 'Later' or paused;
+- 'automatically' shows it as soon as it is 'now'; 'on request' shows only the card, and the full screen when the person taps it.
+
+The full 'now' screen shows one thing: the person's name, the task's icon and title, a time bar to the time it should be done (when its moment has one), and the buttons 'Klaar', 'Later' (only while allowed) and 'Lukt niet'; a task with steps has 'Start' in place of 'Klaar'. With 'Show next', 'Daarna: <taak>' is shown small below. When several persons on the dashboard have a full-screen 'now' at the same time, they are shown one after another, the one that became 'now' first first. With 'Bewoner kiest', the screen shows up to three tasks to pick from.
+
+When an occurrence becomes 'now', and at each reminder (REQ-BE-181), the dashboard plays a short sound and the card or screen pulses for a few seconds.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-177
+- TYPE: Parent
+  VALUE: REQ-BE-181
+
+[REQUIREMENT]
+UID: REQ-DSH-061
+STATUS: Draft
+TITLE: Going through the steps
+STATEMENT: >>>
+After 'Start' on a task in 'Stap voor stap' (REQ-BE-172), the dashboard shall show one step at a time, large: its image (when it has one), its text, 'Stap <n> van <totaal>', and 'Klaar'. 'Klaar' goes to the next step; on the last step it completes the task. A step with a timer shows the time running down and goes on by itself, with a sound, when it is up; 'Klaar' ends it sooner. A task in 'Alleen uitleg' shows all steps as a list, with their images, and 'Klaar' for the whole task.
+
+When a started task is opened again after a pause (REQ-BE-179), it continues at the step where it stopped.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-179
+- TYPE: Parent
+  VALUE: REQ-DSH-060
+
+[REQUIREMENT]
+UID: REQ-DSH-062
+STATUS: Draft
+TITLE: 'Later', 'Lukt het?' and 'Lukt niet' on the dashboard
+STATEMENT: >>>
+On the dashboard:
+
+- 'Later' puts the task back (REQ-BE-179) and says 'Over <minuten> minuten weer'.
+- The question of the follow-up chain (REQ-BE-180) shows on the 'now' screen as 'Lukt het?' with 'Ja, ik ben bezig', 'Klaar' and 'Lukt niet'.
+- 'Lukt niet' asks 'Zal ik je helpen?' with 'Ja' and 'Nee'. 'Ja' starts the AI buddy's help (REQ-BE-182) where the device has the AI buddy, and otherwise goes through the steps as in REQ-DSH-061; 'Nee', or help that does not end in done, shows 'Je begeleider krijgt een bericht'. While a caregiver comes to help, the card shows '<begeleider> komt helpen'.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-182
+- TYPE: Parent
+  VALUE: REQ-BE-180
+
+[REQUIREMENT]
+UID: REQ-DSH-063
+STATUS: Draft
+TITLE: Compliment when done
+STATEMENT: >>>
+When a task is done from the 'now' screen, the dashboard shall show a compliment for about two seconds: a short animation and a phrase in the tone of the person's support profile (REQ-BE-186), such as 'Goed gedaan, <naam>!' (rustig), 'Top, klaar!' (direct) or 'Joepie, <naam>! Weer een ster erbij!' (speels, without real stars until rewards exist). Then it shows the next 'now', or the dashboard.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-186
+
+[[/SECTION]]
+
