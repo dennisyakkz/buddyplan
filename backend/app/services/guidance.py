@@ -922,13 +922,29 @@ def answer_alert(
     return {"ok": True}
 
 
+def alert_dict(db: Session, alert: CaregiverAlert) -> dict:
+    """An alert for the caregiver's answer screen; who answered it first, if anyone (REQ-MOB-081)."""
+    title, body = _alert_texts(db, alert)
+    task, person = _alert_subject(db, alert)
+    by = db.get(Person, alert.answered_by_id) if alert.answered_by_id else None
+    return {
+        "id": alert.id,
+        "kind": alert.kind,
+        "title": title,
+        "body": body,
+        "person": person.name,
+        "task": task.title,
+        "answer": alert.answer,
+        "answered_by": (by.name if by else "iemand anders") if alert.answer else None,
+    }
+
+
 def open_alerts(db: Session, user) -> list[dict]:
     out = []
     for alert in db.query(CaregiverAlert).filter(CaregiverAlert.answer.is_(None)).order_by(CaregiverAlert.id.desc()):
         if user.id not in alert_reached(alert) or _alert_subject(db, alert) is None:
             continue
-        title, body = _alert_texts(db, alert)
-        out.append({"id": alert.id, "kind": alert.kind, "title": title, "body": body})
+        out.append(alert_dict(db, alert))
     return out
 
 
@@ -1167,7 +1183,7 @@ def device_view(db: Session, user, wall_tablet: bool, moment: datetime | None = 
             }
         )
     db.commit()
-    body = {"date": moment.date().isoformat(), "persons": persons}
+    body = {"date": moment.date().isoformat(), "me": getattr(user, "id", None), "persons": persons}
     body["revision"] = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
     return body
 

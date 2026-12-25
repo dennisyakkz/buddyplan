@@ -878,6 +878,19 @@ def test_cant_first_answer_counts(home, client, admin_headers, make_user):
     assert late.status_code == 409 and home.care["name"] in late.json()["detail"]
     replaced = [c for c in home.sent if c.tag == f"guidance-alert-{alert}"]
     assert replaced and replaced[0].ids == [other["id"]]
+    # The other's answer screen says who picked it up (REQ-MOB-081).
+    seen = client.get(f"/api/guidance/alerts/{alert}", headers=other_h).json()
+    assert seen["answer"] == "coming" and seen["answered_by"] == home.care["name"]
+    assert seen["task"] == "Wie eerst" and seen["person"] == home.res["name"]
+
+
+def test_alert_detail(home, make_user):
+    alert = cant_alert(home, new_task(home, "Open melding"))
+    got = home.client.get(f"/api/guidance/alerts/{alert}", headers=home.care_h).json()
+    assert got["kind"] == "cant" and got["answer"] is None and got["answered_by"] is None
+    assert got["title"] == "Taak lukt niet"
+    _stranger, stranger_h = make_user("Vreemde")
+    assert home.client.get(f"/api/guidance/alerts/{alert}", headers=stranger_h).status_code == 404
 
 
 def test_cant_alert_of_deleted_person(home, config):
@@ -1069,6 +1082,8 @@ def test_device_view_fields(home):
         "tone": "rustig",
     }
     assert me["signal"] == 1 and me["name"] == home.res["name"]
+    assert body["me"] == home.care["id"]
+    assert home.client.get("/api/guidance", headers=home.res_h).json()["me"] == home.pid
 
 
 def test_device_view_revision(home):

@@ -422,6 +422,11 @@ def list_alerts(user=Depends(get_current_user), db: Session = Depends(get_db)):
     return guidance.open_alerts(db, user)
 
 
+@router.get("/guidance/alerts/{alert_id}")
+def get_alert(alert_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    return guidance.alert_dict(db, _alert(db, alert_id, user))
+
+
 @router.post("/guidance/alerts/{alert_id}/opened")
 def alert_opened(alert_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
     alert = _alert(db, alert_id, user)

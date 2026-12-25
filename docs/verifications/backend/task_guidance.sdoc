@@ -199,7 +199,7 @@ STATEMENT: >>>
 Done with help completes without notification; declined, or not done within 15 minutes, pauses and notifies; each answer ('Later opnieuw', 'Vervalt vandaag', 'Ik kom helpen') has its effect; only the first answer counts and the other notifications are replaced.
 <<<
 TEST: >>>
-backend/tests/test_task_guidance.py: test_cant_done_with_help, test_cant_declined_notifies, test_cant_help_times_out, test_cant_answers, test_cant_first_answer_counts, test_cant_alert_of_deleted_person
+backend/tests/test_task_guidance.py: test_cant_done_with_help, test_cant_declined_notifies, test_cant_help_times_out, test_cant_answers, test_cant_first_answer_counts, test_alert_detail, test_cant_alert_of_deleted_person
 <<<
 RELATIONS:
 - TYPE: Parent

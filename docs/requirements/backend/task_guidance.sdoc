@@ -242,7 +242,7 @@ A caregiver answers the notification with one of:
 - 'Vervalt vandaag': it is skipped (REQ-BE-178);
 - 'Ik kom helpen': it stays paused, and the person's device shows '<begeleider> komt helpen'.
 
-The first answer counts; the others' notifications are replaced, as in REQ-BE-104.
+The first answer counts; the others' notifications are replaced, as in REQ-BE-104. A caregiver who opens an alert sees the person, the task, what happened and, once it is answered, who answered it first (REQ-MOB-081).
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -373,6 +373,7 @@ The API shall give a logged-in device or app, for each person it may see (wall d
 - the person's 'now' (REQ-BE-177) with its task, steps, current step, whether 'Later' is still allowed and for how long, whether 'Lukt het?' is being asked, the state of 'Lukt niet' and the name of a caregiver who comes to help;
 - the choices of 'Bewoner kiest', the 'next' when the profile shows it, and the profile's settings for showing it (REQ-BE-186);
 - a signal number that goes up at each 'now' and reminder, for the sound and pulse of REQ-DSH-060;
+- which of the persons is the logged-in user, so that the mobile app shows the user's own 'now' (REQ-MOB-080);
 - a revision that changes whenever any of this changes, so that a device can ask often and cheaply.
 
 It shall take the actions of REQ-BE-179 and REQ-BE-182 ('Start', 'Klaar', 'Later', 'Ja, ik ben bezig', 'Lukt niet', help accepted or declined, and the pick of 'Bewoner kiest') from the person, their task managers, administrators and wall dashboards (REQ-BE-024).
