@@ -78,8 +78,9 @@ type Hit struct {
 
 // Canvas is one frame being drawn, with the controls drawn on it.
 type Canvas struct {
-	Img  *image.RGBA
-	Hits []Hit
+	Img   *image.RGBA
+	Hits  []Hit
+	Texts []string // what TextIn wrote, in order: for tests
 }
 
 // NewCanvas draws into img.
@@ -93,8 +94,8 @@ func (c *Canvas) OnTap(id string, r image.Rectangle, action func()) {
 	c.Hits = append(c.Hits, Hit{ID: id, Rect: r, Action: action})
 }
 
-// ClearHits forgets the controls drawn so far, under a popup that takes all taps.
-func (c *Canvas) ClearHits() { c.Hits = nil }
+// ClearHits forgets the controls and texts drawn so far, under a popup that takes all taps.
+func (c *Canvas) ClearHits() { c.Hits, c.Texts = nil, nil }
 
 // HitAt is the topmost control at p.
 func (c *Canvas) HitAt(p image.Point) (Hit, bool) {
@@ -212,6 +213,7 @@ const (
 // TextIn draws s centred vertically in r, aligned horizontally, shortened with "…" to fit.
 func (c *Canvas) TextIn(r image.Rectangle, f Font, size float64, al Align, s string, col color.RGBA) {
 	s = Fit(f, size, s, r.Dx())
+	c.Texts = append(c.Texts, s)
 	m := face(f, size).Metrics()
 	asc, desc := m.Ascent.Ceil(), m.Descent.Ceil()
 	y := r.Min.Y + (r.Dy()+asc-desc)/2

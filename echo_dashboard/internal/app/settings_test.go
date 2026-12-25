@@ -240,7 +240,7 @@ func TestPersonsInPages(t *testing.T) {
 	}
 	d.tap(r.hit(t, "user:105"))
 	r.eventually(t, "a person on the second page switched", func() bool { return !r.app.settings.UserEnabled[105] })
-	for range 10 {
+	for range 6 { // exactly to the last page: with more, swipes still on their way would pass the check
 		d.swipe(image.Pt(480, 300), image.Pt(480, 200))
 	}
 	r.eventually(t, "last page", func() bool { return r.app.set.usersPage == 7 })
