@@ -66,6 +66,7 @@ type App struct {
 	tracker   *data.DayTracker
 	glance    glanceState
 	voice     voiceState
+	look      string // the device's look from protocol 6 (REQ-ECH-051)
 	access    accessState
 	dash      dashUI
 	upd       updatesUI
@@ -141,7 +142,20 @@ func New(opt Options) (*App, error) {
 
 func (a *App) loggedIn() bool { return a.settings.Token != "" }
 
-func (a *App) theme() ui.Theme { return ui.For(a.settings.DarkMode) }
+func (a *App) theme() ui.Theme { return ui.For(a.dark()) }
+
+// followsLook reports whether the device tells the look (protocol 6), so the app follows it and has
+// no dark mode switch of its own (REQ-ECH-051).
+func (a *App) followsLook() bool { return a.conn != nil && a.conn.Hello.Protocol >= 6 }
+
+// dark is the look to draw in: the device's from protocol 6, an unknown one as light; before that the
+// app's own setting.
+func (a *App) dark() bool {
+	if a.followsLook() {
+		return a.look == "dark"
+	}
+	return a.settings.DarkMode
+}
 
 // post runs f on Run's goroutine.
 func (a *App) post(f func()) { a.posts <- f }
@@ -290,6 +304,7 @@ func (a *App) attach(c *host.Conn) {
 		a.conn.Close()
 	}
 	a.conn, a.shown, a.canvas = c, nil, nil
+	a.look = c.Hello.Look
 	a.editor.cancel() // the keyboard belonged to the old connection
 	a.gesture = Recognizer{}
 	size := image.Pt(c.Hello.W, c.Hello.H)
@@ -313,6 +328,13 @@ func (a *App) detach(c *host.Conn) {
 
 func (a *App) input(c *host.Conn, e host.Event) {
 	if a.conn != c || a.unsupported {
+		return
+	}
+	if e.T == "look" {
+		if e.Mode != a.look {
+			a.look = e.Mode
+			a.dirty = true
+		}
 		return
 	}
 	if e.T == "text" || e.T == "key" {
