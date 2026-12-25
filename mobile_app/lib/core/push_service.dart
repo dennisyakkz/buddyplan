@@ -60,17 +60,20 @@ class FirebaseClientValues {
 
 /// A notification tap: what the app should open.
 class PushTap {
-  final String type; // task_approval | task_decided | test
+  // task_approval | task_decided | test | guidance | guidance_alert | guidance_alert_done
+  final String type;
   final int? taskId;
   final String? date;
+  final int? alertId;
 
-  const PushTap(this.type, this.taskId, this.date);
+  const PushTap(this.type, this.taskId, this.date, {this.alertId});
 
   static PushTap? fromData(Map<String, dynamic> data) {
     final type = data['type'] as String?;
     if (type == null) return null;
-    return PushTap(type, int.tryParse('${data['task_id'] ?? ''}'),
-        data['date'] as String?);
+    return PushTap(
+        type, int.tryParse('${data['task_id'] ?? ''}'), data['date'] as String?,
+        alertId: int.tryParse('${data['alert_id'] ?? ''}'));
   }
 }
 

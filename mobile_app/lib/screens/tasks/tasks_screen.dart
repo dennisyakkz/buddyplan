@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/ai_provider.dart';
 import '../../providers/approval_provider.dart';
+import '../../providers/guidance_provider.dart';
+import '../guidance/now_screen.dart';
 import 'approval_screen.dart';
 import '../../widgets/complete_task_dialog.dart';
 import '../../models/person.dart';
@@ -32,6 +34,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
   TasksView _view = TasksView.day;
   DateTime _focusedDay = DateTime.now();
   Timer? _refreshTimer;
+  Timer? _guidanceTimer;
 
   @override
   void initState() {
@@ -40,10 +43,15 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
     _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) _refreshCurrentRange();
     });
+    // REQ-MOB-080: the user's 'now' on top, kept fresh while the view shows
+    _guidanceTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) ref.read(guidanceProvider.notifier).refresh();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadCurrentRange();
       ref.read(taskUsersProvider.notifier).load();
       ref.read(waitingApprovalsProvider.notifier).refresh();
+      ref.read(guidanceProvider.notifier).refresh();
     });
   }
 
@@ -51,6 +59,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
+    _guidanceTimer?.cancel();
     super.dispose();
   }
 
@@ -83,6 +92,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
       ref.read(taskUsersProvider.notifier).load(),
       // REQ-MOB-062: with every refresh, on pull to refresh and on resume
       ref.read(waitingApprovalsProvider.notifier).refresh(),
+      ref.read(guidanceProvider.notifier).refresh(),
     ]);
   }
 
@@ -143,6 +153,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
         children: [
           _WaitingApprovalsBar(
               count: ref.watch(waitingApprovalsProvider).length),
+          const NowCard(),
           Expanded(
             child: _buildBody(
                 tasksState, visiblePersons, enabledIds, manageableIds),
@@ -291,7 +302,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
                       ? Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(taskUsersState.error!,
-                              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                              style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error)),
                         )
                       : taskUsersState.users.isEmpty
                           ? const Padding(
