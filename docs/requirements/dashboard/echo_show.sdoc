@@ -489,10 +489,17 @@ UID: REQ-ECH-070
 STATUS: Draft
 TITLE: Spoken 'now' and reminders
 STATEMENT: >>>
-When an occurrence becomes 'now', and at each reminder (REQ-BE-181), an Echo Show that shows the person shall say it, in the tone of the person's support profile, such as 'Sam, het is tijd om je tanden te poetsen.'. Steps are read out as they are shown (REQ-DSH-061).
+When an occurrence becomes 'now', and at each reminder (REQ-BE-181), an Echo Show that shows the person shall say it, in the tone of the person's support profile, such as 'Sam, het is tijd om je tanden te poetsen.', and bring up its page. Steps are read out as they are shown (REQ-DSH-061).
+
+From protocol version 7 this goes through the device's announcements:
+
+- the device's sound 'reminder' and the spoken text as a WAV file made by the backend, with 'page' on;
+- priority 'alarm' for a task with 'Ook in stille uren', 'low' for a step read out, and 'normal' otherwise;
+- an expiry time on each reminder, so that a late one is not played;
+- the result the device reports is passed to the backend; 'dropped', 'expired' and 'refused' count as not delivered (REQ-BE-181).
 <<<
 COMMENT: >>>
-The app cannot play sound or speak under protocol 5 (PROTOCOL.md, "What version 5 does not have"); asked in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 10) as announcement files in ``share/announce/``, with the speech made by the backend. A spoken question followed by listening is the device speaking first (issue 6), not part of this.
+The app cannot play sound or speak under protocol 5 (PROTOCOL.md, "What version 5 does not have"); agreed in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 10) as announcement files in ``share/announce/`` in protocol version 7, with the speech made by the backend. A spoken question followed by listening is the device speaking first (issue 6), not part of this.
 <<<
 RELATIONS:
 - TYPE: Parent

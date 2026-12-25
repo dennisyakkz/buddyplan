@@ -181,10 +181,10 @@ UID: VER-BE-111
 METHOD: Test
 TITLE: Reminder channels
 STATEMENT: >>>
-'Now' and reminders reach the dashboards, the phone push and the Echo for the person, each only when switched on.
+'Now' and reminders reach the dashboards, the phone push and the Echo for the person, each only when switched on; with 'Ook in stille uren' also in rest times; a reminder reported as not delivered moves the chain on at once.
 <<<
 TEST: >>>
-backend/tests/test_task_guidance.py: test_reminder_channels
+backend/tests/test_task_guidance.py: test_reminder_channels, test_reminder_in_quiet_hours, test_undelivered_reminder_moves_chain
 <<<
 RELATIONS:
 - TYPE: Parent

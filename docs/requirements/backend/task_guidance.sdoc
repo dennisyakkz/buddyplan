@@ -138,7 +138,7 @@ For each person the backend shall keep, per occurrence of today, whether it is w
 
 1. An occurrence is due from its moment (REQ-BE-174) until it is done, skipped or the day ends.
 2. A due occurrence is only offered as 'now' at a good moment for the person:
-   - not in the person's rest times (REQ-BE-186);
+   - not in the person's rest times (REQ-BE-186), unless the task has 'Ook in stille uren' (REQ-BE-181);
    - not during an agenda item of the person with a start and an end time;
    - not while another occurrence of the person is started or paused (REQ-BE-179).
 3. When several are due at a good moment, they are ordered: first the one that must be done first (the end of 'Tussen', the time of 'Klaar om'), then by routine order, then by moment, then by the order of the day (REQ-BE-033). With 'Systeem kiest' (REQ-BE-186) the first is 'now'; with 'Bewoner kiest' the first three are offered and the person picks one, which becomes 'now'.
@@ -218,6 +218,8 @@ A reminder, and the moment an occurrence becomes 'now', shall reach the person o
 - the wall dashboards that show the person (REQ-DSH-060);
 - the person's phone, as a push notification when they are logged in to the mobile app (REQ-MOB-080);
 - spoken by an Echo Show that shows the person (REQ-ECH-070).
+
+A task manager can switch on 'Ook in stille uren' for a task (off by default): its 'now' and reminders then also reach the person in the person's rest times and the device's quiet hours, for something that must not be missed, such as medication or getting up. A reminder that a device reports as not delivered (REQ-ECH-070) counts as not given: the follow-up chain goes on to its next step at once.
 <<<
 RELATIONS:
 - TYPE: Parent
