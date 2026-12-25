@@ -28,6 +28,15 @@ def _build_info() -> dict:
     return info if isinstance(info, dict) else {}
 
 
+def release_version() -> str | None:
+    """The release X.Y.Z this backend is, also for a beta of it; None without build information (REQ-BE-076)."""
+    version = str(_build_info().get("version") or "").strip()
+    parts = version.split(".")
+    if len(parts) == 3 and all(p.isdigit() for p in parts):
+        return version
+    return None
+
+
 def version_label() -> str:
     """'Buddyplan vX.Y.Z dd-mm-yyyy', with ' bN' after the version for a beta; 'Buddyplan dev' without build info."""
     info = _build_info()

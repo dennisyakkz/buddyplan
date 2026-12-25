@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import nl.buddyplan.display.data.DataRepository
 import nl.buddyplan.display.data.LoginForm
 import nl.buddyplan.display.ui.ColorPalette
+import nl.buddyplan.display.update.ReleaseUpdate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,6 +29,8 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_INITIAL_TAB = "initial_tab"
+        /** Set by the dashboard after 'Installeren' in its update question: check and install at once. */
+        const val EXTRA_START_UPDATE = "start_update"
         const val TAB_APPS = 0
         const val TAB_CONNECTIE = 1
         const val TAB_TAKEN = 2
@@ -48,7 +51,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var updateOverlayButtons: LinearLayout
     private lateinit var btnUpdateInstall: Button
     private lateinit var btnUpdateLater: Button
-    private var pendingUpdateVersion = 0
+    private var pendingUpdateVersion = 0 // the release APK's versionCode
+    private var pendingRelease: ReleaseUpdate.ReleaseFile? = null
+    private var pendingReleaseVersion: String? = null
     private var awaitingInstallPermission = false
     private var installWatchJob: Job? = null
     private var batteryPollJob: Job? = null
@@ -105,6 +110,16 @@ class SettingsActivity : AppCompatActivity() {
 
         val initialTab = intent.getIntExtra(EXTRA_INITIAL_TAB, TAB_APPS)
         switchTab(initialTab.coerceIn(TAB_APPS, TAB_UPDATES))
+        if (intent.getBooleanExtra(EXTRA_START_UPDATE, false)) {
+            intent.removeExtra(EXTRA_START_UPDATE)
+            lifecycleScope.launch {
+                val outcome = DashboardUpgradeManager.checkRelease(this@SettingsActivity)
+                if (outcome is ReleaseUpdate.Outcome.Offer) {
+                    showUpdateLightbox(outcome)
+                    startPendingUpdateInstall()
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -694,9 +709,8 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(16))
         })
 
-        val installedVersion = AppPreferences.getInstalledUpgradeVersion(this)
         val versionInfo = TextView(this).apply {
-            text = "Geïnstalleerde versie: $installedVersion"
+            text = "Geïnstalleerde versie: ${DashboardUpgradeManager.installedVersionName(this@SettingsActivity)}"
             textSize = 14f
             setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_secondary))
             setPadding(0, 0, 0, dp(16))
@@ -717,49 +731,32 @@ class SettingsActivity : AppCompatActivity() {
         }
         layout.addView(checkBtn)
 
+        // REQ-DSH-050: the release of the server's version, from GitHub.
         checkBtn.setOnClickListener {
             if (AppPreferences.getAuthToken(this).isNullOrBlank()) {
-                statusText.text = "Log eerst in via de tab Connectie."
+                statusText.text = ReleaseUpdate.MSG_LOGIN_FIRST
                 statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 statusText.visibility = View.VISIBLE
                 return@setOnClickListener
             }
 
             checkBtn.isEnabled = false
-            statusText.text = "Bezig met controleren…"
+            statusText.text = ReleaseUpdate.MSG_CHECKING
             statusText.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             statusText.visibility = View.VISIBLE
+            ReleaseUpdate.schedule.checkedByHand()
 
             lifecycleScope.launch {
-                val info = DashboardUpgradeManager.fetchServerUpgrade(this@SettingsActivity)
+                val outcome = DashboardUpgradeManager.checkRelease(this@SettingsActivity)
                 checkBtn.isEnabled = true
-
-                if (info == null) {
-                    statusText.text = "Controleren mislukt. Controleer server-URL en login."
-                    statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
-                    return@launch
+                statusText.text = ReleaseUpdate.message(outcome)
+                val color = when (outcome) {
+                    is ReleaseUpdate.Outcome.Failed, ReleaseUpdate.Outcome.BadFile -> R.color.error
+                    is ReleaseUpdate.Outcome.Offer, ReleaseUpdate.Outcome.Latest -> R.color.success
+                    else -> R.color.text_secondary
                 }
-
-                versionInfo.text = "Geïnstalleerde versie: ${AppPreferences.getInstalledUpgradeVersion(this@SettingsActivity)}"
-
-                if (info.version <= 0) {
-                    statusText.text = "Er staat nog geen update op de server."
-                    statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_secondary))
-                    return@launch
-                }
-
-                if (DashboardUpgradeManager.isUpdateAvailable(this@SettingsActivity, info.version)) {
-                    val uploadedAt = info.uploadedAt?.let { formatUpgradeDate(it) } ?: "onbekend"
-                    showUpdateLightbox(
-                        info.version,
-                        "Er is een nieuwe versie beschikbaar (versie ${info.version}, geüpload op $uploadedAt).",
-                    )
-                    statusText.text = "Update beschikbaar."
-                    statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.success))
-                } else {
-                    statusText.text = "Je gebruikt de nieuwste versie."
-                    statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.success))
-                }
+                statusText.setTextColor(ContextCompat.getColor(this@SettingsActivity, color))
+                if (outcome is ReleaseUpdate.Outcome.Offer) showUpdateLightbox(outcome)
             }
         }
 
@@ -782,7 +779,10 @@ class SettingsActivity : AppCompatActivity() {
         }
         findViewById<LinearLayout>(R.id.updateOverlayDialog).setOnClickListener { }
         btnUpdateLater.setOnClickListener {
-            if (!UpgradeInstallState.isInProgress(this)) hideUpdateLightbox()
+            if (!UpgradeInstallState.isInProgress(this)) {
+                pendingReleaseVersion?.let { ReleaseUpdate.schedule.later(it) }
+                hideUpdateLightbox()
+            }
         }
         btnUpdateInstall.setOnClickListener { startPendingUpdateInstall() }
     }
@@ -793,7 +793,7 @@ class SettingsActivity : AppCompatActivity() {
         val version = AppPreferences.getPendingUpgradeVersion(this)
         if (version > 0) {
             pendingUpdateVersion = version
-            updateOverlayMessage.text = "Update naar versie $version wordt geïnstalleerd."
+            updateOverlayMessage.text = "Update wordt geïnstalleerd."
         }
         updateOverlay.visibility = View.VISIBLE
         applyInstallProgressUi()
@@ -847,9 +847,11 @@ class SettingsActivity : AppCompatActivity() {
         btnUpdateLater.isEnabled = true
     }
 
-    private fun showUpdateLightbox(version: Int, message: String) {
-        pendingUpdateVersion = version
-        updateOverlayMessage.text = message
+    private fun showUpdateLightbox(offer: ReleaseUpdate.Outcome.Offer) {
+        pendingUpdateVersion = offer.file.versionCode
+        pendingRelease = offer.file
+        pendingReleaseVersion = offer.version
+        updateOverlayMessage.text = ReleaseUpdate.question(offer.version)
         updateOverlayStatus.visibility = View.GONE
         updateOverlayStatus.text = ""
         updateOverlayHintDuration.visibility = View.GONE
@@ -876,7 +878,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun startPendingUpdateInstall() {
-        if (pendingUpdateVersion <= 0) return
+        val release = pendingRelease ?: return
 
         if (!DashboardUpgradeManager.canInstallPackages(this)) {
             awaitingInstallPermission = true
@@ -904,10 +906,10 @@ class SettingsActivity : AppCompatActivity() {
         updateOverlayStatus.visibility = View.VISIBLE
 
         lifecycleScope.launch {
-            val apkFile = DashboardUpgradeManager.downloadApk(this@SettingsActivity)
-            if (apkFile == null) {
+            val apkFile = DashboardUpgradeManager.downloadApk(this@SettingsActivity, release)
+            if (apkFile == null || apkFile == ReleaseUpdate.BAD_FILE) {
                 UpgradeInstallState.clear(this@SettingsActivity)
-                updateOverlayStatus.text = getString(R.string.update_download_failed)
+                updateOverlayStatus.text = if (apkFile == null) getString(R.string.update_download_failed) else ReleaseUpdate.MSG_BAD_FILE
                 updateOverlayStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.error))
                 updateOverlayButtons.visibility = View.VISIBLE
                 btnUpdateInstall.isEnabled = true
@@ -932,18 +934,6 @@ class SettingsActivity : AppCompatActivity() {
                     btnUpdateLater.isEnabled = true
                 }
             }
-        }
-    }
-
-    private fun formatUpgradeDate(iso: String): String {
-        return try {
-            val parser = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.getDefault())
-            parser.timeZone = java.util.TimeZone.getTimeZone("UTC")
-            val date = parser.parse(iso.take(19)) ?: return iso
-            val formatter = java.text.SimpleDateFormat("dd-MM-yyyy HH:mm", java.util.Locale.getDefault())
-            formatter.format(date)
-        } catch (_: Exception) {
-            iso
         }
     }
 

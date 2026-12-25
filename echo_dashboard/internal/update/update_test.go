@@ -8,46 +8,83 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
-	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
-
-	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/api"
 )
 
-// server is the update API with one release.
-type server struct {
-	rel       api.EchoRelease
-	program   []byte
-	sig       string
-	downloads int
+// release is a GitHub release with app files, and the household's server's version.
+type release struct {
+	mu       sync.Mutex
+	version  string // the server's; "" for 'Buddyplan dev'
+	files    map[string][]byte
+	fetched  []string
+	srv      *httptest.Server
+	priv     ed25519.PrivateKey
+	serveErr error
 }
 
-func (s *server) EchoUpgrade(context.Context) (api.EchoRelease, error) { return s.rel, nil }
-func (s *server) EchoSignature(context.Context) (string, error)        { return s.sig, nil }
-func (s *server) Download(_ context.Context, _ string, w io.Writer, limit int64) error {
-	s.downloads++
-	if int64(len(s.program)) > limit {
-		_, _ = w.Write(s.program[:limit])
-		return api.ErrTooLarge
-	}
-	_, err := w.Write(s.program)
-	return err
-}
+func (r *release) AppVersion(context.Context) (string, error) { return r.version, r.serveErr }
 
-func signed(t *testing.T, priv ed25519.PrivateKey, version string, program []byte) *server {
+func newRelease(t *testing.T, priv ed25519.PrivateKey) *release {
 	t.Helper()
+	r := &release{files: map[string][]byte{}, priv: priv}
+	r.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.fetched = append(r.fetched, req.URL.Path)
+		b, ok := r.files[req.URL.Path]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write(b)
+	}))
+	t.Cleanup(r.srv.Close)
+	return r
+}
+
+// publish puts release version with program on GitHub, signed with r.priv, and has the server run it.
+func (r *release) publish(version string, program []byte) Manifest {
 	sum := sha256.Sum256(program)
-	rel := api.EchoRelease{Version: version, Size: int64(len(program)), SHA256: hex.EncodeToString(sum[:])}
-	sig := ed25519.Sign(priv, SignedMessage(rel.Version, rel.Size, rel.SHA256))
-	return &server{rel: rel, program: program, sig: base64.StdEncoding.EncodeToString(sig)}
+	m := Manifest{Format: 1, Version: version, Echo: File{
+		URL: r.srv.URL + "/v" + version + "/buddyplan-echo-" + version, Size: int64(len(program)), SHA256: hex.EncodeToString(sum[:]),
+	}}
+	r.put(m, program)
+	return m
 }
 
-func updater(t *testing.T, s *server, pub ed25519.PublicKey) *Updater {
+func (r *release) put(m Manifest, program []byte) {
+	body, _ := json.Marshal(m)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.version = m.Version
+	r.files["/v"+m.Version+"/manifest.json"] = body
+	r.files["/v"+m.Version+"/manifest.json.sig"] = []byte(base64.StdEncoding.EncodeToString(ed25519.Sign(r.priv, body)))
+	r.files[strings.TrimPrefix(m.Echo.URL, r.srv.URL)] = program
+}
+
+func (r *release) count(suffix string) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for _, p := range r.fetched {
+		if strings.HasSuffix(p, suffix) {
+			n++
+		}
+	}
+	return n
+}
+
+func updater(t *testing.T, r *release, pub ed25519.PublicKey) *Updater {
 	t.Helper()
-	return &Updater{Server: s, Key: pub, Installed: "1.2.3", NewPath: filepath.Join(t.TempDir(), "app.new")}
+	return &Updater{Server: r, ReleasesURL: r.srv.URL, Key: pub, Installed: "1.2.3", NewPath: filepath.Join(t.TempDir(), "app.new")}
 }
 
 func entries(t *testing.T, dir string) []string {
@@ -85,13 +122,14 @@ func TestNewer(t *testing.T) {
 	}
 }
 
-// VER-ECH-030 (REQ-ECH-030): a newer, correctly signed program is offered and ends up at TECHO5_APP_NEW,
-// executable, with nothing else left beside it.
+// VER-ECH-030 (REQ-ECH-030, REQ-DSH-050): the release of the server's version is taken from GitHub; a
+// newer, correctly signed program ends up at TECHO5_APP_NEW, executable, with nothing else beside it.
 func TestInstallsAVerifiedRelease(t *testing.T) {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+	r := newRelease(t, priv)
 	program := bytes.Repeat([]byte("ELF!"), 5000)
-	s := signed(t, priv, "1.3.0", program)
-	u := updater(t, s, pub)
+	r.publish("1.3.0", program)
+	u := updater(t, r, pub)
 	rel, offer, err := u.Check(context.Background())
 	if err != nil || !offer || rel.Version != "1.3.0" {
 		t.Fatalf("check: %+v %v %v", rel, offer, err)
@@ -111,38 +149,87 @@ func TestInstallsAVerifiedRelease(t *testing.T) {
 	}
 }
 
-// VER-ECH-030 (REQ-ECH-030): nothing newer is not offered; a release with a wrong signature, key, hash
-// or size is not installed and leaves nothing behind.
+// VER-ECH-150 (REQ-DSH-050): no server version, no release files, the same version and a server that
+// can't be asked are told apart.
+func TestCheckOutcomes(t *testing.T) {
+	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+	r := newRelease(t, priv)
+	u := updater(t, r, pub)
+	if _, _, err := u.Check(context.Background()); !errors.Is(err, ErrNoServerVersion) {
+		t.Errorf("dev server: %v", err)
+	}
+	r.version = "1.3.0"
+	if rel, _, err := u.Check(context.Background()); !errors.Is(err, ErrNoRelease) || rel.Version != "1.3.0" {
+		t.Errorf("no files: %+v %v", rel, err)
+	}
+	r.publish("1.2.3", []byte("same"))
+	if _, offer, err := u.Check(context.Background()); offer || err != nil {
+		t.Errorf("the installed version offered: %v %v", offer, err)
+	}
+	r.publish("1.2.0", []byte("older"))
+	if _, offer, err := u.Check(context.Background()); offer || err != nil {
+		t.Errorf("an older version offered: %v %v", offer, err)
+	}
+	r.serveErr = errors.New("offline")
+	var se *ServerError
+	if _, _, err := u.Check(context.Background()); !errors.As(err, &se) {
+		t.Errorf("server down: %v", err)
+	}
+}
+
+// VER-ECH-030 (REQ-ECH-030): a manifest with a wrong signature, key, version or format is refused at the
+// check; a program with a wrong hash or size is not installed and leaves nothing behind.
 func TestRefusesBadReleases(t *testing.T) {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	_, other, _ := ed25519.GenerateKey(rand.Reader)
 	program := bytes.Repeat([]byte("x"), 1000)
 
-	same := signed(t, priv, "1.2.3", program)
-	if _, offer, err := updater(t, same, pub).Check(context.Background()); offer || err != nil {
-		t.Errorf("the installed version offered: %v %v", offer, err)
+	manifests := map[string]func(r *release){
+		"signed with another key": func(r *release) { r.priv = other; r.publish("1.3.0", program) },
+		"no signature": func(r *release) {
+			r.publish("1.3.0", program)
+			delete(r.files, "/v1.3.0/manifest.json.sig")
+		},
+		"changed after signing": func(r *release) {
+			r.publish("1.3.0", program)
+			r.files["/v1.3.0/manifest.json"] = bytes.Replace(r.files["/v1.3.0/manifest.json"], []byte(`"size":1000`), []byte(`"size":1001`), 1)
+		},
+		"another version than the server's": func(r *release) {
+			m := r.publish("1.3.0", program)
+			m.Version = "1.4.0"
+			r.put(m, program)
+			r.version = "1.3.0"
+			r.files["/v1.3.0/manifest.json"], r.files["/v1.3.0/manifest.json.sig"] = r.files["/v1.4.0/manifest.json"], r.files["/v1.4.0/manifest.json.sig"]
+		},
+		"unknown format": func(r *release) {
+			m := r.publish("1.3.0", program)
+			m.Format = 2
+			r.put(m, program)
+		},
 	}
-	none := &server{}
-	if _, offer, err := updater(t, none, pub).Check(context.Background()); offer || err != nil {
-		t.Errorf("no release offered: %v %v", offer, err)
+	for name, spoil := range manifests {
+		r := newRelease(t, priv)
+		spoil(r)
+		if _, offer, err := updater(t, r, pub).Check(context.Background()); offer || !errors.Is(err, ErrBadFile) {
+			t.Errorf("%s: %v %v", name, offer, err)
+		}
 	}
 
-	cases := map[string]func(*server){
-		"signed with another key": func(s *server) { *s = *signed(t, other, "1.3.0", program) },
-		"no signature":            func(s *server) { s.sig = "" },
-		"signature of another version": func(s *server) {
-			s.sig = signed(t, priv, "1.4.0", program).sig
-		},
-		"other program, same hash": func(s *server) { s.program = bytes.Repeat([]byte("y"), 1000) },
-		"longer than announced":    func(s *server) { s.program = append(s.program, 'z') },
-		"shorter than announced":   func(s *server) { s.program = s.program[:999] },
-		"not newer":                func(s *server) { *s = *signed(t, priv, "1.2.0", program) },
+	programs := map[string]func([]byte) []byte{
+		"other program, same hash": func([]byte) []byte { return bytes.Repeat([]byte("y"), 1000) },
+		"longer than announced":    func(p []byte) []byte { return append(p, 'z') },
+		"shorter than announced":   func(p []byte) []byte { return p[:999] },
 	}
-	for name, spoil := range cases {
-		s := signed(t, priv, "1.3.0", program)
-		spoil(s)
-		u := updater(t, s, pub)
-		if err := u.Install(context.Background(), s.rel); !errors.Is(err, ErrBadFile) {
+	for name, spoil := range programs {
+		r := newRelease(t, priv)
+		m := r.publish("1.3.0", program)
+		r.files[strings.TrimPrefix(m.Echo.URL, r.srv.URL)] = spoil(append([]byte(nil), program...))
+		u := updater(t, r, pub)
+		rel, offer, err := u.Check(context.Background())
+		if !offer || err != nil {
+			t.Fatalf("%s: check %v %v", name, offer, err)
+		}
+		if err := u.Install(context.Background(), rel); !errors.Is(err, ErrBadFile) {
 			t.Errorf("%s: got %v", name, err)
 		}
 		if es := entries(t, filepath.Dir(u.NewPath)); len(es) != 0 {
@@ -154,14 +241,16 @@ func TestRefusesBadReleases(t *testing.T) {
 // VER-ECH-031 (REQ-ECH-031): the version the device rolled back is neither offered nor downloaded.
 func TestRolledBackVersionIsSkipped(t *testing.T) {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	s := signed(t, priv, "1.3.0", []byte("program"))
-	u := updater(t, s, pub)
-	u.RolledBack = s.rel.SHA256
-	if _, offer, err := u.Check(context.Background()); offer || err != nil {
+	r := newRelease(t, priv)
+	m := r.publish("1.3.0", []byte("program"))
+	u := updater(t, r, pub)
+	u.RolledBack = m.Echo.SHA256
+	rel, offer, err := u.Check(context.Background())
+	if offer || err != nil {
 		t.Errorf("offered: %v %v", offer, err)
 	}
-	if err := u.Install(context.Background(), s.rel); !errors.Is(err, ErrBadFile) || s.downloads != 0 {
-		t.Errorf("installed: %v, %d downloads", err, s.downloads)
+	if err := u.Install(context.Background(), rel); !errors.Is(err, ErrBadFile) || r.count("buddyplan-echo-1.3.0") != 0 {
+		t.Errorf("installed: %v", err)
 	}
 }
 

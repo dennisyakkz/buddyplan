@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
+import nl.buddyplan.display.update.ReleaseUpdate
 import nl.buddyplan.display.data.api.ApiClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,27 +22,56 @@ import java.util.concurrent.TimeUnit
 
 object DashboardUpgradeManager {
 
-    data class UpgradeInfo(
-        val version: Int,
-        val uploadedAt: String?,
-    )
-
     sealed class InstallResult {
         data object Started : InstallResult()
         data class Failed(val message: String) : InstallResult()
     }
 
-    suspend fun fetchServerUpgrade(context: Context): UpgradeInfo? = withContext(Dispatchers.IO) {
-        try {
-            val response = ApiClient.getApi(context).getDashboardUpgrade()
-            UpgradeInfo(response.version, response.uploaded_at)
-        } catch (_: Exception) {
-            null
-        }
+    private val http: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.MINUTES)
+            .followRedirects(true) // GitHub sends release files from another host
+            .build()
     }
 
-    fun isUpdateAvailable(context: Context, serverVersion: Int): Boolean =
-        serverVersion > 0 && serverVersion > AppPreferences.getInstalledUpgradeVersion(context)
+    /** The installed app's versionCode, which the release's version_code is compared with (REQ-DSH-043). */
+    fun installedVersionCode(context: Context): Long = try {
+        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
+    } catch (_: Exception) {
+        0L
+    }
+
+    fun installedVersionName(context: Context): String = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "onbekend"
+    } catch (_: Exception) {
+        "onbekend"
+    }
+
+    /**
+     * Asks the server for its release (REQ-BE-076) and reads that release's manifest from GitHub
+     * (REQ-BE-077); says what it means for the installed app (REQ-DSH-050).
+     */
+    suspend fun checkRelease(context: Context): ReleaseUpdate.Outcome = withContext(Dispatchers.IO) {
+        val version = try {
+            ApiClient.getApi(context).getAppVersion().version
+        } catch (_: Exception) {
+            return@withContext ReleaseUpdate.Outcome.Failed(ReleaseUpdate.MSG_SERVER_FAILED)
+        }
+        if (version.isNullOrBlank()) return@withContext ReleaseUpdate.Outcome.NoServerVersion
+        val manifest = try {
+            http.newCall(Request.Builder().url(ReleaseUpdate.manifestUrl(version)).build()).execute().use { response ->
+                when {
+                    response.code == 404 -> null
+                    !response.isSuccessful -> return@withContext ReleaseUpdate.Outcome.Failed(ReleaseUpdate.MSG_GITHUB_FAILED)
+                    else -> response.body?.string()
+                }
+            }
+        } catch (_: Exception) {
+            return@withContext ReleaseUpdate.Outcome.Failed(ReleaseUpdate.MSG_GITHUB_FAILED)
+        }
+        ReleaseUpdate.decide(version, manifest, installedVersionCode(context))
+    }
 
     fun canInstallPackages(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -98,27 +129,39 @@ object DashboardUpgradeManager {
         )
     }
 
-    suspend fun downloadApk(context: Context): File? = withContext(Dispatchers.IO) {
-        val token = AppPreferences.getAuthToken(context) ?: return@withContext null
-        val url = AppPreferences.getServerUrl(context).trimEnd('/') + "/api/app/dashboard-upgrade/download"
-        val request = Request.Builder()
-            .url(url)
-            .header("Authorization", "Bearer $token")
-            .build()
-
-        val client = OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(5, TimeUnit.MINUTES)
-            .build()
-
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@withContext null
-            val body = response.body ?: return@withContext null
-            val file = File(context.cacheDir, "buddyplan-dashboard-update.apk")
-            file.outputStream().use { out ->
-                body.byteStream().use { input -> input.copyTo(out) }
+    /**
+     * Downloads the release's APK and keeps it only when its size and SHA-256 are the manifest's
+     * (REQ-DSH-043); null after a network failure, [ReleaseUpdate.BAD_FILE] when it does not match.
+     */
+    suspend fun downloadApk(context: Context, release: ReleaseUpdate.ReleaseFile): File? = withContext(Dispatchers.IO) {
+        val file = File(context.cacheDir, "buddyplan-dashboard-update.apk")
+        try {
+            http.newCall(Request.Builder().url(release.url).build()).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body ?: return@withContext null
+                file.outputStream().use { out ->
+                    body.byteStream().use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            total += n
+                            if (total > release.size) break
+                            out.write(buffer, 0, n)
+                        }
+                    }
+                }
+            }
+            val sha = file.inputStream().use { ReleaseUpdate.sha256Hex(it) }
+            if (!ReleaseUpdate.matches(release, file.length(), sha)) {
+                file.delete()
+                return@withContext ReleaseUpdate.BAD_FILE
             }
             file
+        } catch (_: Exception) {
+            file.delete()
+            null
         }
     }
 

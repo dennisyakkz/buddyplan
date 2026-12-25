@@ -90,3 +90,38 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-073
 
+[REQUIREMENT]
+UID: REQ-BE-076
+STATUS: Draft
+TITLE: Version for the apps
+STATEMENT: >>>
+The API shall tell a logged-in device which release the backend is: ``GET /api/app/version`` answers ``{"version": "X.Y.Z"}`` with the version of REQ-BE-073 without a beta number, so a beta of ``main`` after release X.Y.Z answers X.Y.Z, and ``{"version": null}`` for a backend without build information ('Buddyplan dev').
+<<<
+RATIONALE: >>>
+The wall dashboards take the app files of the release their server runs (REQ-DSH-050), so that app and backend stay at the same version.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-073
+
+[REQUIREMENT]
+UID: REQ-BE-077
+STATUS: Draft
+TITLE: App files in the GitHub release
+STATEMENT: >>>
+Each GitHub Release ``vX.Y.Z`` shall carry the wall dashboards' files of that version, beside the backend image of REQ-BE-074:
+
+- ``buddyplan-dashboard-X.Y.Z.apk``: the wall tablet's APK, signed with the app's signing key;
+- ``buddyplan-echo-X.Y.Z``: the Echo Show program (32-bit ARM Linux);
+- ``manifest.json``: ``format`` 1, ``version`` X.Y.Z, and for ``dashboard`` and ``echo`` the file's ``url``, ``size`` in bytes and ``sha256`` in hex, with the APK's ``version_code``;
+- ``manifest.json.sig``: the base64 Ed25519 signature of the bytes of ``manifest.json``, made with the Echo release key of REQ-ECH-032.
+
+They are built and signed on the maintainer's machine as part of a release (``/release``) and uploaded to the release before it is announced; the keys never go to GitHub. A release with a version other than the apps' refuses to publish.
+<<<
+RATIONALE: >>>
+Taking the files from the release, as the TECHO5 OS does, makes every backend release bring its apps along without uploading them to each household's server.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-074
+

@@ -53,13 +53,11 @@ interface BuddyplanApi {
     @retrofit2.http.Streaming
     suspend fun download(@retrofit2.http.Url path: String): okhttp3.ResponseBody
 
-    @GET("api/app/dashboard-upgrade")
-    suspend fun getDashboardUpgrade(): DashboardUpgradeResponse
+    /** The release the server runs (REQ-BE-076); null for a development server. */
+    @GET("api/app/version")
+    suspend fun getAppVersion(): AppVersionResponse
 
-    data class DashboardUpgradeResponse(
-        val version: Int,
-        val uploaded_at: String?,
-    )
+    data class AppVersionResponse(val version: String?)
 
     data class EtagResponse(val etag: String)
 

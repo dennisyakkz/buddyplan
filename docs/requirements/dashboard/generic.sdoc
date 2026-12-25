@@ -428,13 +428,22 @@ TITLE: Updates
 
 [REQUIREMENT]
 UID: REQ-DSH-050
-STATUS: Active
-TITLE: Updates from own server
+STATUS: Draft
+TITLE: Updates from the Buddyplan release
 STATEMENT: >>>
-The app shall be able to update itself to a newer version published on the household's own Buddyplan server, without an app store or other distribution channel. The settings show the installed version and offer 'Controleer op updates'. When the server has a newer version, the app says so with its version and upload date and asks whether to install it; it installs only after the user confirms. It shall only install a version that comes from that server and is intact.
+The app shall update itself to the version of the household's server, without an app store: it asks the server for its version (REQ-BE-076) and takes the app file of the GitHub Release with that version from the Buddyplan repository (REQ-BE-077).
+
+- The settings show the installed version and offer 'Controleer op updates'.
+- While logged in, the app also checks by itself at start and every hour.
+- When the release has a newer version than the one installed, the app asks 'Nieuwe versie <versie> installeren?' with 'Installeren' and 'Later'. It installs only after 'Installeren'. After 'Later' it does not ask again for that version until the app starts again or the user taps 'Controleer op updates'.
+- It never installs an older or the same version. When the server has no version ('Buddyplan dev'), it says 'Deze server heeft geen releaseversie.'; when the release has no app files, 'Er staat geen update klaar voor versie <versie>.'; when GitHub cannot be reached, 'Controleren mislukt. Controleer de internetverbinding.'.
+- It installs only a file whose size and SHA-256 are those of the release's manifest and that comes from the Buddyplan project (REQ-DSH-043, REQ-ECH-030).
 <<<
 RATIONALE: >>>
-The dashboards are installed by hand, outside any store; the household's server is the only place they can learn of a new version.
+The dashboards are installed by hand, outside any store. Taking the files from the release of the server's version, as the TECHO5 OS takes its own from its releases, keeps app and backend at the same version without uploading each version to every server.
+<<<
+COMMENT: >>>
+Replaces the update from the server's own upload (REQ-BE-050, REQ-BE-053). Those stay for one release, so that the apps already installed can update to a version that reads the GitHub release; they become Deprecated in the release after.
 <<<
 
 [[/SECTION]]

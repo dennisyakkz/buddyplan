@@ -195,12 +195,15 @@ RELATIONS:
 [VERIFICATION]
 UID: VER-TAB-004
 METHOD: Demonstration
-TITLE: APK update with two confirmations
+TITLE: APK update from the release with two confirmations
 STATEMENT: >>>
-Upload a newer APK, then tap 'Controleer op updates' in the settings. Expected: the app shows the new version and upload date and asks to install; after confirming, Android's installer asks once more and then installs the update.
+The JVM tests check the manifest URL of the server's version, that only a higher versionCode is offered, the messages, that bad manifests and downloads that don't match are refused, and the hourly check with 'Later'. On a tablet with an older version, against a server of a release with app files: tap 'Controleer op updates', or wait for the check by itself. Expected: the app asks 'Nieuwe versie <versie> installeren?'; after 'Installeren', Android's installer asks once more and then installs the update.
+<<<
+TEST: >>>
+dashboard_app/app/src/test/java/nl/buddyplan/display/update/ReleaseUpdateTest.kt: manifestOfTheServersVersionIsTakenFromGitHub, onlyAHigherVersionCodeIsOffered, outcomesAndTheirMessages, badManifestsAreRefused, downloadMustMatchTheManifest, scheduleChecksHourlyAndRemembersLater
 <<<
 COMMENT: >>>
-Not automated: needs Android's package installer. Not yet performed.
+The installation itself is not automated: it needs Android's package installer. Not yet performed on a tablet.
 <<<
 RELATIONS:
 - TYPE: Parent

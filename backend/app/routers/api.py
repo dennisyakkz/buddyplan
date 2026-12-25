@@ -1897,6 +1897,14 @@ async def admin_dashboard_upgrade_upload(
     }
 
 
+@router.get("/app/version")
+def app_version(_user=Depends(get_current_user)):
+    """The release the wall dashboards take their app files from (REQ-BE-076, REQ-DSH-050)."""
+    from app.version import release_version
+
+    return {"version": release_version()}
+
+
 @router.get("/app/dashboard-upgrade")
 def app_dashboard_upgrade_info(_user=Depends(get_current_user), db: Session = Depends(get_db)):
     from app.services.dashboard_upgrade_service import DashboardUpgradeService

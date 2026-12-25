@@ -42,6 +42,8 @@ type Options struct {
 	HTTP    *api.Client      // built from the settings when nil (tests pass their own)
 	// ReleaseKey checks updates; update.ReleaseKey when nil (tests pass their own).
 	ReleaseKey ed25519.PublicKey
+	// ReleasesURL is where the releases' files are; update.ReleasesURL when "" (tests pass their own).
+	ReleasesURL string
 }
 
 // App is the running dashboard.
