@@ -199,7 +199,7 @@ STATEMENT: >>>
 Done with help completes without notification; declined, or not done within 15 minutes, pauses and notifies; each answer ('Later opnieuw', 'Vervalt vandaag', 'Ik kom helpen') has its effect; only the first answer counts and the other notifications are replaced.
 <<<
 TEST: >>>
-backend/tests/test_task_guidance.py: test_cant_done_with_help, test_cant_declined_notifies, test_cant_help_times_out, test_cant_answers, test_cant_first_answer_counts, test_cant_alert_of_deleted_person
+backend/tests/test_task_guidance.py: test_cant_done_with_help, test_cant_declined_notifies, test_cant_help_times_out, test_cant_answers, test_cant_first_answer_counts, test_alert_detail, test_cant_alert_of_deleted_person
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -286,10 +286,10 @@ UID: VER-BE-118
 METHOD: Test
 TITLE: Spoken announcements for Echo Shows
 STATEMENT: >>>
-An Echo Show gets each announcement of its persons once, with the text in the profile's tone, priority and an expiry 5 minutes on; one older than 10 minutes is not given. The speech is a 24 kHz mono WAV, made once; without a speech service there is no speech. A reminder dropped on every device that had it moves the follow-up chain on at once.
+An Echo Show gets each announcement of its persons once, with the text in the profile's tone, priority and an expiry 5 minutes on; one older than 10 minutes is not given. The speech is a 24 kHz mono WAV, made once; without a speech service there is no speech. A step's text is spoken the same way, made again when the text changes, and its old file purged. A reminder dropped on every device that had it moves the follow-up chain on at once.
 <<<
 TEST: >>>
-backend/tests/test_task_guidance.py: test_announcements_for_device, test_announcement_speech_wav, test_announcement_without_speech_service, test_spoken_texts, test_undelivered_reminder_moves_chain, test_reminder_in_quiet_hours
+backend/tests/test_task_guidance.py: test_announcements_for_device, test_announcement_speech_wav, test_announcement_without_speech_service, test_step_speech, test_spoken_texts, test_undelivered_reminder_moves_chain, test_reminder_in_quiet_hours
 <<<
 RELATIONS:
 - TYPE: Parent

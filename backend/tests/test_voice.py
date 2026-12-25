@@ -523,7 +523,8 @@ def test_voice_device_tool_name_clash(client, make_user, voice, gemini, fake_spe
         until_done(ws)
     assert [t["name"] for t in updated["session"]["tools"]] == ["device_timer_start"]  # the clash is ignored
     assert seen["tools"] == [
-        {"name": "device_timer_start", "description": "Start een timer", "parametersJsonSchema": TIMER["parameters"]}
+        voice_session.STEP_TOOL_DECLARATION,  # the backend's own voice tool for task guidance (REQ-ECH-071)
+        {"name": "device_timer_start", "description": "Start een timer", "parametersJsonSchema": TIMER["parameters"]},
     ]
 
 

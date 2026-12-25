@@ -44,6 +44,16 @@ type Server struct {
 	SSH      bool
 	SSHKeys  []string
 	Revision string // "r1" when ""
+
+	// Task guidance (REQ-BE-187, REQ-BE-188).
+	Guidance      map[string]any            // GET /api/guidance; no persons when nil
+	Actions       []string                  // "<task>/<action>" of each POST /api/guidance/...
+	ActionAnswers map[string]map[string]any // "<task>/<action>" -> answer; {"status": "ok"} when missing
+	Announcements []map[string]any          // given once, on the next GET /api/app/announcements
+	Results       []map[string]any          // bodies of POST /api/app/announcements/<id>/result
+	Speech        []byte                    // every speech file
+	Fetched       []string                  // speech and photo paths downloaded
+	Photo         []byte                    // every step photo
 }
 
 // EchoRelease is the answer of /api/app/echo-upgrade.
@@ -190,6 +200,38 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			rev = "r1"
 		}
 		out = map[string]any{"revision": rev, "ssh": map[string]any{"enabled": s.SSH, "authorized_keys": keys}}
+	case r.URL.Path == "/api/guidance":
+		out = s.Guidance
+		if out == nil {
+			out = map[string]any{"revision": "g0", "date": "", "persons": []any{}}
+		}
+	case strings.HasPrefix(r.URL.Path, "/api/guidance/") && r.Method == http.MethodPost:
+		key := strings.TrimPrefix(r.URL.Path, "/api/guidance/")
+		s.Actions = append(s.Actions, key)
+		out = s.ActionAnswers[key]
+		if out == nil {
+			out = map[string]any{"status": "ok"}
+		}
+	case r.URL.Path == "/api/app/announcements":
+		out = map[string]any{"announcements": s.Announcements}
+		if s.Announcements == nil {
+			out = map[string]any{"announcements": []any{}}
+		}
+		s.Announcements = nil
+	case strings.HasPrefix(r.URL.Path, "/api/app/announcements/") && strings.HasSuffix(r.URL.Path, "/result"):
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		body["id"] = strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/app/announcements/"), "/result")
+		s.Results = append(s.Results, body)
+		out = map[string]any{"ok": true}
+	case strings.HasSuffix(r.URL.Path, "/speech.wav"):
+		s.Fetched = append(s.Fetched, r.URL.Path)
+		_, _ = w.Write(s.Speech)
+		return
+	case strings.HasPrefix(r.URL.Path, "/api/step-photos/"):
+		s.Fetched = append(s.Fetched, r.URL.Path)
+		_, _ = w.Write(s.Photo)
+		return
 	case r.URL.Path == "/api/app/users":
 		out = s.Users
 		if s.Users == nil {

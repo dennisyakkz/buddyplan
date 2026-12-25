@@ -19,6 +19,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import nl.buddyplan.display.guidance.GuidanceController
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -48,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: DashboardViewModel by viewModels()
 
     private lateinit var todoAdapter: TodoAdapter
+    private lateinit var guidance: GuidanceController
     private var selectedTodo: TodoItem? = null
 
     private lateinit var taskOverlay: FrameLayout
@@ -127,6 +129,10 @@ class MainActivity : AppCompatActivity() {
         setupSettingsButton()
         setupConnectionStatus()
         observeUiState()
+        guidance = GuidanceController(this, findViewById(R.id.guidanceCards), findViewById(R.id.guidanceOverlay)) {
+            viewModel.forceSync() // the task list follows a task done from the 'now' screen
+        }
+        guidance.start() // REQ-DSH-060 .. 063
         UpgradeInstallFailureUi.setup(this)
         SessionExpiredUi.setup(this) {
             SessionExpiredUi.clearSession(this)
@@ -182,6 +188,7 @@ class MainActivity : AppCompatActivity() {
 
         // Settings (user colors, enabled users) may have changed while we were away.
         viewModel.uiState.value.dashboard?.let { applyDashboard(it) }
+        guidance.render()
 
         val isConnectionConfigured = AppPreferences.isConnectionConfigured(this)
         viewModel.onResume(isConnectionConfigured, settingsOpenedForSetup) {

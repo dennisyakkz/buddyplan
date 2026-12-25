@@ -1,5 +1,6 @@
 """The API of task guidance (REQ-BE-170 .. 188)."""
 
+import hashlib
 import json
 from datetime import date
 
@@ -9,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import DATA_DIR, get_db
-from app.models import Announcement, CaregiverAlert, DutyBlock, Person, Routine, StepTemplate, Task
+from app.models import Announcement, CaregiverAlert, DutyBlock, Person, Routine, StepTemplate, Task, TaskStep
 from app.services import guidance, task_steps
 from app.services.current_user import get_current_user, is_wall_tablet, require_admin
 from app.services.dashboard_service import PersonService
@@ -421,6 +422,11 @@ def list_alerts(user=Depends(get_current_user), db: Session = Depends(get_db)):
     return guidance.open_alerts(db, user)
 
 
+@router.get("/guidance/alerts/{alert_id}")
+def get_alert(alert_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    return guidance.alert_dict(db, _alert(db, alert_id, user))
+
+
 @router.post("/guidance/alerts/{alert_id}/opened")
 def alert_opened(alert_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
     alert = _alert(db, alert_id, user)
@@ -488,7 +494,11 @@ def announcement_speech(
 ):
     """The spoken text as WAV, 16-bit PCM mono 24 kHz, made once (REQ-BE-188)."""
     a = _announcement(db, announcement_id, request, user)
-    path = SPEECH_DIR / f"{a.id}.wav"
+    return _wav_of(db, SPEECH_DIR / f"{a.id}.wav", a.text, a.person_id)
+
+
+def _wav_of(db: Session, path, text: str, person_id: int | None) -> FileResponse:
+    """text spoken as WAV at path, 16-bit PCM mono 24 kHz, made once."""
     if not path.is_file():
         if not speech_available(db):
             raise HTTPException(503, "Er is geen spraakdienst ingesteld")
@@ -497,14 +507,25 @@ def announcement_speech(
 
         cfg = voice_settings.get_config(db)
         try:
-            pcm = speech.synthesize(speech.make_tts(cfg), a.text, cfg.language, cfg.voice, a.person_id)
+            pcm = speech.synthesize(speech.make_tts(cfg), text, cfg.language, cfg.voice, person_id)
         except speech.SpeechUnavailable as exc:
             raise HTTPException(503, "De spraakdienst gaf geen geluid") from exc
-        SPEECH_DIR.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(speech.wav(pcm, 24000))
         tmp.replace(path)
     return FileResponse(path, media_type="audio/wav")
+
+
+@router.get("/app/steps/{step_id}/speech.wav")
+def step_speech(step_id: int, request: Request, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """A step's text spoken, for a step read out as it is shown (REQ-BE-188, REQ-ECH-070)."""
+    step = db.get(TaskStep, step_id)
+    task = db.get(Task, step.task_id) if step is not None else None
+    if task is None or task.person_id not in guidance.visible_person_ids(db, user, is_wall_tablet(request)):
+        raise HTTPException(404, "Stap niet gevonden")
+    digest = hashlib.sha256(step.text.encode()).hexdigest()[:12]
+    return _wav_of(db, SPEECH_DIR / "steps" / f"{step.id}-{digest}.wav", step.text, task.person_id)
 
 
 class ResultIn(BaseModel):
@@ -533,6 +554,10 @@ def purge_speech(db: Session) -> None:
     ids = {str(r[0]) for r in db.query(Announcement.id)}
     for path in SPEECH_DIR.glob("*.wav"):
         if path.stem not in ids:
+            path.unlink(missing_ok=True)
+    steps = {f"{i}-{hashlib.sha256(t.encode()).hexdigest()[:12]}" for i, t in db.query(TaskStep.id, TaskStep.text)}
+    for path in (SPEECH_DIR / "steps").glob("*.wav"):
+        if path.stem not in steps:  # the step is gone or says something else now
             path.unlink(missing_ok=True)
 
 

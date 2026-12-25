@@ -224,4 +224,8 @@ ARM build as in PROTOCOL.md, "Files".
 12. Protocol 7 (techo5 `v1.6.63.11`): announcements, for REQ-ECH-070. `internal/announce` writes
    `share/announce/<id>.json` with a WAV beside it and reads back `<id>.result.json`. The app keeps at
    most 3 waiting itself. Like the other share files, the announcement files are a contract with the OS.
-   Still to do: play the backend's 'now' and reminders through it (task guidance, E1).
+   `internal/app/announce.go` fetches the backend's 'now', reminders and 'Lukt het?' (`bp-<id>`), with
+   their speech, and reports the results; steps are read out quietly (`app-step-...`).
+13. Task guidance (E1), REQ-DSH-060 .. 063: `internal/app/guidance.go` polls `GET /api/guidance` every
+   5 s and draws the 'now' card on top of the tasks, the full 'now' screen, the steps, 'Later',
+   'Lukt het?', 'Lukt niet' and the compliment, over the dashboard (`drawGuidance` in `Frame`).

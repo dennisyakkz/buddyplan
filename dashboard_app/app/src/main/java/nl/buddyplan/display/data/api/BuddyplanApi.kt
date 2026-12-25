@@ -38,6 +38,21 @@ interface BuddyplanApi {
     @GET("api/app/users")
     suspend fun getAppUsers(): List<AppUserDto>
 
+    /** REQ-BE-187: what each person is to do now. */
+    @GET("api/guidance")
+    suspend fun getGuidance(@Query("_") cacheBust: Long): nl.buddyplan.display.guidance.GuidanceDto
+
+    @POST("api/guidance/{task}/{action}")
+    suspend fun guidanceAction(
+        @Path("task") taskId: Int,
+        @Path("action") action: String,
+        @Query("date") date: String?,
+    ): nl.buddyplan.display.guidance.ActionResultDto
+
+    @GET
+    @retrofit2.http.Streaming
+    suspend fun download(@retrofit2.http.Url path: String): okhttp3.ResponseBody
+
     @GET("api/app/dashboard-upgrade")
     suspend fun getDashboardUpgrade(): DashboardUpgradeResponse
 

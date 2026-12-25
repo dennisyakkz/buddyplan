@@ -367,6 +367,7 @@ func (a *App) sessionExpired() {
 	a.publishGlance() // logged out: removed (REQ-ECH-021)
 	a.clearVoice()    // and the voice login (REQ-ECH-040)
 	a.clearAccess()   // and the access file: SSH goes off (REQ-ECH-060)
+	a.clearGuidance() // and what was to be done now, with waiting announcements (REQ-ECH-070)
 }
 
 func (a *App) closeExpired() {
@@ -469,6 +470,7 @@ func (a *App) drawTasks(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	a.drawStatus(c, th, image.Rect(r.Min.X+12, btn.Min.Y, r.Min.X+12+56, btn.Max.Y)) // top left, as on the tablet
 
 	list := image.Rect(r.Min.X+12, r.Min.Y+panelHead+12, r.Max.X-12, r.Max.Y-12)
+	list = a.drawGuidCards(c, th, list) // 'now' on top (REQ-DSH-060)
 	a.dash.tasksArea = list
 	items := a.visibleTodos()
 	per, pages, page := paginate(len(items), list.Dy(), tileH+tileGap, &a.dash.taskPage)

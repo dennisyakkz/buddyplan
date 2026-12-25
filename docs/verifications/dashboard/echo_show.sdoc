@@ -855,13 +855,16 @@ RELATIONS:
 
 [VERIFICATION]
 UID: VER-ECH-070
-METHOD: Demonstration
+METHOD: Test
 TITLE: Spoken 'now' and reminders
 STATEMENT: >>>
-On the device, 'now', a reminder and each step are spoken in the profile's tone.
+From protocol 7 the server's announcements of the persons shown are written as announcement files with their speech, 'page' on and the server's priority and expiry; the device's results are reported to the server; a step is read out with priority 'low' as it is shown; logging out removes what waits. Before protocol 7 nothing is fetched. On the device, 'now', a reminder and each step are heard in the profile's tone.
+<<<
+TEST: >>>
+echo_dashboard/internal/app/guidance_test.go: TestAnnouncementsPlayed, TestAnnouncementsNeedProtocol7
 <<<
 COMMENT: >>>
-Sound is the OS's; it can only be checked on a device once the protocol allows it.
+The sound itself is the OS's: that part is demonstrated on an Echo Show.
 <<<
 RELATIONS:
 - TYPE: Parent

@@ -68,6 +68,8 @@ type App struct {
 	voice     voiceState
 	look      string // the device's look from protocol 6 (REQ-ECH-051)
 	access    accessState
+	guid      guidUI
+	annc      announceState
 	dash      dashUI
 	upd       updatesUI
 	restarted bool               // an update is in place: Run returns ErrRestart
@@ -126,6 +128,8 @@ func New(opt Options) (*App, error) {
 	a.glance.writer = &glance.Writer{Dir: opt.Env.Share, Now: a.now}
 	a.initVoice()
 	a.initAccess()
+	a.initAnnouncements()
+	a.guid.init()
 	a.repo, err = repo.New(a.client, a.store, a.now)
 	if err != nil {
 		return nil, err
@@ -170,6 +174,7 @@ func (a *App) Run(ctx context.Context, ln net.Listener) error {
 		a.startSync(ctx)
 	}
 	a.publishGlance() // from the cache, or gone when not set up (REQ-ECH-021)
+	a.startGuidance(ctx)
 	go a.accept(ctx, ln)
 	go func() {
 		t := time.NewTicker(DayCheckInterval)
@@ -396,6 +401,7 @@ func (a *App) Frame(w, h int) *ui.Canvas {
 		a.drawSettings(c, th)
 	default:
 		a.drawHome(c, th)
+		a.drawGuidance(c, th) // the full 'now' screen, over the dashboard (REQ-DSH-060)
 		if a.dash.popup != nil {
 			a.drawTaskPopup(c, th, *a.dash.popup)
 		}

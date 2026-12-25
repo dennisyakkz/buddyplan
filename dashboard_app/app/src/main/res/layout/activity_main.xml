@@ -44,6 +44,17 @@
                     android:background="?attr/selectableItemBackgroundBorderless" />
             </FrameLayout>
 
+            <!-- REQ-DSH-060: the 'now' cards, on top of the tasks -->
+            <LinearLayout
+                android:id="@+id/guidanceCards"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="6dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="6dp"
+                android:visibility="gone" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/todoRecyclerView"
                 android:layout_width="match_parent"
@@ -260,6 +271,17 @@
             android:indeterminateTint="@color/connection_status_tint"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- REQ-DSH-060 .. 063: the full 'now' screen, built in GuidanceController -->
+    <FrameLayout
+        android:id="@+id/guidanceOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="16dp"
+        android:visibility="gone" />
 
     <FrameLayout
         android:id="@+id/taskOverlay"

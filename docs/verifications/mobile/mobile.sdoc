@@ -266,7 +266,7 @@ STATEMENT: >>>
 The 'now' logic and the push that opens the 'now' screen.
 <<<
 TEST: >>>
-mobile_app/test/guidance_test.dart: now at top, push opens now screen
+mobile_app/test/guidance_test.dart: now at top, now card opens the now screen, push opens now screen
 <<<
 RELATIONS:
 - TYPE: Parent
