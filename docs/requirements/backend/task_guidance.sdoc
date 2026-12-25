@@ -388,7 +388,7 @@ UID: REQ-BE-188
 STATUS: Draft
 TITLE: Spoken announcements for Echo Shows
 STATEMENT: >>>
-For REQ-ECH-070 the API shall give an Echo Show, for the persons it shows, the announcements it has not yet had: each 'now', reminder and 'Lukt het?' of the last 10 minutes, with an id, the sound, the priority ('alarm' for a task with 'Ook in stille uren', otherwise 'normal'), an expiry time (5 minutes after it was made) and the text to say in the tone of the person's profile. The spoken text is served as a WAV file (16-bit PCM, mono, 24 kHz) made with the speech service of the voice assistant (REQ-BE-122); without one, the announcement has the sound only.
+For REQ-ECH-070 the API shall give an Echo Show, for the persons it shows, the announcements it has not yet had: each 'now', reminder and 'Lukt het?' of the last 10 minutes, with an id, the sound, the priority ('alarm' for a task with 'Ook in stille uren', otherwise 'normal'), an expiry time (5 minutes after it was made) and the text to say in the tone of the person's profile. The spoken text is served as a WAV file (16-bit PCM, mono, 24 kHz) made with the speech service of the voice assistant (REQ-BE-122); without one, the announcement has the sound only. The text of each step (REQ-BE-172) is served the same way, for a step read out as it is shown, to the devices that may see the step's person.
 
 The device reports the result of each announcement. A reminder that no device played ('dropped', 'expired' or 'refused' on every device that had it) counts as not delivered (REQ-BE-181).
 <<<

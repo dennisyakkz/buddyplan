@@ -87,7 +87,22 @@ COLLECT_PROMPT = (
 REPEAT_SECONDS = 60  # REQ-BE-142: a similar turn within a minute is a repeat
 REPEAT_SIMILARITY = 0.7
 
-OWN_TOOL_NAMES = {tool["name"] for tool in ai_buddy.TOOL_DECLARATIONS} | {MARK_TOOL}
+STEP_TOOL = "task_step"
+STEP_TOOL_DECLARATION = {
+    "name": STEP_TOOL,
+    "description": "Voor de taak die nu aan de beurt is (taakbegeleiding): roep aan als de gebruiker 'klaar' "
+    "of 'volgende' zegt om de huidige stap of de taak af te ronden, of 'lukt niet'. Geeft de volgende stap "
+    "terug; lees die voor. Hebben meerdere personen nu een taak, vraag dan voor wie het is.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "action": {"type": "string", "enum": ["klaar", "volgende", "lukt_niet"]},
+            "person_id": {"type": "integer"},
+        },
+        "required": ["action"],
+    },
+}
+OWN_TOOL_NAMES = {tool["name"] for tool in ai_buddy.TOOL_DECLARATIONS} | {MARK_TOOL, STEP_TOOL}
 _TOOL_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,63}$")
 
 # Close codes for a refused connection (REQ-BE-124)
@@ -637,10 +652,15 @@ class VoiceSession:
             runner = VoiceToolRunner(db, user, turn_no, self.pending_deletions, calls)
             self.asked_confirmation = False
             log = ai_monitoring.CallContext(person_id=self.person_id, activity="voice", intent_ids=intent_ids)
-            extra = list(self.device_tools) + ([MARK_TOOL_DECLARATION] if rec is not None else [])
+            extra = [STEP_TOOL_DECLARATION, *self.device_tools] + ([MARK_TOOL_DECLARATION] if rec is not None else [])
 
             def run_extra(name: str, args: dict) -> dict:
-                result = self._mark_tool(args) if name == MARK_TOOL else self._device_tool(name, args)
+                if name == STEP_TOOL:
+                    result = self._step_tool(db, user, args)
+                elif name == MARK_TOOL:
+                    result = self._mark_tool(args)
+                else:
+                    result = self._device_tool(name, args)
                 if calls is not None:
                     calls.append({"name": name, "args": args, "result": result})
                 return result
@@ -653,6 +673,19 @@ class VoiceSession:
             return answer
         finally:
             db.close()
+
+    def _step_tool(self, db, user, args: dict) -> dict:
+        """'klaar', 'volgende' or 'lukt niet' for the task that is 'now' (REQ-ECH-071)."""
+        from app.models import PersonApiToken
+        from app.services import guidance
+
+        token = db.get(PersonApiToken, self.api_token_id) if self.api_token_id else None
+        wall = token is not None and token.device_type == "dashboard"
+        try:
+            return guidance.voice_step(db, user, wall, str(args.get("action", "")), args.get("person_id"))
+        except (TypeError, ValueError) as exc:
+            db.rollback()
+            return {"error": f"Ongeldige invoer: {exc}"}
 
     def _device_tool(self, name: str, args: dict) -> dict:
         """A device tool call (REQ-BE-127), from the worker thread: ask the device and wait for it."""

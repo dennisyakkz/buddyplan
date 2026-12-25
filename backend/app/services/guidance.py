@@ -670,6 +670,60 @@ def act(
     return result
 
 
+VOICE_STEP_ACTIONS = ("klaar", "volgende", "lukt_niet")
+
+
+def voice_step(db: Session, user, wall_tablet: bool, action: str, person_id: int | None = None) -> dict:
+    """'klaar', 'volgende' or 'lukt niet' said to the voice assistant, as the buttons (REQ-ECH-071)."""
+    if action not in VOICE_STEP_ACTIONS:
+        return {"error": "Onbekende actie; kies klaar, volgende of lukt_niet"}
+    moment = local_now()
+    visible = visible_person_ids(db, user, wall_tablet)
+    if person_id is not None:
+        if int(person_id) not in visible:
+            return {"error": "Deze persoon kan ik hier niet zien"}
+        visible = [int(person_id)]
+    busy = []
+    for pid in visible:
+        occ = person_now(db, pid, moment).now
+        if occ is not None:
+            busy.append((pid, occ))
+    db.commit()
+    if not busy:
+        return {"error": "Er is nu geen taak om af te ronden"}
+    if len(busy) > 1:
+        names = {pid: db.get(Person, pid).name for pid, _ in busy}
+        return {
+            "error": "Meerdere personen hebben nu een taak; vraag voor wie het is en geef person_id mee",
+            "persons": [{"person_id": pid, "name": names[pid], "task": occ.task.title} for pid, occ in busy],
+        }
+    pid, occ = busy[0]
+    task, run = occ.task, occ.run
+    steps = list(task.steps)
+    settings = settings_for(db, pid)
+    explain = (task.step_mode or settings.step_mode) == "explain"
+    if action == "lukt_niet":
+        name = "cant"
+    elif steps and not explain and run is not None and run.started_at is not None:
+        name = "step"
+    elif steps and not explain and action == "volgende":
+        name = "start"
+    else:
+        name = "done"
+    try:
+        result = act(db, task, occ.due_at.date() if occ.due_at else moment.date(), name, user, wall_tablet, moment)
+    except HTTPException as exc:
+        db.rollback()
+        return {"error": exc.detail}
+    out = {"task": task.title, "action": name, "status": result.get("status")}
+    run = get_run(db, task, moment.date())
+    if name in ("start", "step") and result.get("status") == "ok" and run.current_step is not None:
+        out["step"] = {"number": run.current_step + 1, "of": len(steps), "text": steps[run.current_step].text}
+    if name == "cant":
+        out["instruction"] = "Vraag of je mag helpen."
+    return out
+
+
 # --- receivers and notifications (REQ-BE-183 .. 185) -----------------------------------------------
 
 
@@ -931,12 +985,13 @@ def _signal(db: Session, task: Task, run: TaskRun, kind: str, moment: datetime) 
         )
     db.commit()
     if settings.channel_phone and person.can_login:
-        titles = {"now": "Nu", "reminder": "Herinnering", "question": "Lukt het?"}
+        # REQ-MOB-080: '<taak>' with 'Het is tijd voor <taak>.'; the question in the profile's tone
+        body = text if kind == "question" else f"Het is tijd voor {_mid(task.title)}."
         push.notify(
             db,
             [person.id],
-            f"{titles[kind]}: {task.title}",
-            text,
+            task.title,
+            body,
             {"type": "guidance", "task_id": task.id, "date": run.run_date.isoformat(), "kind": kind},
             f"guidance-{person.id}",
         )

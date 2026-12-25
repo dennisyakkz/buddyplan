@@ -766,7 +766,9 @@ def test_reminder_channels(home):
     with SessionLocal() as db:
         assert db.get(PersonGuidance, home.pid).signal == 1
     assert announcements(home)[0][:2] == ("now", "normal")
-    assert any(c.ids == [home.pid] and c.title == "Nu: Kanalen" for c in home.sent)
+    assert any(
+        c.ids == [home.pid] and c.title == "Kanalen" and c.body == "Het is tijd voor kanalen." for c in home.sent
+    )
     set_profile(home, channel_dashboard=False, channel_phone=False, channel_echo=False)
     home.sent.clear()
     tick(home, at(9, 10))
@@ -1160,3 +1162,77 @@ def test_spoken_texts():
     assert guidance.spoken_text("reminder", "direct", "Sam", "Tanden poetsen") == "Niet vergeten: tanden poetsen."
     assert guidance.spoken_text("question", "speels", "Sam", "Tafel dekken") == "Hoe gaat het met tafel dekken, Sam?"
     assert guidance.spoken_text("now", "rustig", "Sam", "TV uit") == "Sam, het is tijd voor TV uit."
+
+
+def say(h, action, user_id=None, wall=False, person_id=None):
+    from app.models import Person
+
+    with SessionLocal() as db:
+        return guidance.voice_step(db, db.get(Person, user_id or h.pid), wall, action, person_id)
+
+
+def test_voice_step_tools(home, make_user):
+    """VER-ECH-071 (REQ-ECH-071): 'volgende', 'klaar' and 'lukt niet' act as the buttons."""
+    from app.services.voice import session
+
+    assert session.STEP_TOOL in session.OWN_TOOL_NAMES  # a device can't replace it
+    assert say(home, "klaar")["error"] == "Er is nu geen taak om af te ronden"
+    task_id = new_task(home, "Douchen", steps=["Kraan open", "Wassen"])
+    first = say(home, "volgende")
+    assert first["action"] == "start" and first["step"] == {"number": 1, "of": 2, "text": "Kraan open"}
+    second = say(home, "klaar")
+    assert second["action"] == "step" and second["step"]["text"] == "Wassen"
+    assert say(home, "klaar")["status"] == "done"
+    assert run_of(task_id).current_step == 1
+
+    other = new_task(home, "Opruimen")
+    assert say(home, "lukt_niet")["action"] == "cant"
+    assert run_of(other).cant == "offered"
+    assert say(home, "zingen")["error"].startswith("Onbekende actie")
+
+    # On a wall dashboard with two persons busy, the assistant asks whose it is.
+    noor, _ = make_user("Noor")
+    set_managers(home.client, home.admin, noor, [home.care["id"]])
+    r = home.client.post(
+        f"/api/tasks?person_id={noor['id']}",
+        headers=home.care_h,
+        json={"title": "Ontbijten", "anchor_date": DAY_S, "repeat_type": "daily"},
+    )
+    assert r.status_code == 200, r.text
+    both = say(home, "klaar", user_id=home.care["id"], wall=True)
+    assert {home.pid, noor["id"]} <= {p["person_id"] for p in both["persons"]}
+    done = say(home, "klaar", user_id=home.care["id"], wall=True, person_id=noor["id"])
+    assert done["task"] == "Ontbijten" and done["status"] == "done"
+    # The resident's own phone can't act for someone else.
+    assert say(home, "klaar", person_id=noor["id"])["error"] == "Deze persoon kan ik hier niet zien"
+
+
+def test_step_speech(home, monkeypatch, tmp_path):
+    """VER-BE-118 (REQ-BE-188): a step's text spoken, made once per text."""
+    from app.routers import guidance as router
+    from app.services.voice import settings as voice_settings
+    from app.services.voice import speech
+
+    task_id = new_task(home, "Douchen", steps=["Kraan open"])
+    step_id = home.client.get(f"/api/tasks/{task_id}/guidance", headers=home.care_h).json()["steps"][0]["id"]
+    monkeypatch.setattr(router, "SPEECH_DIR", tmp_path)
+    monkeypatch.setattr(router, "speech_available", lambda db: True)
+    monkeypatch.setattr(voice_settings, "get_config", lambda db: SimpleNamespace(language="nl-NL", voice="v"))
+    monkeypatch.setattr(speech, "make_tts", lambda cfg: object())
+    said = []
+    monkeypatch.setattr(
+        speech, "synthesize", lambda tts, text, lang, voice, pid: said.append(text) or b"\x01\x00" * 2400
+    )
+    tablet = tablet_headers(home.client, home.care)
+    wav = home.client.get(f"/api/app/steps/{step_id}/speech.wav", headers=tablet)
+    assert wav.status_code == 200 and wav.content[:4] == b"RIFF"
+    home.client.get(f"/api/app/steps/{step_id}/speech.wav", headers=tablet)
+    assert said == ["Kraan open"]
+    put_steps(home, task_id, ["Kraan dicht"])
+    new_id = home.client.get(f"/api/tasks/{task_id}/guidance", headers=home.care_h).json()["steps"][0]["id"]
+    home.client.get(f"/api/app/steps/{new_id}/speech.wav", headers=tablet)
+    assert said == ["Kraan open", "Kraan dicht"]
+    with SessionLocal() as db:
+        router.purge_speech(db)
+    assert len(list((tmp_path / "steps").glob("*.wav"))) == 1
+    assert home.client.get("/api/app/steps/999999/speech.wav", headers=tablet).status_code == 404
