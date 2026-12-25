@@ -12,7 +12,7 @@ Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 
 
 Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
 
-UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates, 040 .. 049 voice, 050 .. 059 look, 060 .. 069 device access.
+UIDs: REQ-ECH-001 .. 009 device and protocol, 010 .. 019 touch and keyboard, 020 .. 029 storage, 030 .. 039 updates, 040 .. 049 voice, 050 .. 059 look, 060 .. 069 device access, 070 .. 079 task guidance.
 <<<
 
 [[SECTION]]
@@ -478,6 +478,50 @@ RELATIONS:
   VALUE: REQ-BE-162
 - TYPE: Parent
   VALUE: REQ-ECH-020
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Task guidance
+
+[REQUIREMENT]
+UID: REQ-ECH-070
+STATUS: Draft
+TITLE: Spoken 'now' and reminders
+STATEMENT: >>>
+When an occurrence becomes 'now', and at each reminder (REQ-BE-181), an Echo Show that shows the person shall say it, in the tone of the person's support profile, such as 'Sam, het is tijd om je tanden te poetsen.', and bring up its page. Steps are read out as they are shown (REQ-DSH-061).
+
+From protocol version 7 this goes through the device's announcements:
+
+- the device's sound 'reminder' and the spoken text as a WAV file made by the backend, with 'page' on;
+- priority 'alarm' for a task with 'Ook in stille uren', 'low' for a step read out, and 'normal' otherwise;
+- an expiry time on each reminder, so that a late one is not played;
+- the result the device reports is passed to the backend; 'dropped', 'expired' and 'refused' count as not delivered (REQ-BE-181).
+<<<
+COMMENT: >>>
+The app cannot play sound or speak under protocol 5 (PROTOCOL.md, "What version 5 does not have"); agreed in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 10) as announcement files in ``share/announce/`` in protocol version 7, with the speech made by the backend. A spoken question followed by listening is the device speaking first (issue 6), not part of this.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-181
+- TYPE: Parent
+  VALUE: REQ-DSH-060
+
+[REQUIREMENT]
+UID: REQ-ECH-071
+STATUS: Draft
+TITLE: Steps by voice
+STATEMENT: >>>
+While a task is 'now' on an Echo Show, the person shall be able to say 'klaar' or 'volgende' to the voice assistant to confirm the current step or the task, and 'lukt niet' for REQ-BE-182, with the same effect as the buttons (REQ-DSH-061, REQ-DSH-062).
+<<<
+COMMENT: >>>
+Through the backend's voice assistant (REQ-BE-120) as a tool of the AI buddy, so it needs the wake word until the device can listen without it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-061
+- TYPE: Parent
+  VALUE: REQ-BE-120
 
 [[/SECTION]]
 

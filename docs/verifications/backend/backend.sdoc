@@ -54,4 +54,7 @@ FILE: speech_recognition.sdoc
 FILE: device_access.sdoc
 
 [DOCUMENT_FROM_FILE]
+FILE: task_guidance.sdoc
+
+[DOCUMENT_FROM_FILE]
 FILE: general.sdoc

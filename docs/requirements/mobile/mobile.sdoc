@@ -353,3 +353,49 @@ RELATIONS:
   VALUE: REQ-DSH-044
 
 [[/SECTION]]
+
+[[SECTION]]
+TITLE: Task guidance
+
+[REQUIREMENT]
+UID: REQ-MOB-080
+STATUS: Draft
+TITLE: 'Now' and reminders on the phone
+STATEMENT: >>>
+For a logged-in person, the app shall show their 'now' (REQ-BE-177) at the top of the task view, and the full 'now' screen, steps, 'Later', 'Lukt het?', 'Lukt niet' and the compliment as on the dashboard (REQ-DSH-060 .. 063). When an occurrence becomes 'now', and at each reminder (REQ-BE-181), the person gets a push notification '<taak>' with 'Het is tijd voor <taak>.' that opens the 'now' screen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-181
+- TYPE: Parent
+  VALUE: REQ-DSH-060
+
+[REQUIREMENT]
+UID: REQ-MOB-081
+STATUS: Draft
+TITLE: Caregiver notifications with an answer
+STATEMENT: >>>
+A notification of REQ-BE-180 or REQ-BE-182 shall open a screen with the person, the task and what happened. For 'Lukt niet' it has the answers 'Later opnieuw' (with a time picker, one hour from now by default), 'Vervalt vandaag' and 'Ik kom helpen' (REQ-BE-182). When someone else answered first, it says '<naam> heeft dit al opgepakt' and offers no answers.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-182
+- TYPE: Parent
+  VALUE: REQ-MOB-060
+
+[REQUIREMENT]
+UID: REQ-MOB-082
+STATUS: Draft
+TITLE: Reminders on a Wear OS watch
+STATEMENT: >>>
+The reminders of REQ-MOB-080 shall also show on a Wear OS watch paired with the phone, with a vibration and the task's title, and 'Klaar' and 'Later' as actions.
+<<<
+COMMENT: >>>
+Later than the rest of task guidance; only Wear OS for now.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-080
+
+[[/SECTION]]
+

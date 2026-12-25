@@ -1,0 +1,267 @@
+[DOCUMENT]
+TITLE: Task guidance
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the requirements in ``docs/requirements/backend/task_guidance.sdoc`` are verified.
+<<<
+
+[VERIFICATION]
+UID: VER-BE-100
+METHOD: Test
+TITLE: Steps on any task
+STATEMENT: >>>
+A task without steps behaves as before; steps can be added, changed, reordered and removed by a task manager, not by others.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_task_without_steps_unchanged, test_steps_crud, test_steps_need_task_manager
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-170
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-101
+METHOD: Test
+TITLE: Step contents and photos
+STATEMENT: >>>
+1 to 20 steps with 1 to 120 characters; a pictogram or a JPEG/PNG photo up to 5 MB, scaled to 1024 pixels; a timer of 5 s to 60 min; others are refused with a Dutch message. A photo is served only to who may see the task and is deleted with its step or task.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_step_limits, test_step_photo_scaled, test_step_photo_access, test_step_photo_deleted
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-171
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-102
+METHOD: Test
+TITLE: Step mode
+STATEMENT: >>>
+A task with steps has 'Stap voor stap' or 'Alleen uitleg'; a new one gets the mode of the person's profile.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_step_mode, test_step_mode_from_profile
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-172
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-103
+METHOD: Test
+TITLE: Templates
+STATEMENT: >>>
+The built-in templates exist and cannot be changed; a saved template is copied into a task, and later changes do not reach the other; renaming and deleting only by its maker or an administrator.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_builtin_templates, test_template_copy_independent, test_template_rights
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-173
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-104
+METHOD: Test
+TITLE: Moments
+STATEMENT: >>>
+Each kind of moment makes an occurrence due at the right time, with fixed clocks: 'Vandaag', 'Om', 'Tussen', 'Klaar om' with the duration, 'Na' another task, and minutes before an agenda item, also a repeating and a moved one. Home Assistant moments are not offered.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_moment_today, test_moment_at, test_moment_window, test_moment_ready_by, test_moment_after_task, test_moment_before_agenda_item
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-174
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-105
+METHOD: Test
+TITLE: Routines
+STATEMENT: >>>
+The first task of a routine is due at its moment and each next one when the previous is done; on a day it holds only the tasks that occur; a task cannot be in two routines.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_routine_order, test_routine_skips_absent_tasks, test_task_in_one_routine
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-175
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-106
+METHOD: Test
+TITLE: Learned duration
+STATEMENT: >>>
+Below 3 completions the estimate is used; then the median of the last 10, outliers above three times the estimate left out; a pinned duration wins.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_duration_estimate_first, test_duration_median, test_duration_outliers, test_duration_pinned
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-176
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-107
+METHOD: Test
+TITLE: Due and now
+STATEMENT: >>>
+Rest times, an agenda item with times and a started occurrence hold back 'now'; the order of several due occurrences; 'Systeem kiest' gives one, 'Bewoner kiest' three and a pick; 'next' is right; devices see only persons they may see.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_not_in_rest_time, test_not_during_appointment, test_not_while_busy, test_now_order, test_resident_picks, test_next, test_now_visibility
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-177
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-108
+METHOD: Test
+TITLE: Missed moment
+STATEMENT: >>>
+'Inhalen' offers the occurrence at the next good moment until the day ends; 'Vervalt' skips it when its time passes unstarted, and task managers see it as skipped.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_missed_catch_up, test_missed_skipped
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-178
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-109
+METHOD: Test
+TITLE: Acting on now
+STATEMENT: >>>
+Start keeps the start time; 'Klaar' goes through the steps and completes on the last, with approval when needed; 'Later' only as often as allowed; a timer step ends by itself; 30 minutes without action pauses, and it continues at the same step.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_start, test_steps_to_done, test_done_with_approval, test_later_limit, test_timer_step, test_pause_and_resume
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-179
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-110
+METHOD: Test
+TITLE: Follow-up chain
+STATEMENT: >>>
+At the profile's minutes: reminder, 'Lukt het?', then a notification; a per-task override and switching it off; 'Later' starts it over; nothing outside a good moment.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_chain_steps, test_chain_override, test_chain_off, test_chain_restarts_after_later, test_chain_quiet_outside_good_moment
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-180
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-111
+METHOD: Test
+TITLE: Reminder channels
+STATEMENT: >>>
+'Now' and reminders reach the dashboards, the phone push and the Echo for the person, each only when switched on; with 'Ook in stille uren' also in rest times; a reminder reported as not delivered moves the chain on at once.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_reminder_channels, test_reminder_in_quiet_hours, test_undelivered_reminder_moves_chain
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-181
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-112
+METHOD: Test
+TITLE: 'Lukt niet'
+STATEMENT: >>>
+Done with help completes without notification; declined, or not done within 15 minutes, pauses and notifies; each answer ('Later opnieuw', 'Vervalt vandaag', 'Ik kom helpen') has its effect; only the first answer counts and the other notifications are replaced.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_cant_done_with_help, test_cant_declined_notifies, test_cant_help_times_out, test_cant_answers, test_cant_first_answer_counts
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-182
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-113
+METHOD: Test
+TITLE: Receivers
+STATEMENT: >>>
+Task managers, caregivers on duty, or both; the person themself never; administrators when there is nobody.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_receivers_task_managers, test_receivers_on_duty, test_receivers_both, test_receivers_fallback_admins
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-183
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-114
+METHOD: Test
+TITLE: Spreading notifications
+STATEMENT: >>>
+'Iedereen tegelijk' sends to all; 'Om de beurt' moves on after the waiting time, starts after the previous receiver, and sends to all once everyone had a turn.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_spread_all, test_spread_round_robin, test_spread_round_robin_rotates, test_spread_round_robin_all_after_turns
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-184
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-115
+METHOD: Test
+TITLE: Duty roster
+STATEMENT: >>>
+The caregivers on duty are those with a block holding the current time, also for a block past midnight.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_on_duty, test_on_duty_past_midnight
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-185
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-116
+METHOD: Test
+TITLE: Support profiles
+STATEMENT: >>>
+Each profile sets the values of the table; a setting changed afterwards stays changed until another profile is chosen; a new person gets 'Gemiddeld'.
+<<<
+TEST: >>>
+backend/tests/test_task_guidance.py: test_profile_values, test_profile_override, test_new_person_profile
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-186
+  ROLE: Verifies
