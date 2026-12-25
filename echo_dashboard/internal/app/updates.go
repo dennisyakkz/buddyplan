@@ -8,7 +8,6 @@ import (
 	"log"
 	"time"
 
-	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/api"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/update"
 )
@@ -21,7 +20,9 @@ const (
 	msgCheckLoginFirst = "Log eerst in via de tab Connectie."
 	msgChecking        = "Bezig met controleren…"
 	msgCheckFailed     = "Controleren mislukt. Controleer server-URL en login."
-	msgNoUpdate        = "Er staat nog geen update op de server."
+	msgGitHubFailed    = "Controleren mislukt. Controleer de internetverbinding."
+	msgNoServerVersion = "Deze server heeft geen releaseversie."
+	msgNoReleaseFmt    = "Er staat geen update klaar voor versie %s."
 	msgLatest          = "Je gebruikt de nieuwste versie."
 	msgAvailable       = "Update beschikbaar."
 	msgInstalling      = "Update wordt geïnstalleerd…"
@@ -33,13 +34,18 @@ const (
 // installTimeout bounds downloading and checking a new version.
 const installTimeout = 10 * time.Minute
 
+// UpdateCheckInterval is how often the app checks by itself while logged in (REQ-DSH-050).
+const UpdateCheckInterval = time.Hour
+
 // updatesUI is the tab 'Updates': a status line, and the question to install a newer version.
 type updatesUI struct {
 	status     string
 	statusTone tone
 	busy       bool
-	offer      *api.EchoRelease // asked 'Nieuwe versie … installeren?'
+	offer      *update.Release // asked 'Nieuwe versie … installeren?'
 	installing bool
+	dismissed  string    // the version put off with 'Later': not asked again until a restart or a check
+	lastAuto   time.Time // the last check the app did by itself
 }
 
 func (a *App) updater() *update.Updater {
@@ -48,19 +54,43 @@ func (a *App) updater() *update.Updater {
 		key = update.ReleaseKey
 	}
 	return &update.Updater{
-		Server: a.client, Key: key, Installed: a.opt.Version,
+		Server: a.client, HTTP: a.client.HTTP, ReleasesURL: a.opt.ReleasesURL, Key: key, Installed: a.opt.Version,
 		NewPath: a.opt.Env.New, RolledBack: a.opt.Env.RolledBack,
 	}
 }
 
-// checkForUpdate asks the server for a newer version (REQ-DSH-050).
+// checkForUpdate is 'Controleer op updates': it asks for the release of the server's version
+// (REQ-DSH-050) and offers it when it is newer, also when it was put off with 'Later' before.
 func (a *App) checkForUpdate() {
 	u := &a.upd
 	if !a.loggedIn() {
 		u.status, u.statusTone = msgCheckLoginFirst, failure
 		return
 	}
-	u.busy, u.status, u.statusTone = true, msgChecking, muted
+	u.dismissed = ""
+	a.runCheck(false)
+}
+
+// autoCheckUpdate checks by itself after a sync, at most once an hour (REQ-DSH-050); a version put off
+// with 'Later' is not offered again.
+func (a *App) autoCheckUpdate() {
+	u := &a.upd
+	if !a.loggedIn() || u.busy || u.installing || u.offer != nil || a.opt.Env.New == "" {
+		return
+	}
+	if !u.lastAuto.IsZero() && a.now().Sub(u.lastAuto) < UpdateCheckInterval {
+		return
+	}
+	u.lastAuto = a.now()
+	a.runCheck(true)
+}
+
+func (a *App) runCheck(auto bool) {
+	u := &a.upd
+	u.busy = true
+	if !auto {
+		u.status, u.statusTone = msgChecking, muted
+	}
 	up := a.updater()
 	a.background(func() func() {
 		ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
@@ -68,20 +98,31 @@ func (a *App) checkForUpdate() {
 		rel, offer, err := up.Check(ctx)
 		return func() {
 			u.busy = false
+			var se *update.ServerError
 			switch {
-			case err != nil:
+			case errors.As(err, &se):
 				log.Printf("app: update check failed: %v", err)
 				u.status, u.statusTone = msgCheckFailed, failure
-			case rel.Version == "":
-				u.status, u.statusTone = msgNoUpdate, muted
+			case errors.Is(err, update.ErrNoServerVersion):
+				u.status, u.statusTone = msgNoServerVersion, muted
+			case errors.Is(err, update.ErrNoRelease):
+				u.status, u.statusTone = fmt.Sprintf(msgNoReleaseFmt, rel.Version), muted
+			case errors.Is(err, update.ErrBadFile):
+				u.status, u.statusTone = msgBadFile, failure
+			case err != nil:
+				log.Printf("app: update check failed: %v", err)
+				u.status, u.statusTone = msgGitHubFailed, failure
 			case offer:
 				u.status, u.statusTone = msgAvailable, success
-				u.offer = &rel
+				if !auto || rel.Version != u.dismissed {
+					u.offer = &rel
+				}
 			case update.Newer(rel.Version, a.opt.Version):
 				u.status, u.statusTone = fmt.Sprintf(msgRolledBackFmt, rel.Version), failure
 			default:
 				u.status, u.statusTone = msgLatest, success
 			}
+			a.dirty = true
 		}
 	})
 }
@@ -114,19 +155,6 @@ func (a *App) install() {
 	})
 }
 
-// uploadDate shows the backend's UTC upload time as the tablet does: dd-MM-yyyy HH:mm, local time.
-func uploadDate(iso string) string {
-	if len(iso) >= 19 {
-		if t, err := time.Parse("2006-01-02T15:04:05", iso[:19]); err == nil {
-			return t.Local().Format("02-01-2006 15:04")
-		}
-	}
-	if iso == "" {
-		return "onbekend"
-	}
-	return iso
-}
-
 func (a *App) drawUpdates(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	u := &a.upd
 	c.TextIn(image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+40), ui.Regular, ui.TextSize, ui.Left,
@@ -145,15 +173,15 @@ func (a *App) drawUpdates(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	}
 }
 
-// drawUpdatePrompt asks to install the offered version; 'Later' changes nothing.
-func (a *App) drawUpdatePrompt(c *ui.Canvas, th ui.Theme, rel api.EchoRelease) {
+// drawUpdatePrompt asks to install the offered version, over any screen; 'Later' puts it off.
+func (a *App) drawUpdatePrompt(c *ui.Canvas, th ui.Theme, rel update.Release) {
 	c.ClearHits()
 	b := c.Bounds()
 	c.Fill(b, th.Overlay)
 	card := image.Rect(b.Dx()/2-320, b.Dy()/2-170, b.Dx()/2+320, b.Dy()/2+170)
 	c.RoundRect(card, 20, th.Panel)
 	c.TextIn(image.Rect(card.Min.X+32, card.Min.Y+24, card.Max.X-32, card.Min.Y+76), ui.Bold, ui.TitleSize, ui.Center, "Update beschikbaar", th.Text)
-	text := "Er is een nieuwe versie beschikbaar (versie " + rel.Version + ", geüpload op " + uploadDate(rel.UploadedAt) + ")."
+	text := "Er is een nieuwe versie beschikbaar: versie " + rel.Version + " (nu " + a.opt.Version + ")."
 	lh := ui.LineHeight(ui.Regular, 22)
 	y := card.Min.Y + 92
 	for _, l := range ui.Wrap(ui.Regular, 22, text, card.Dx()-64, 2) {
@@ -164,7 +192,7 @@ func (a *App) drawUpdatePrompt(c *ui.Canvas, th ui.Theme, rel api.EchoRelease) {
 	bw := (card.Dx() - 64 - 24) / 2
 	later := image.Rect(card.Min.X+32, card.Max.Y-32-ui.ButtonH, card.Min.X+32+bw, card.Max.Y-32)
 	inst := image.Rect(later.Max.X+24, later.Min.Y, card.Max.X-32, later.Max.Y)
-	c.Button(th, "update-later", later, "Later", false, true, func() { a.upd.offer = nil })
+	c.Button(th, "update-later", later, "Later", false, true, func() { a.upd.dismissed, a.upd.offer = rel.Version, nil })
 	c.Button(th, "update-install", inst, "Installeren", true, true, a.install)
 }
 

@@ -20,6 +20,7 @@ import (
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/store"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/syncer"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/ui"
+	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/update"
 )
 
 // message is one message from the app as the device receives it.
@@ -350,7 +351,7 @@ func TestControlsClearOfTheEdges(t *testing.T) {
 			r.app.dash.expired = false
 			r.app.showSettings(tabUpdates)
 			r.app.upd.status = msgAvailable
-			r.app.upd.offer = &api.EchoRelease{Version: "1.1.0", UploadedAt: "2026-12-03T10:15:00"}
+			r.app.upd.offer = &update.Release{Version: "1.1.0"}
 		},
 	}
 	for i, name := range tabNames {

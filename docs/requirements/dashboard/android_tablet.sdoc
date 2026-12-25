@@ -33,9 +33,9 @@ Turns the tablet into a simple kiosk.
 [REQUIREMENT]
 UID: REQ-DSH-043
 STATUS: Draft
-TITLE: APK updates from own server
+TITLE: APK updates from the Buddyplan release
 STATEMENT: >>>
-The app shall get a newer display APK from the server (REQ-DSH-050) and hand it to Android's installer, which asks the user to confirm once more before it installs.
+The app shall compare the release's ``version_code`` (REQ-BE-077) with its own and offer only a higher one (REQ-DSH-050). After 'Installeren' it downloads ``buddyplan-dashboard-X.Y.Z.apk`` from the release, checks its size and SHA-256 against the manifest, and hands it to Android's installer, which asks the user to confirm once more. Android installs it only when it is signed with the same key as the installed app, which is how the app knows it comes from the Buddyplan project.
 <<<
 RELATIONS:
 - TYPE: Parent

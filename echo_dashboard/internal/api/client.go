@@ -227,38 +227,18 @@ type EchoRelease struct {
 	UploadedAt string `json:"uploaded_at"`
 }
 
-// EchoUpgrade asks which Echo Show program the server has.
-func (c *Client) EchoUpgrade(ctx context.Context) (EchoRelease, error) {
+// AppVersion asks which release the server runs (REQ-BE-076): "X.Y.Z", or "" for 'Buddyplan dev'.
+func (c *Client) AppVersion(ctx context.Context) (string, error) {
 	var out struct {
-		Version    *string `json:"version"`
-		Size       *int64  `json:"size"`
-		SHA256     *string `json:"sha256"`
-		UploadedAt *string `json:"uploaded_at"`
+		Version *string `json:"version"`
 	}
-	err := c.do(ctx, http.MethodGet, "api/app/echo-upgrade", c.bust(nil), nil, &out)
-	r := EchoRelease{}
-	if out.Version != nil {
-		r.Version = *out.Version
-	}
-	if out.Size != nil {
-		r.Size = *out.Size
-	}
-	if out.SHA256 != nil {
-		r.SHA256 = *out.SHA256
-	}
-	if out.UploadedAt != nil {
-		r.UploadedAt = *out.UploadedAt
-	}
-	return r, err
-}
-
-// EchoSignature is the release signature of the server's Echo Show program, as base64 text.
-func (c *Client) EchoSignature(ctx context.Context) (string, error) {
-	var b strings.Builder
-	if err := c.Download(ctx, "api/app/echo-upgrade/signature", &b, 1024); err != nil {
+	if err := c.do(ctx, http.MethodGet, "api/app/version", c.bust(nil), nil, &out); err != nil {
 		return "", err
 	}
-	return strings.TrimSpace(b.String()), nil
+	if out.Version == nil {
+		return "", nil
+	}
+	return *out.Version, nil
 }
 
 // ErrTooLarge is a download longer than its limit.

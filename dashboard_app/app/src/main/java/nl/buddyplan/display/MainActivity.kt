@@ -3,6 +3,7 @@ package nl.buddyplan.display
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import androidx.appcompat.app.AlertDialog
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
@@ -20,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import nl.buddyplan.display.guidance.GuidanceController
+import nl.buddyplan.display.update.ReleaseUpdate
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -202,6 +204,13 @@ class MainActivity : AppCompatActivity() {
     private fun observeUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // REQ-DSH-050: check the release of the server's version at start and every hour.
+                launch {
+                    while (isActive) {
+                        autoCheckUpdate()
+                        delay(UPDATE_CHECK_TICK_MS)
+                    }
+                }
                 // REQ-DSH-006: a new day does not always change the data, so check the clock itself.
                 launch {
                     while (isActive) {
@@ -594,7 +603,35 @@ class MainActivity : AppCompatActivity() {
         installWatchJob = null
     }
 
+    private var updateDialog: AlertDialog? = null
+
+    /** REQ-DSH-050: a check by itself; a newer version not put off with 'Later' is asked over the dashboard. */
+    private suspend fun autoCheckUpdate() {
+        if (AppPreferences.getAuthToken(this).isNullOrBlank()) return
+        if (UpgradeInstallState.isInProgress(this) || updateDialog?.isShowing == true) return
+        if (!ReleaseUpdate.schedule.dueForAutoCheck()) return
+        val outcome = DashboardUpgradeManager.checkRelease(this)
+        Log.i(TAG, "Update check: $outcome")
+        if (outcome !is ReleaseUpdate.Outcome.Offer || !ReleaseUpdate.schedule.askAfterAutoCheck(outcome)) return
+        if (isFinishing || isDestroyed) return
+        updateDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.update_available_title)
+            .setMessage(ReleaseUpdate.question(outcome.version))
+            .setPositiveButton(R.string.update_install_now) { _, _ ->
+                startActivity(
+                    Intent(this, SettingsActivity::class.java)
+                        .putExtra(SettingsActivity.EXTRA_INITIAL_TAB, SettingsActivity.TAB_UPDATES)
+                        .putExtra(SettingsActivity.EXTRA_START_UPDATE, true),
+                )
+            }
+            .setNegativeButton(R.string.update_later) { _, _ -> ReleaseUpdate.schedule.later(outcome.version) }
+            .setOnCancelListener { ReleaseUpdate.schedule.later(outcome.version) }
+            .show()
+    }
+
     companion object {
+        /** How often the screen asks whether an hourly update check is due. */
+        private const val UPDATE_CHECK_TICK_MS = 60_000L
         /** How often the screen checks whether a new day started (REQ-DSH-006: within one minute). */
         private const val DAY_CHECK_INTERVAL_MS = 30_000L
         /** The day view closes after this long without a touch (REQ-DSH-023). */

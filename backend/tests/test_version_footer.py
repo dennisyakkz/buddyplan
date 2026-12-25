@@ -149,3 +149,15 @@ def test_footer_from_the_build_info_file(browser, monkeypatch, tmp_path):
     assert footer(browser) == "Buddyplan v0.9.0 b3 22-12-2026"
     info.write_text("{}")  # GitHub could not be asked
     assert footer(browser) == "Buddyplan dev"
+
+
+def test_app_version(client, admin_headers, monkeypatch):
+    """REQ-BE-076: the release for the apps, without the beta number; null for 'Buddyplan dev'."""
+    for name in ("BUDDYPLAN_BUILD_VERSION", "BUDDYPLAN_BUILD_BETA", "BUDDYPLAN_BUILD_DATE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("app.version.BUILD_INFO_FILE", Path("/nonexistent/build_info.json"))
+    assert client.get("/api/app/version", headers=admin_headers).json() == {"version": None}
+    monkeypatch.setenv("BUDDYPLAN_BUILD_VERSION", "0.12.0")
+    monkeypatch.setenv("BUDDYPLAN_BUILD_BETA", "3")
+    assert client.get("/api/app/version", headers=admin_headers).json() == {"version": "0.12.0"}
+    assert client.get("/api/app/version").status_code == 401

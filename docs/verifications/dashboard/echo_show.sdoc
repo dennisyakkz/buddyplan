@@ -362,7 +362,7 @@ UID: VER-ECH-030
 METHOD: Test
 TITLE: Only verified versions are installed
 STATEMENT: >>>
-With a fake update endpoint: 'Controleer op updates' with a newer version asks to install it, and 'Later' changes nothing. After 'Installeren' a correctly signed version ends up at ``TECHO5_APP_NEW`` and the updater asks to exit with 75; a version with a wrong size, hash or signature is not written and the message says so.
+With a fake server version and a fake GitHub release: 'Controleer op updates' with a newer version asks to install it, and 'Later' changes nothing. After 'Installeren' the program of a correctly signed manifest ends up at ``TECHO5_APP_NEW`` and the updater asks to exit with 75. A manifest with a wrong signature, key, version or format is refused at the check and the message says so; a program with a wrong size or hash is not written.
 <<<
 TEST: >>>
 echo_dashboard/internal/app/updates_test.go: TestUpdateFromTheSettings, TestBadUpdateIsRefused; echo_dashboard/internal/update/update_test.go: TestInstallsAVerifiedRelease, TestRefusesBadReleases, TestNewer
@@ -377,7 +377,7 @@ UID: VER-ECH-031
 METHOD: Test
 TITLE: Rolled back version is skipped
 STATEMENT: >>>
-With ``TECHO5_APP_ROLLED_BACK`` set to the SHA-256 the endpoint offers, the updater does not download or install it.
+With ``TECHO5_APP_ROLLED_BACK`` set to the SHA-256 in the release's manifest, the updater does not download or install it.
 <<<
 TEST: >>>
 echo_dashboard/internal/update/update_test.go: TestRolledBackVersionIsSkipped; echo_dashboard/internal/app/updates_test.go: TestRolledBackUpdateIsNotOffered
@@ -392,10 +392,10 @@ UID: VER-ECH-032
 METHOD: Test
 TITLE: Release file and signing key
 STATEMENT: >>>
-The app and the backend build the same signed text. ``echo-release pack`` of a real ARM build gives a release file the backend accepts, and refuses an x86-64 program.
+The app and the backend build the same signed text. ``echo-release pack`` of a real ARM build gives a release file the backend accepts, and refuses an x86-64 program. ``echo-release manifest`` writes the release files with a manifest the updater accepts and refuses another version, a bad APK or a key the apps don't hold.
 <<<
 TEST: >>>
-echo_dashboard/internal/update/update_test.go: TestSignedMessage, TestReleaseKey; backend/tests/test_echo_upgrade.py: test_signed_message_is_the_apps
+echo_dashboard/internal/update/update_test.go: TestSignedMessage, TestReleaseKey; backend/tests/test_echo_upgrade.py: test_signed_message_is_the_apps; echo_dashboard/cmd/echo-release/main_test.go: TestBuildRelease, TestBuildReleaseRefuses
 <<<
 COMMENT: >>>
 ``echo-release pack`` was run by hand on 2026-12-03 (ARM build accepted by the backend's check, x86-64 refused); CI does it with the release (step 6).
@@ -707,12 +707,12 @@ RELATIONS:
 [VERIFICATION]
 UID: VER-ECH-150
 METHOD: Test
-TITLE: Updates from own server
+TITLE: Updates from the Buddyplan release
 STATEMENT: >>>
-The tab 'Updates' shows the installed version; 'Controleer op updates' asks to log in first without a login, says when the server has nothing or nothing newer, and offers a newer version with its version and upload date, installed only after 'Installeren' and only when it checks out.
+The tab 'Updates' shows the installed version; 'Controleer op updates' asks to log in first without a login, says when the server has no release version, when the release has no app files and when nothing is newer, and offers a newer version, installed only after 'Installeren' and only when it checks out. After a sync the app checks by itself, at most once an hour, and asks over the dashboard; a version put off with 'Later' is asked again only after a check by hand.
 <<<
 TEST: >>>
-echo_dashboard/internal/app/updates_test.go: TestUpdateCheckNeedsALogin, TestUpdateFromTheSettings, TestBadUpdateIsRefused
+echo_dashboard/internal/app/updates_test.go: TestUpdateCheckNeedsALogin, TestUpdateFromTheSettings, TestBadUpdateIsRefused, TestUpdateCheckedByItself; echo_dashboard/internal/update/update_test.go: TestCheckOutcomes
 <<<
 RELATIONS:
 - TYPE: Parent

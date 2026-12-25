@@ -74,6 +74,39 @@ RELATIONS:
   ROLE: Verifies
 
 [VERIFICATION]
+UID: VER-BE-090
+METHOD: Test
+TITLE: Version for the apps
+STATEMENT: >>>
+``GET /api/app/version`` needs a login, answers null without build information and X.Y.Z for a release and for a beta after it.
+<<<
+TEST: >>>
+backend/tests/test_version_footer.py: test_app_version
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-076
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-091
+METHOD: Test
+TITLE: App files in the GitHub release
+STATEMENT: >>>
+``echo-release manifest`` writes the four release files under their names with a manifest of the right shape and a signature over its exact bytes, and refuses another version than the apps', an APK of another version or without versionCode, and a key the apps don't hold. ``scripts/release_apps.sh`` was run for 0.11.0 without ``--upload`` on 2026-12-25: it built both apps and signed the manifest with the real key (checked against the app's key).
+<<<
+TEST: >>>
+echo_dashboard/cmd/echo-release/main_test.go: TestBuildRelease, TestBuildReleaseRefuses
+<<<
+COMMENT: >>>
+The upload and the publishing of the draft (``/release``) are not automated: they need the maintainer's keys.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-077
+  ROLE: Verifies
+
+[VERIFICATION]
 UID: VER-BE-095
 METHOD: Test
 TITLE: Readable colours in the web admin

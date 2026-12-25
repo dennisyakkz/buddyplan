@@ -29,10 +29,10 @@ type Server struct {
 	Users    []map[string]any    // GET /api/app/users; nil gives one person
 	Queries  []map[string]string // query of each request
 
-	// The Echo Show update API (REQ-BE-053): no release while Echo.Version is "".
-	Echo        EchoRelease
-	EchoProgram []byte
-	EchoSig     string
+	// The release the server runs (REQ-BE-076): null while Release is "". ReleaseFiles stands in for
+	// GitHub's release downloads: path under /releases (e.g. /releases/v1.1.0/manifest.json) -> bytes.
+	Release      string
+	ReleaseFiles map[string][]byte
 
 	// The voice token API (REQ-BE-123): 503 while Voice is false. VoiceTokens counts the tokens given.
 	Voice       bool
@@ -54,14 +54,6 @@ type Server struct {
 	Speech        []byte                    // every speech file
 	Fetched       []string                  // speech and photo paths downloaded
 	Photo         []byte                    // every step photo
-}
-
-// EchoRelease is the answer of /api/app/echo-upgrade.
-type EchoRelease struct {
-	Version    string `json:"version"`
-	Size       int64  `json:"size"`
-	SHA256     string `json:"sha256"`
-	UploadedAt string `json:"uploaded_at"`
 }
 
 // New starts a server that accepts token.
@@ -102,6 +94,15 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.Queries = append(s.Queries, q)
 	if code, ok := s.Status[r.URL.Path]; ok {
 		w.WriteHeader(code)
+		return
+	}
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/releases"); ok { // GitHub: no login
+		b, found := s.ReleaseFiles[rest]
+		if !found {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write(b)
 		return
 	}
 	if r.URL.Path != "/api/auth/login" && r.Header.Get("Authorization") != "Bearer "+s.Token {
@@ -161,18 +162,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out = map[string]any{"ok": true, "status": status}
-	case r.URL.Path == "/api/app/echo-upgrade":
-		if s.Echo.Version == "" {
-			out = map[string]any{"version": nil, "size": nil, "sha256": nil, "uploaded_at": nil}
-		} else {
-			out = s.Echo
+	case r.URL.Path == "/api/app/version":
+		var v *string
+		if s.Release != "" {
+			v = &s.Release
 		}
-	case r.URL.Path == "/api/app/echo-upgrade/download":
-		_, _ = w.Write(s.EchoProgram)
-		return
-	case r.URL.Path == "/api/app/echo-upgrade/signature":
-		_, _ = w.Write([]byte(s.EchoSig))
-		return
+		out = map[string]any{"version": v}
 	case r.URL.Path == "/api/app/voice-token" && r.Method == http.MethodPost:
 		if !s.Voice {
 			w.WriteHeader(http.StatusServiceUnavailable)

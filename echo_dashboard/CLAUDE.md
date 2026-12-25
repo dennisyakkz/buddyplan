@@ -187,24 +187,22 @@ ARM build as in PROTOCOL.md, "Files".
    icons come from `tools/gen_icons.py` (a cut-down Material Symbols font and the waste bin PNGs in
    `internal/ui/icons`); run it again when the icon list changes. Lists that don't fit go in pages
    (REQ-ECH-018).
-5. ~~Backend upload, update API and self-update~~: done. The backend's part is
-   `backend/app/services/echo_upgrade_service.py` and `/api/app/echo-upgrade*`. The app's part is
-   `internal/update` and `internal/app/updates.go`. `cmd/echo-release` makes the release file (REQ-ECH-032).
+5. ~~Self-update~~: done, from the GitHub release of the server's version (REQ-DSH-050, REQ-ECH-030,
+   REQ-BE-076, REQ-BE-077). The app asks `GET /api/app/version`, downloads
+   `https://github.com/dennisyakkz/buddyplan/releases/download/vX.Y.Z/manifest.json` and its `.sig`,
+   accepts the manifest only with a valid Ed25519 signature, then downloads `buddyplan-echo-X.Y.Z` and
+   checks size and sha256 against it (`internal/update`, `internal/app/updates.go`). It checks by
+   itself after a sync, at most hourly, and asks over any screen.
    - The signing key is Ed25519. The private key is `~/.config/buddyplan/echo-release.key` on the
      maintainer's machine, never in the repo. The public key is in `internal/update/key.go`.
    - A new key means a new `key.go`. Devices on the old version then refuse releases signed with the
      new key, so they must be updated by hand once (PROTOCOL.md, "Files").
-   - To release by hand:
-     ```
-     GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -o bin/buddyplan-echo ./cmd/buddyplan-echo
-     go run ./cmd/echo-release pack -key ~/.config/buddyplan/echo-release.key -program bin/buddyplan-echo -out buddyplan-echo-X.Y.Z.zip
-     ```
-     Then upload the zip on the backend's upgrades page.
-6. CI:
-   - an `echo` job in `.github/workflows/app-tests.yml` already runs vet, test, gofmt and the ARM
-     build on PRs;
-   - still to add: a release step that builds the binary and packs it with `cmd/echo-release`, with the
-     private key from the secret `BUDDYPLAN_ECHO_RELEASE_KEY` (the PEM's contents).
+   - `scripts/release_apps.sh X.Y.Z --upload` builds and signs the release files and uploads them
+     (`cmd/echo-release manifest`); `/release` calls it.
+   - The older path (`cmd/echo-release pack`, the backend's upgrades page and `/api/app/echo-upgrade*`)
+     stays for one release so the installed apps can move over; it is removed in the release after.
+6. CI: an `echo` job in `.github/workflows/app-tests.yml` runs vet, test, gofmt and the ARM build on
+   PRs. Releases are built locally, not in CI, so the keys never go to GitHub.
 7. ~~Glance file for the home screen~~: done for protocol 2 (techo5 `v1.6.63.2`), REQ-ECH-021. The
    app speaks protocols 1 to 7 (`internal/host`), and `internal/glance` writes `share/glance.json` from
    the cache (`internal/app/glance.go`). The golden file is `internal/glance/testdata/glance.golden.json`

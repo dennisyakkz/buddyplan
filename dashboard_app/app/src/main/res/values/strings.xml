@@ -15,7 +15,7 @@
     <string name="settings">Instellingen</string>
     <string name="update_available_title">Update beschikbaar</string>
     <string name="update_later">Later</string>
-    <string name="update_install_now">Nu installeren</string>
+    <string name="update_install_now">Installeren</string>
     <string name="update_open_settings">Open instellingen</string>
     <string name="update_permission_required">Sta installatie van apps toe voor Buddyplan Display. Zet \"Apps installeren\" of \"Onbekende bronnen\" aan en kom daarna terug.</string>
     <string name="update_permission_settings_failed">Kon het instellingenscherm niet openen. Zoek handmatig naar toestemming om apps te installeren.</string>

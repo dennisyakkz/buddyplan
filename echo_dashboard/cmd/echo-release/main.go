@@ -1,8 +1,14 @@
-// Command echo-release makes the Echo Show app's release file, which an administrator uploads on the
-// backend's upgrades page (REQ-BE-052), and the key that signs it (REQ-ECH-030).
+// Command echo-release makes the wall dashboards' release files and the key that signs them
+// (REQ-ECH-032): the signed manifest of a GitHub release (REQ-BE-077) and, for one more release, the
+// Echo Show zip an administrator uploads on the backend's upgrades page (REQ-BE-052).
 //
 //	echo-release keygen -out ~/.config/buddyplan/echo-release.key
+//	echo-release manifest -key ~/.config/buddyplan/echo-release.key -program bin/buddyplan-echo \
+//	    -apk app-release.apk -apk-version-name X.Y.Z -apk-version-code N -out dist/
 //	echo-release pack -key ~/.config/buddyplan/echo-release.key -program bin/buddyplan-echo -out buddyplan-echo-X.Y.Z.zip
+//
+// manifest copies the program and the APK into -out under their release names and writes
+// manifest.json and manifest.json.sig beside them; scripts/release_apps.sh calls it.
 //
 // keygen prints the public key for internal/update/key.go. The private key never goes in the repo; CI
 // passes it in BUDDYPLAN_ECHO_RELEASE_KEY instead of -key.
@@ -10,6 +16,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -24,6 +31,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/api"
 	"github.com/dennisyakkz/buddyplan/echo_dashboard/internal/update"
@@ -40,6 +48,8 @@ func main() {
 		err = keygen(os.Args[2:])
 	case "pack":
 		err = pack(os.Args[2:])
+	case "manifest":
+		err = manifestCmd(os.Args[2:])
 	default:
 		usage()
 	}
@@ -50,7 +60,9 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: echo-release keygen -out FILE | pack [-key FILE] -program FILE [-version X.Y.Z] -out FILE")
+	fmt.Fprintln(os.Stderr, "usage: echo-release keygen -out FILE\n"+
+		"       echo-release manifest [-key FILE] -program FILE -apk FILE -apk-version-name X.Y.Z -apk-version-code N [-version X.Y.Z] -out DIR\n"+
+		"       echo-release pack [-key FILE] -program FILE [-version X.Y.Z] -out FILE")
 	os.Exit(2)
 }
 
@@ -192,5 +204,99 @@ func checkProgram(path string, size int) error {
 	if f.Class != elf.ELFCLASS32 || f.Machine != elf.EM_ARM {
 		return fmt.Errorf("not a 32-bit ARM program (%v, %v): build with GOOS=linux GOARCH=arm GOARM=7", f.Class, f.Machine)
 	}
+	return nil
+}
+
+// releaseFiles is what manifest puts in a release: file name -> bytes, manifest.json and its signature
+// included.
+type releaseFiles map[string][]byte
+
+// buildRelease makes the release files of version from the Echo program and the tablet's APK, signed
+// with priv, and checks them against pub, the key the apps hold (REQ-BE-077, REQ-ECH-032).
+func buildRelease(priv ed25519.PrivateKey, pub ed25519.PublicKey, ver string, prog, apk []byte, apkName string, apkCode int) (releaseFiles, error) {
+	if !update.Newer(ver, "0.0.0") {
+		return nil, fmt.Errorf("version %q is not X.Y.Z", ver)
+	}
+	if ver != version.Version {
+		return nil, fmt.Errorf("version %s is not the Echo app's own (%s): run scripts/bump_version.py", ver, version.Version)
+	}
+	if apkName != ver {
+		return nil, fmt.Errorf("the APK is version %q, not %s", apkName, ver)
+	}
+	if apkCode <= 0 {
+		return nil, errors.New("the APK has no versionCode")
+	}
+	if len(apk) < 4 || !bytes.Equal(apk[:4], []byte("PK\x03\x04")) {
+		return nil, errors.New("the APK is not an APK")
+	}
+	if int64(len(apk)) > update.MaxSize {
+		return nil, errors.New("the APK is larger than 128 MB")
+	}
+	echoName := "buddyplan-echo-" + ver
+	dashName := "buddyplan-dashboard-" + ver + ".apk"
+	file := func(name string, b []byte, code int) update.File {
+		sum := sha256.Sum256(b)
+		return update.File{URL: update.ReleasesURL + "/v" + ver + "/" + name, Size: int64(len(b)), SHA256: hex.EncodeToString(sum[:]), VersionCode: code}
+	}
+	m := update.Manifest{Format: update.ManifestFormat, Version: ver, Dashboard: file(dashName, apk, apkCode), Echo: file(echoName, prog, 0)}
+	body, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	body = append(body, '\n')
+	sig := base64.StdEncoding.EncodeToString(ed25519.Sign(priv, body))
+	if !update.VerifyManifest(pub, body, sig) {
+		return nil, errors.New("this key is not the one in internal/update/key.go: the app would refuse the release")
+	}
+	return releaseFiles{echoName: prog, dashName: apk, "manifest.json": body, "manifest.json.sig": []byte(sig + "\n")}, nil
+}
+
+func manifestCmd(args []string) error {
+	fs := flag.NewFlagSet("manifest", flag.ExitOnError)
+	keyPath := fs.String("key", "", "the private key (PEM); else BUDDYPLAN_ECHO_RELEASE_KEY")
+	program := fs.String("program", "", "the ARM build of cmd/buddyplan-echo")
+	apkPath := fs.String("apk", "", "the signed release APK of the wall tablet app")
+	apkName := fs.String("apk-version-name", "", "the APK's versionName (aapt2 dump badging)")
+	apkCode := fs.Int("apk-version-code", 0, "the APK's versionCode (aapt2 dump badging)")
+	ver := fs.String("version", version.Version, "the release's version")
+	out := fs.String("out", "", "the directory to write the release files to")
+	_ = fs.Parse(args)
+	if *program == "" || *apkPath == "" || *out == "" {
+		usage()
+	}
+	priv, err := loadKey(*keyPath)
+	if err != nil {
+		return err
+	}
+	prog, err := os.ReadFile(*program)
+	if err != nil {
+		return err
+	}
+	if err := checkProgram(*program, len(prog)); err != nil {
+		return err
+	}
+	apk, err := os.ReadFile(*apkPath)
+	if err != nil {
+		return err
+	}
+	files, err := buildRelease(priv, update.ReleaseKey, *ver, prog, apk, *apkName, *apkCode)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(*out, 0o755); err != nil {
+		return err
+	}
+	var names []string
+	for name, b := range files {
+		mode := os.FileMode(0o644)
+		if strings.HasPrefix(name, "buddyplan-echo-") {
+			mode = 0o755
+		}
+		if err := os.WriteFile(filepath.Join(*out, name), b, mode); err != nil {
+			return err
+		}
+		names = append(names, name)
+	}
+	fmt.Printf("%s: release %s: %s\n", *out, *ver, strings.Join(names, ", "))
 	return nil
 }

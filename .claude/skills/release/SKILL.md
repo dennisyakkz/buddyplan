@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a Buddyplan release. Syncs every version number (mobile, dashboard, backend compose, docs) to the new vX.Y.Z, opens the release PR, and after the merge publishes the GitHub Release that builds the backend image on GHCR. Use whenever the user asks for a release or a new version.
+description: Cut a Buddyplan release. Syncs every version number (mobile, dashboard, backend compose, docs) to the new vX.Y.Z, opens the release PR, and after the merge publishes the GitHub Release, with the wall dashboards' signed app files, that builds the backend image on GHCR. Use whenever the user asks for a release or a new version.
 argument-hint: "[X.Y.Z]"
 ---
 
@@ -34,7 +34,10 @@ When the user asks for a release, do all of this without asking for each step. O
 
 ## 4. Publish (after the merge)
 1. `git fetch origin && git switch main && git pull --ff-only`, then `python3 scripts/bump_version.py --check X.Y.Z` on `main`. Don't publish if it fails.
-2. `gh release create vX.Y.Z --target main --title "vX.Y.Z" --generate-notes`. Always use exactly `vX.Y.Z` as the tag and the title.
-3. `gh run watch` on the `publish-backend.yml` run it triggers. It pushes `ghcr.io/dennisyakkz/buddyplan-backend:X.Y.Z` and `:latest`.
-4. Tell the user to set `BUDDYPLAN_VERSION=X.Y.Z` on the OpenMediaVault host and run `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`.
-5. If Flutter or the Android SDK is available, offer to build the APKs (`flutter build apk --release`, `./gradlew assembleRelease`). Never commit them. The dashboard APK is uploaded through the web admin for self-upgrade. Release builds need the signing key from `~/.gradle/gradle.properties` (README → APK signing); never put it in the repo.
+2. `gh release create vX.Y.Z --target main --title "vX.Y.Z" --generate-notes --draft`. Always use exactly `vX.Y.Z` as the tag and the title. A draft does not start the image build yet.
+3. `scripts/release_apps.sh X.Y.Z --upload` (REQ-BE-077). It builds the Echo Show program and the signed tablet APK on this machine, writes `manifest.json` and `manifest.json.sig` with the Echo release key, and uploads all four to the draft. It needs Go, JDK 17+, the Android SDK (`aapt2`), the APK signing key in `~/.gradle/gradle.properties` and `~/.config/buddyplan/echo-release.key`. If any of them is missing, or the script fails, stop and report: don't publish a release without app files, because the dashboards take their update from the release of their server's version. Never commit the files or the keys.
+4. `gh release view vX.Y.Z --json assets -q '.assets[].name'` must list `buddyplan-dashboard-X.Y.Z.apk`, `buddyplan-echo-X.Y.Z`, `manifest.json` and `manifest.json.sig`. Then publish: `gh release edit vX.Y.Z --draft=false`.
+5. `gh run watch` on the `publish-backend.yml` run it triggers. It pushes `ghcr.io/dennisyakkz/buddyplan-backend:X.Y.Z` and `:latest`.
+6. Tell the user to set `BUDDYPLAN_VERSION=X.Y.Z` on the OpenMediaVault host and run `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d`. The wall dashboards then offer the update by themselves within an hour.
+7. Only while the backend still has its upgrades page (step 1 of the move to GitHub updates): apps from before that move still update from the server. Tell the user to upload the APK and `buddyplan-echo-X.Y.Z.zip` from the directory the script printed on the upgrades page.
+8. If Flutter is available, offer to build the mobile APK (`flutter build apk --release`). Never commit it.
