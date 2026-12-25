@@ -232,6 +232,14 @@ def admin_devices_page(request: Request):
     return templates.TemplateResponse("admin_devices.html", {"request": request, "page": "admin"})
 
 
+@router.get("/admin/begeleiding", response_class=HTMLResponse)
+def admin_guidance_page(request: Request):
+    redirect = _require_admin(request)
+    if redirect:
+        return redirect
+    return templates.TemplateResponse("admin_guidance.html", {"request": request, "page": "admin"})
+
+
 @router.get("/google/callback", response_class=HTMLResponse)
 def google_oauth_callback(request: Request, code: str = "", state: str = "", error: str = ""):
     redirect = _require_login(request)

@@ -164,6 +164,36 @@ def start_scheduler() -> BackgroundScheduler:
         replace_existing=True,
     )
 
+    def guidance_job():
+        from app.services import guidance
+
+        db = SessionLocal()
+        try:
+            guidance.tick(db)
+        except Exception:
+            logger.exception("Task guidance tick failed")
+        finally:
+            db.close()
+
+    def announcement_purge_job():
+        from app.routers.guidance import purge_speech
+        from app.services import guidance
+
+        db = SessionLocal()
+        try:
+            guidance.purge_announcements(db)
+            purge_speech(db)
+        except Exception:
+            logger.exception("Removing old announcements failed")
+        finally:
+            db.close()
+
+    # REQ-BE-177 .. 184: timers, pauses, 'now', the follow-up chain and 'Om de beurt'
+    _scheduler.add_job(guidance_job, "interval", seconds=30, id="task_guidance", replace_existing=True, max_instances=1)
+    _scheduler.add_job(
+        announcement_purge_job, "interval", hours=1, id="announcement_purge", replace_existing=True, max_instances=1
+    )
+
     _scheduler.start()
     logger.info(
         "Scheduler started (iCal every 5 min, Google Calendar every 10 min, afvalwijzer every Sunday 02:00, "

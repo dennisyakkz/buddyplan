@@ -552,6 +552,9 @@ def delete_task(task_id: int, user=Depends(get_current_user), db: Session = Depe
         raise HTTPException(404, "Taak niet gevonden")
     if existing.person_id is None or not PersonService(db).can_manage_tasks(existing.person_id, user.id):
         raise HTTPException(403, "Geen rechten om taken te beheren voor deze gebruiker")
+    from app.services.task_steps import delete_task_photos
+
+    delete_task_photos(existing)  # REQ-BE-171: photos go with their task
     if not TaskService(db).delete(task_id):
         raise HTTPException(404, "Taak niet gevonden")
     return {"ok": True}

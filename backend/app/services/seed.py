@@ -29,3 +29,7 @@ def seed_database(db: Session) -> None:
                 task.person_id = default_owner.id
 
     db.commit()
+
+    from app.services.task_steps import ensure_builtin_templates
+
+    ensure_builtin_templates(db)  # REQ-BE-173

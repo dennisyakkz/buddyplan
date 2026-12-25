@@ -19,6 +19,7 @@ function renderTaskCard(task) {
                 <div class="task-desc">${escapeHtml(task.description)}</div>
             </div>
             <div class="task-actions">
+                <button class="btn-small guidance-task" data-id="${task.id}" title="Begeleiding: stappen, moment en opvolging" ${canManage ? "" : "disabled"}>☰</button>
                 <button class="btn-small edit-task" data-id="${task.id}" ${canManage ? "" : "disabled"}>✎</button>
                 <button class="btn-small delete-task" data-id="${task.id}" ${canManage ? "" : "disabled"}>✕</button>
             </div>
@@ -151,6 +152,13 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btn-prev").addEventListener("click", () => calendar.navigate(-1));
     document.getElementById("btn-next").addEventListener("click", () => calendar.navigate(1));
     document.getElementById("btn-today").addEventListener("click", () => calendar.goToday());
+    document.getElementById("btn-routines").addEventListener("click", () => {
+        if (!canManage || !currentPersonId) {
+            alert("Je hebt geen rechten om taken te beheren voor deze gebruiker.");
+            return;
+        }
+        showRoutines(currentPersonId).catch(err => alert(err.message));
+    });
     newBtn.addEventListener("click", () => {
         if (!canManage) {
             alert("Je hebt geen rechten om taken te beheren voor deze gebruiker.");
@@ -167,6 +175,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             showTaskForm(null, date);
+            return;
+        }
+        if (e.target.closest(".guidance-task")) {
+            if (!canManage) return;
+            const id = parseInt(e.target.closest(".guidance-task").dataset.id);
+            try {
+                await showGuidanceForm(id, currentPersonId);
+            } catch (err) {
+                alert(err.message);
+            }
             return;
         }
         if (e.target.closest(".edit-task")) {

@@ -48,6 +48,7 @@ def test_admin_login_and_logout(browser):
 
 ADMIN_SECTIONS = [
     "/admin",
+    "/admin/begeleiding",
     "/admin/afvalwijzer",
     "/admin/google-calendar-api",
     "/admin/ai",
@@ -74,6 +75,7 @@ def test_admin_pages_show_navigation_panel(browser, make_user):
         "/admin/meldingen": "/admin/meldingen",
         "/admin/upgrades": "/admin/upgrades",
         "/admin/apparaten": "/admin/apparaten",
+        "/admin/begeleiding": "/admin/begeleiding",
     }
     for path, section in pages.items():
         html = browser.get(path).text

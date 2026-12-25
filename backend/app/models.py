@@ -104,12 +104,33 @@ class Task(Base):
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    # Task guidance (REQ-BE-172 .. 181); see app/services/guidance.py
+    step_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)  # steps | explain
+    moment_kind: Mapped[str] = mapped_column(String(20), default="today", server_default="today")
+    moment_time: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    moment_end: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    moment_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True)
+    moment_agenda_item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("agenda_items.id", ondelete="SET NULL"), nullable=True
+    )
+    moment_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    duration_estimate: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
+    duration_pinned: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    missed: Mapped[str] = mapped_column(String(10), default="catch_up", server_default="catch_up")  # | lapse
+    followup_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    followup_minutes: Mapped[str | None] = mapped_column(String(30), nullable=True)  # JSON [a, b, c]
+    quiet_hours: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    routine_id: Mapped[int | None] = mapped_column(ForeignKey("routines.id", ondelete="SET NULL"), nullable=True)
+    routine_position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
+    steps: Mapped[list["TaskStep"]] = relationship(
+        cascade="all, delete-orphan", order_by="TaskStep.position", passive_deletes=True
+    )
     day_orders: Mapped[list["TaskDayOrder"]] = relationship(back_populates="task", cascade="all, delete-orphan")
     completions: Mapped[list["TaskCompletion"]] = relationship(back_populates="task", cascade="all, delete-orphan")
-    person: Mapped["Person | None"] = relationship(back_populates="tasks")
+    person: Mapped["Person | None"] = relationship(back_populates="tasks", foreign_keys=[person_id])
 
     def get_weekdays(self) -> list[int]:
         try:
@@ -569,3 +590,180 @@ class EchoDevice(Base):
     ssh_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
     can_apply: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+# --- task guidance (REQ-BE-170 .. 188) ------------------------------------------------------------
+
+
+class TaskStep(Base):
+    """One step of a task's step plan (REQ-BE-171)."""
+
+    __tablename__ = "task_steps"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    text: Mapped[str] = mapped_column(String(120), nullable=False)
+    icon: Mapped[str | None] = mapped_column(String(50), nullable=True)  # a pictogram from the library
+    photo: Mapped[str | None] = mapped_column(String(80), nullable=True)  # a file in DATA_DIR/step-photos
+    timer_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class StepTemplate(Base):
+    """A step plan to copy into a task (REQ-BE-173)."""
+
+    __tablename__ = "step_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    builtin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    steps_json: Mapped[str] = mapped_column(Text, default="[]")  # [{text, icon, photo, timer_seconds}]
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Routine(Base):
+    """An ordered list of a person's tasks that follow each other (REQ-BE-175)."""
+
+    __tablename__ = "routines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    moment_kind: Mapped[str] = mapped_column(String(20), default="today", server_default="today")
+    moment_time: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    moment_end: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    moment_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True)
+    moment_agenda_item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("agenda_items.id", ondelete="SET NULL"), nullable=True
+    )
+    moment_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class TaskRun(Base):
+    """What happened to one occurrence of a task on one day, for guidance (REQ-BE-177 .. 182).
+
+    Times are naive local time (Europe/Amsterdam).
+    """
+
+    __tablename__ = "task_runs"
+    __table_args__ = (UniqueConstraint("task_id", "run_date", name="uq_task_run"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)
+    run_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    current_step: Mapped[int] = mapped_column(Integer, default=0)
+    step_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_action_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    paused: Mapped[bool] = mapped_column(Boolean, default=False)
+    skipped: Mapped[bool] = mapped_column(Boolean, default=False)
+    picked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    later_count: Mapped[int] = mapped_column(Integer, default=0)
+    not_before: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # 'Later', 'Later opnieuw'
+    now_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # start of the chain
+    chain_step: Mapped[int] = mapped_column(Integer, default=0)  # follow-up steps given, 0..3
+    chain_hurry: Mapped[bool] = mapped_column(Boolean, default=False)  # a reminder was not delivered
+    asking: Mapped[bool] = mapped_column(Boolean, default=False)  # 'Lukt het?' shown, not yet answered
+    cant: Mapped[str | None] = mapped_column(String(20), nullable=True)  # offered|helping|waiting|coming
+    cant_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    helper_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+
+
+class PersonGuidance(Base):
+    """A person's support profile and the settings it set (REQ-BE-181, REQ-BE-183, REQ-BE-186)."""
+
+    __tablename__ = "person_guidance"
+
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), primary_key=True)
+    profile: Mapped[str] = mapped_column(String(20), default="gemiddeld")
+    now_display: Mapped[str] = mapped_column(String(10), default="card")  # card | full
+    now_auto: Mapped[bool] = mapped_column(Boolean, default=True)
+    chooser: Mapped[str] = mapped_column(String(10), default="system")  # system | resident
+    show_next: Mapped[bool] = mapped_column(Boolean, default=True)
+    chain_minutes: Mapped[str] = mapped_column(String(30), default="[10, 20, 30]")
+    later_times: Mapped[int] = mapped_column(Integer, default=2)
+    later_minutes: Mapped[int] = mapped_column(Integer, default=10)
+    step_mode: Mapped[str] = mapped_column(String(10), default="steps")  # steps | explain
+    tone: Mapped[str] = mapped_column(String(10), default="rustig")  # rustig | direct | speels
+    rest_start: Mapped[str] = mapped_column(String(5), default="22:00")
+    rest_end: Mapped[str] = mapped_column(String(5), default="07:00")
+    channel_dashboard: Mapped[bool] = mapped_column(Boolean, default=True)
+    channel_phone: Mapped[bool] = mapped_column(Boolean, default=True)
+    channel_echo: Mapped[bool] = mapped_column(Boolean, default=True)
+    receivers: Mapped[str] = mapped_column(String(10), default="managers")  # managers | duty | both
+    last_receiver_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # for 'Om de beurt'
+    signal: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class DutyBlock(Base):
+    """A block of the weekly duty roster of a person (REQ-BE-185)."""
+
+    __tablename__ = "duty_blocks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), index=True)
+    weekday: Mapped[int] = mapped_column(Integer, nullable=False)  # 0 = Monday
+    start_time: Mapped[str] = mapped_column(String(5), nullable=False)
+    end_time: Mapped[str] = mapped_column(String(5), nullable=False)
+    caregiver_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"))
+
+
+class GuidanceConfig(Base):
+    """System-wide settings of task guidance (REQ-BE-184); a single row."""
+
+    __tablename__ = "guidance_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    spread: Mapped[str] = mapped_column(String(15), default="all")  # all | round_robin
+    wait_minutes: Mapped[int] = mapped_column(Integer, default=5)
+
+
+class CaregiverAlert(Base):
+    """A notification to caregivers about an occurrence (REQ-BE-180 step 3, REQ-BE-182), and its answer."""
+
+    __tablename__ = "caregiver_alerts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("task_runs.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)  # not_done | cant
+    receivers_json: Mapped[str] = mapped_column(Text, default="[]")  # in turn order
+    turn: Mapped[int] = mapped_column(Integer, default=0)  # index of the receiver whose turn it is
+    to_all: Mapped[bool] = mapped_column(Boolean, default=False)
+    turn_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    opened: Mapped[bool] = mapped_column(Boolean, default=False)
+    answer: Mapped[str | None] = mapped_column(String(10), nullable=True)  # later | skip | coming
+    answered_by_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Announcement(Base):
+    """A 'now', reminder or 'Lukt het?' for the Echo Shows to say (REQ-BE-188)."""
+
+    __tablename__ = "announcements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("task_runs.id", ondelete="CASCADE"), index=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)  # now | reminder | question
+    text: Mapped[str] = mapped_column(String(300), nullable=False)
+    priority: Mapped[str] = mapped_column(String(10), default="normal")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # local time
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    chain_step: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class AnnouncementResult(Base):
+    """What became of an announcement on one Echo Show (REQ-BE-188)."""
+
+    __tablename__ = "announcement_results"
+    __table_args__ = (UniqueConstraint("announcement_id", "device_id", name="uq_announcement_device"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    announcement_id: Mapped[int] = mapped_column(ForeignKey("announcements.id", ondelete="CASCADE"), index=True)
+    device_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str | None] = mapped_column(String(10), nullable=True)  # None: handed out, no result yet
+    reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
