@@ -162,6 +162,7 @@ class TemplateRename(BaseModel):
 
 @router.get("/step-templates")
 def list_templates(user=Depends(get_current_user), db: Session = Depends(get_db)):
+    task_steps.ensure_builtin_templates(db)  # also after a restore of an older database
     rows = db.query(StepTemplate).order_by(StepTemplate.builtin.desc(), StepTemplate.name).all()
     return [task_steps.template_to_dict(r) | {"can_change": task_steps.may_change_template(r, user)} for r in rows]
 

@@ -710,10 +710,16 @@ def receivers(db: Session, person_id: int, moment: datetime) -> list[int]:
     return ids
 
 
-def _alert_texts(db: Session, alert: CaregiverAlert) -> tuple[str, str]:
+def _alert_subject(db: Session, alert: CaregiverAlert) -> tuple[Task, Person] | None:
+    """The task and person of an alert, or None when the person was deleted meanwhile."""
     run = db.get(TaskRun, alert.run_id)
-    task = db.get(Task, run.task_id)
-    person = db.get(Person, task.person_id)
+    task = db.get(Task, run.task_id) if run is not None else None
+    person = db.get(Person, task.person_id) if task is not None and task.person_id else None
+    return (task, person) if person is not None else None
+
+
+def _alert_texts(db: Session, alert: CaregiverAlert) -> tuple[str, str]:
+    task, person = _alert_subject(db, alert)
     if alert.kind == "cant":
         return "Taak lukt niet", f"{person.name} geeft aan dat {task.title} niet lukt"
     return "Taak nog niet gedaan", f"{person.name} heeft {task.title} nog niet gedaan"
@@ -781,6 +787,10 @@ def _advance_alert(db: Session, alert: CaregiverAlert, moment: datetime) -> None
     """'Om de beurt': the next receiver after the waiting time; after all, everyone at once (REQ-BE-184)."""
     if alert.to_all or alert.answer or alert.opened:
         return
+    if _alert_subject(db, alert) is None:
+        alert.to_all = True  # nobody left to remind about
+        db.commit()
+        return
     cfg = get_config(db)
     if alert.turn_at and moment < alert.turn_at + timedelta(minutes=cfg.wait_minutes):
         return
@@ -808,6 +818,8 @@ def _cant_to_caregivers(db: Session, task: Task, run: TaskRun, moment: datetime)
 
 
 def may_answer(db: Session, alert: CaregiverAlert, user) -> bool:
+    if _alert_subject(db, alert) is None:
+        return False
     return bool(getattr(user, "is_admin", False)) or user.id in alert_reached(alert)
 
 
@@ -859,7 +871,7 @@ def answer_alert(
 def open_alerts(db: Session, user) -> list[dict]:
     out = []
     for alert in db.query(CaregiverAlert).filter(CaregiverAlert.answer.is_(None)).order_by(CaregiverAlert.id.desc()):
-        if user.id not in alert_reached(alert):
+        if user.id not in alert_reached(alert) or _alert_subject(db, alert) is None:
             continue
         title, body = _alert_texts(db, alert)
         out.append({"id": alert.id, "kind": alert.kind, "title": title, "body": body})

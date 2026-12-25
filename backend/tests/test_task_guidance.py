@@ -28,6 +28,18 @@ def at(hour, minute=0, second=0, day=DAY):
     return datetime.combine(day, time(hour, minute, second))
 
 
+@pytest.fixture(autouse=True)
+def cleanup(client, admin_headers):
+    """Removes the users (and so the tasks) a test made, so later test files see the database as before."""
+    with SessionLocal() as db:
+        last = max((p.id for p in db.query(Person.id)), default=0)
+    yield
+    with SessionLocal() as db:
+        ids = [p.id for p in db.query(Person.id).filter(Person.id > last)]
+    for person_id in ids:
+        client.delete(f"/api/admin/users/{person_id}", headers=admin_headers)
+
+
 @pytest.fixture
 def clock(monkeypatch):
     state = SimpleNamespace(now=at(9))
@@ -864,6 +876,16 @@ def test_cant_first_answer_counts(home, client, admin_headers, make_user):
     assert late.status_code == 409 and home.care["name"] in late.json()["detail"]
     replaced = [c for c in home.sent if c.tag == f"guidance-alert-{alert}"]
     assert replaced and replaced[0].ids == [other["id"]]
+
+
+def test_cant_alert_of_deleted_person(home, config):
+    spread(home, "round_robin")
+    alert = cant_alert(home, new_task(home, "Weg"))
+    assert home.client.delete(f"/api/admin/users/{home.pid}", headers=home.admin).status_code == 200
+    with SessionLocal() as db:
+        guidance.tick(db, at(10))  # does not fail on the task without a person
+    assert home.client.get("/api/guidance/alerts", headers=home.care_h).json() == []
+    assert answer(home, alert, "skip").status_code == 404
 
 
 # --- REQ-BE-183 .. 185 ------------------------------------------------------------------------------
