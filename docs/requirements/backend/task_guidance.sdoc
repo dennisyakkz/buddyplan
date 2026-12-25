@@ -141,7 +141,7 @@ For each person the backend shall keep, per occurrence of today, whether it is w
    - not in the person's rest times (REQ-BE-186), unless the task has 'Ook in stille uren' (REQ-BE-181);
    - not during an agenda item of the person with a start and an end time;
    - not while another occurrence of the person is started or paused (REQ-BE-179).
-3. When several are due at a good moment, they are ordered: first the one that must be done first (the end of 'Tussen', the time of 'Klaar om'), then by routine order, then by moment, then by the order of the day (REQ-BE-033). With 'Systeem kiest' (REQ-BE-186) the first is 'now'; with 'Bewoner kiest' the first three are offered and the person picks one, which becomes 'now'.
+3. When several are due at a good moment, they are ordered: first the one that must be done first (the end of 'Tussen', the time of 'Klaar om'), then by routine order, then by moment (one with a time before 'Vandaag', earlier before later), then by the order of the day (REQ-BE-033). With 'Systeem kiest' (REQ-BE-186) the first is 'now'; with 'Bewoner kiest' the first three are offered and the person picks one, which becomes 'now'.
 4. The next one in the order is 'next'.
 
 The API gives each logged-in device and app the 'now' and 'next' of the persons it may see, and tells them when these change.
@@ -357,5 +357,45 @@ Many settings depend on the person. A profile gives sensible values in one choic
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-177
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Devices
+
+[REQUIREMENT]
+UID: REQ-BE-187
+STATUS: Draft
+TITLE: Task guidance for devices
+STATEMENT: >>>
+The API shall give a logged-in device or app, for each person it may see (wall dashboards and Echo Shows: every person with tasks; the mobile app: the user and the persons whose tasks they manage), in one answer:
+
+- the person's 'now' (REQ-BE-177) with its task, steps, current step, whether 'Later' is still allowed and for how long, whether 'Lukt het?' is being asked, the state of 'Lukt niet' and the name of a caregiver who comes to help;
+- the choices of 'Bewoner kiest', the 'next' when the profile shows it, and the profile's settings for showing it (REQ-BE-186);
+- a signal number that goes up at each 'now' and reminder, for the sound and pulse of REQ-DSH-060;
+- a revision that changes whenever any of this changes, so that a device can ask often and cheaply.
+
+It shall take the actions of REQ-BE-179 and REQ-BE-182 ('Start', 'Klaar', 'Later', 'Ja, ik ben bezig', 'Lukt niet', help accepted or declined, and the pick of 'Bewoner kiest') from the person, their task managers, administrators and wall dashboards (REQ-BE-024).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-177
+- TYPE: Parent
+  VALUE: REQ-BE-179
+
+[REQUIREMENT]
+UID: REQ-BE-188
+STATUS: Draft
+TITLE: Spoken announcements for Echo Shows
+STATEMENT: >>>
+For REQ-ECH-070 the API shall give an Echo Show, for the persons it shows, the announcements it has not yet had: each 'now', reminder and 'Lukt het?' of the last 10 minutes, with an id, the sound, the priority ('alarm' for a task with 'Ook in stille uren', otherwise 'normal'), an expiry time (5 minutes after it was made) and the text to say in the tone of the person's profile. The spoken text is served as a WAV file (16-bit PCM, mono, 24 kHz) made with the speech service of the voice assistant (REQ-BE-122); without one, the announcement has the sound only.
+
+The device reports the result of each announcement. A reminder that no device played ('dropped', 'expired' or 'refused' on every device that had it) counts as not delivered (REQ-BE-181).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-181
+- TYPE: Parent
+  VALUE: REQ-BE-122
 
 [[/SECTION]]

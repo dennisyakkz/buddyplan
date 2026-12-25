@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+{# Task guidance settings: support profiles, receivers, duty roster and how notifications are spread (REQ-BE-183 .. 186) #}
+<div class="page-header">
+    <h1>Taakbegeleiding</h1>
+</div>
+
+<div class="settings-section">
+    <h2>Meldingen aan de begeleiding</h2>
+    <p class="hint">Hoe een bericht ('heeft … nog niet gedaan', '… lukt niet') over de ontvangers wordt verdeeld, voor het hele systeem.</p>
+    <form id="config-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="spread">Verdeling</label>
+                <select id="spread">
+                    <option value="all">Iedereen tegelijk</option>
+                    <option value="round_robin">Om de beurt</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="wait-minutes">Wachttijd per ontvanger (minuten)</label>
+                <input type="number" id="wait-minutes" min="1" max="60">
+            </div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Opslaan</button></div>
+    </form>
+</div>
+
+<div class="settings-section">
+    <h2>Per persoon</h2>
+    <div class="form-group">
+        <label for="person">Persoon</label>
+        <select id="person"></select>
+    </div>
+    <form id="person-form">
+        <div class="form-group">
+            <label for="profile">Ondersteuningsprofiel</label>
+            <select id="profile"></select>
+            <p class="hint">Een profiel zet alle instellingen hieronder; daarna kun je ze elk apart aanpassen.</p>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label for="now_display">'Nu' tonen</label>
+                <select id="now_display"><option value="card">Kaart bovenaan</option><option value="full">Volledig scherm</option></select></div>
+            <div class="form-group"><label for="now_auto">Wanneer</label>
+                <select id="now_auto"><option value="true">Vanzelf</option><option value="false">Op verzoek</option></select></div>
+            <div class="form-group"><label for="chooser">Bij meerdere taken</label>
+                <select id="chooser"><option value="system">Systeem kiest</option><option value="resident">Bewoner kiest</option></select></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label for="show_next">'Daarna' tonen</label>
+                <select id="show_next"><option value="true">Ja</option><option value="false">Nee</option></select></div>
+            <div class="form-group"><label for="step_mode">Stapmodus van nieuwe taken</label>
+                <select id="step_mode"><option value="steps">Stap voor stap</option><option value="explain">Alleen uitleg</option></select></div>
+            <div class="form-group"><label for="tone">Toon</label>
+                <select id="tone"><option value="rustig">Rustig</option><option value="direct">Direct</option><option value="speels">Speels</option></select></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Opvolging (minuten): herinnering, 'Lukt het?', bericht</label>
+                <div class="form-row" style="gap:8px">
+                    <input type="number" id="c1" min="1" max="240"><input type="number" id="c2" min="1" max="240"><input type="number" id="c3" min="1" max="240">
+                </div></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label for="later_times">'Later' (keer)</label><input type="number" id="later_times" min="0" max="10"></div>
+            <div class="form-group"><label for="later_minutes">'Later' (minuten)</label><input type="number" id="later_minutes" min="1" max="120"></div>
+            <div class="form-group"><label for="rest_start">Rusttijd van</label><input type="time" id="rest_start"></div>
+            <div class="form-group"><label for="rest_end">tot</label><input type="time" id="rest_end"></div>
+        </div>
+        <div class="form-group">
+            <label>Herinneringen via</label>
+            <div style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="channel_dashboard" style="width:auto"><span>Wanddashboards</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="channel_phone" style="width:auto"><span>Telefoon</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" id="channel_echo" style="width:auto"><span>Echo Show (gesproken)</span></div>
+        </div>
+        <div class="form-group">
+            <label for="receivers">Berichten aan de begeleiding gaan naar</label>
+            <select id="receivers">
+                <option value="managers">Beheerders van de taken</option>
+                <option value="duty">Begeleiders van dienst</option>
+                <option value="both">Beide</option>
+            </select>
+            <p class="hint">Als er niemand is, krijgen de beheerders van het systeem het bericht.</p>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Opslaan</button></div>
+    </form>
+</div>
+
+<div class="settings-section">
+    <h2>Dienstrooster</h2>
+    <p class="hint">Van de persoon hierboven, per week. Een blok mag over middernacht gaan, bijvoorbeeld 22:00 tot 07:00.</p>
+    <ul class="feed-list" id="roster-list"></ul>
+    <div class="form-row" style="gap:8px;align-items:flex-end">
+        <div class="form-group"><label for="r-day">Dag</label><select id="r-day"></select></div>
+        <div class="form-group"><label for="r-start">Van</label><input type="time" id="r-start" value="08:00"></div>
+        <div class="form-group"><label for="r-end">Tot</label><input type="time" id="r-end" value="17:00"></div>
+        <div class="form-group"><label for="r-who">Begeleider</label><select id="r-who"></select></div>
+        <div class="form-group"><button type="button" class="btn" id="r-add">+ Blok</button></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/admin_guidance.js') }}"></script>
+{% endblock %}

@@ -5,6 +5,7 @@
     <h1>Taken beheer</h1>
     <div class="page-header-actions">
         <button class="btn btn-primary" id="btn-new-task">+ Nieuwe taak</button>
+        <button class="btn" id="btn-routines">Routines</button>
         <div class="person-select">
             <label for="task-person-dropdown">Gebruiker</label>
             <select id="task-person-dropdown"></select>
@@ -32,5 +33,6 @@
 {% block scripts %}
 <script src="{{ static_url('js/icon-picker.js') }}"></script>
 <script src="{{ static_url('js/calendar.js') }}"></script>
+<script src="{{ static_url('js/task_guidance.js') }}"></script>
 <script src="{{ static_url('js/tasks.js') }}"></script>
 {% endblock %}
