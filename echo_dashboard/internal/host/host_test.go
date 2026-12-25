@@ -109,9 +109,9 @@ func TestAPasswordFieldSendsNoValue(t *testing.T) {
 	}
 }
 
-// Versions 1 up to 6 are all spoken (REQ-ECH-002).
+// Versions 1 up to 7 are all spoken (REQ-ECH-002).
 func TestBothProtocolVersionsAreSpoken(t *testing.T) {
-	for _, v := range []string{"1", "2", "3", "4", "5", "6"} {
+	for _, v := range []string{"1", "2", "3", "4", "5", "6", "7"} {
 		ln, sock := listen(t)
 		got := make(chan error, 1)
 		go func() { _, err := Accept(ln); got <- err }()
@@ -127,7 +127,7 @@ func TestAnotherProtocolIsRefused(t *testing.T) {
 	ln, sock := listen(t)
 	errc := make(chan error, 1)
 	go func() { _, err := Accept(ln); errc <- err }()
-	_, r := device(t, sock, `{"protocol":7,"name":"Test","w":1280,"h":800}`)
+	_, r := device(t, sock, `{"protocol":8,"name":"Test","w":1280,"h":800}`)
 	if kind, _ := message(t, r); kind != kindProblem {
 		t.Errorf("kind %d, want a problem", kind)
 	}

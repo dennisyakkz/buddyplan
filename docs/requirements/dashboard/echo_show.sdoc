@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, versions 1 to 6 (``echo_dashboard/PROTOCOL.md``, pinned to a techo5 tag); these requirements ask nothing of the device beyond it.
+Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, versions 1 to 7 (``echo_dashboard/PROTOCOL.md``, pinned to a techo5 tag); these requirements ask nothing of the device beyond it.
 
 Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
 
@@ -23,7 +23,7 @@ UID: REQ-ECH-001
 STATUS: Active
 TITLE: Runs as the TECHO5 app
 STATEMENT: >>>
-The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol versions 1 to 6: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
+The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol versions 1 to 7: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
 <<<
 RATIONALE: >>>
 The Echo Show 8's kernel is 32-bit and the device offers no shared libraries to an app.
@@ -34,7 +34,7 @@ UID: REQ-ECH-002
 STATUS: Active
 TITLE: Other protocol version
 STATEMENT: >>>
-The app shall accept a hello with protocol version 1 to 6. When the hello names another version, the app shall send a problem message, before any picture, naming the versions (for example 'Deze app spreekt protocol 1 tot en met 6, het apparaat 7.'), close that connection, and keep waiting for the next one.
+The app shall accept a hello with protocol version 1 to 7. When the hello names another version, the app shall send a problem message, before any picture, naming the versions (for example 'Deze app spreekt protocol 1 tot en met 7, het apparaat 8.'), close that connection, and keep waiting for the next one.
 <<<
 RATIONALE: >>>
 A device on a newer version then greets the app again with an older one (protocol 2, "The hello").
