@@ -23,7 +23,7 @@ import (
 // The versions of PROTOCOL.md this package speaks: MinProtocol up to Protocol (REQ-ECH-002).
 const (
 	MinProtocol = 1
-	Protocol    = 5
+	Protocol    = 6
 )
 
 // RestartCode is the exit code that asks the device to put the version at Env.New in place.
@@ -74,16 +74,19 @@ type Hello struct {
 	Name     string `json:"name"` // the device's name
 	W        int    `json:"w"`    // the page's size in pixels
 	H        int    `json:"h"`
+	Look     string `json:"look"` // from protocol 6: "light" or "dark", the look of the device's screen
 }
 
-// Event is a line from the device: a touch (T is tap, down, move or up, at X, Y) or a key while the
-// keyboard is up (T is text with S to add, or key with K: Backspace, Enter or done).
+// Event is a line from the device: a touch (T is tap, down, move or up, at X, Y), a key while the
+// keyboard is up (T is text with S to add, or key with K: Backspace, Enter or done), or, from protocol
+// 6, a new look of the device's screen (T is look, with Mode light or dark).
 type Event struct {
-	T string `json:"t"`
-	X int    `json:"x"`
-	Y int    `json:"y"`
-	S string `json:"s"`
-	K string `json:"k"`
+	T    string `json:"t"`
+	X    int    `json:"x"`
+	Y    int    `json:"y"`
+	S    string `json:"s"`
+	K    string `json:"k"`
+	Mode string `json:"mode"`
 }
 
 // Field asks for the device's keyboard (Up) or takes it away. Kind is text, password, url, number,

@@ -206,7 +206,7 @@ ARM build as in PROTOCOL.md, "Files".
    - still to add: a release step that builds the binary and packs it with `cmd/echo-release`, with the
      private key from the secret `BUDDYPLAN_ECHO_RELEASE_KEY` (the PEM's contents).
 7. ~~Glance file for the home screen~~: done for protocol 2 (techo5 `v1.6.63.2`), REQ-ECH-021. The
-   app speaks protocols 1 to 5 (`internal/host`), and `internal/glance` writes `share/glance.json` from
+   app speaks protocols 1 to 6 (`internal/host`), and `internal/glance` writes `share/glance.json` from
    the cache (`internal/app/glance.go`). The golden file is `internal/glance/testdata/glance.golden.json`
    (`go test ./internal/glance -run TestGlanceGolden -update`).
 8. ~~Voice login for the OS~~: done for protocol 3 (techo5 `v1.6.63.4`), REQ-ECH-040. `internal/auth`
@@ -219,3 +219,5 @@ ARM build as in PROTOCOL.md, "Files".
    `share/access.json` (mode 0600) with the SSH switch and keys the backend sets for this device
    (`GET /api/app/device-access`, REQ-BE-162), only when the revision changed (`internal/app/access.go`).
    Logout or another server removes it. Like `glance.json` and `auth.json`, it is a contract with the OS.
+11. ~~Protocol 6~~ (techo5 `v1.6.63.10`): the look, REQ-ECH-051. The app draws in the device's light or
+   dark look (`look` in the hello and `look` messages) and hides its own 'Donkere modus' switch.

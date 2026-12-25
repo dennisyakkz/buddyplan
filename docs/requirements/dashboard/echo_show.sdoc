@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, versions 1 to 5 (``echo_dashboard/PROTOCOL.md``, pinned to a techo5 tag); these requirements ask nothing of the device beyond it.
+Requirements only for the Go dashboard in ``echo_dashboard/``, for an Echo Show 8 (2nd gen) running the TECHO5 OS. It also meets all generic dashboard requirements (``generic.sdoc``). The device is reached only through the TECHO5 app screen protocol, versions 1 to 6 (``echo_dashboard/PROTOCOL.md``, pinned to a techo5 tag); these requirements ask nothing of the device beyond it.
 
 Not here, because the OS owns them: keeping the screen on or dimming it, Wi-Fi, sound, the device's own settings, the clock and time zone, and the CA certificates. The app uses the OS's time, time zone and certificate bundle. The Android-only behaviour (REQ-DSH-040, REQ-DSH-042, REQ-DSH-043, REQ-TAB-001) does not apply. For now only the Echo Show 8 is supported.
 
@@ -23,7 +23,7 @@ UID: REQ-ECH-001
 STATUS: Active
 TITLE: Runs as the TECHO5 app
 STATEMENT: >>>
-The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol versions 1 to 5: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
+The app shall be a single static Linux program for 32-bit ARM (``GOARCH=arm GOARM=7``, no cgo) that the device starts as its app, and shall implement the app side of protocol versions 1 to 6: it listens on the socket named by ``TECHO5_APP_SOCKET``, after removing a file left at that path.
 <<<
 RATIONALE: >>>
 The Echo Show 8's kernel is 32-bit and the device offers no shared libraries to an app.
@@ -34,7 +34,7 @@ UID: REQ-ECH-002
 STATUS: Active
 TITLE: Other protocol version
 STATEMENT: >>>
-The app shall accept a hello with protocol version 1, 2, 3, 4 or 5. When the hello names another version, the app shall send a problem message, before any picture, naming the versions (for example 'Deze app spreekt protocol 1 tot en met 5, het apparaat 6.'), close that connection, and keep waiting for the next one.
+The app shall accept a hello with protocol version 1 to 6. When the hello names another version, the app shall send a problem message, before any picture, naming the versions (for example 'Deze app spreekt protocol 1 tot en met 6, het apparaat 7.'), close that connection, and keep waiting for the next one.
 <<<
 RATIONALE: >>>
 A device on a newer version then greets the app again with an older one (protocol 2, "The hello").
@@ -171,7 +171,7 @@ UID: REQ-ECH-016
 STATUS: Active
 TITLE: Settings on the Echo Show
 STATEMENT: >>>
-The settings (REQ-DSH-014) shall have the tablet's tabs without 'Apps'. The tab 'Systeem' has 'Donkere modus' and 'Systeeminstellingen openen' (REQ-ECH-015), and nothing about the battery. At login the device name sent to the server is 'Echo Show 8 (<device name>)' on an Echo Show 8 and 'Echo Show 5 (<device name>)' on an Echo Show 5, with the name and the size from the device's hello.
+The settings (REQ-DSH-014) shall have the tablet's tabs without 'Apps'. The tab 'Systeem' has 'Donkere modus' (before protocol 6, REQ-ECH-051) and 'Systeeminstellingen openen' (REQ-ECH-015), and nothing about the battery. At login the device name sent to the server is 'Echo Show 8 (<device name>)' on an Echo Show 8 and 'Echo Show 5 (<device name>)' on an Echo Show 5, with the name and the size from the device's hello.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -412,6 +412,25 @@ RELATIONS:
   VALUE: REQ-DSH-045
 - TYPE: Parent
   VALUE: REQ-DSH-044
+
+[REQUIREMENT]
+UID: REQ-ECH-051
+STATUS: Draft
+TITLE: Light and dark from the device
+STATEMENT: >>>
+From protocol version 6, the app shall draw in the look the device tells it: the ``look`` of the hello, and then each ``look`` message, redrawing the whole page in the new look at once. ``dark`` is dark mode; ``light`` and any other value are light mode. The app's own 'Donkere modus' setting then does not count and is not shown: the tab 'Systeem' says 'Licht of donker stel je in bij de instellingen van het apparaat.' in its place. The setting is kept, and counts again under an older protocol.
+<<<
+RATIONALE: >>>
+The device's settings screens and the app's page wear the same look, set in one place: the device's Theme mode, also when it follows the room's light.
+<<<
+COMMENT: >>>
+Protocol version 6 is techo5 v1.6.63.10, asked by the OS side in the private requests repository (dennisyakkz/buddyplan-techo5-requests, issue 9); REQ-ECH-001 and REQ-ECH-002 changed to protocols 1 to 6 with it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-DSH-041
+- TYPE: Parent
+  VALUE: REQ-ECH-050
 
 [[/SECTION]]
 

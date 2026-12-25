@@ -36,7 +36,7 @@ UID: VER-ECH-002
 METHOD: Test
 TITLE: Another protocol version is refused
 STATEMENT: >>>
-Fake devices send hellos with protocol 1, 2, 3, 4 and 5: all are accepted. One with protocol 6 gets a kind 2 problem naming the versions, before any picture, and is closed; the next connection, with protocol 1 to 5, works.
+Fake devices send hellos with protocol 1 to 6: all are accepted. One with protocol 7 gets a kind 2 problem naming the versions, before any picture, and is closed; the next connection, with protocol 1 to 6, works.
 <<<
 TEST: >>>
 echo_dashboard/internal/host/host_test.go: TestBothProtocolVersionsAreSpoken, TestAnotherProtocolIsRefused; echo_dashboard/internal/app/device_test.go: TestOtherProtocolVersion
@@ -777,3 +777,19 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-ECH-060
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-ECH-051
+METHOD: Test
+TITLE: Light and dark from the device
+STATEMENT: >>>
+Under protocol 6 a fake device greets with ``look`` light while the app's own setting is dark: the page is light. A ``look`` message dark makes it dark, an unknown look makes it light again, and the app's own setting is left as it was. 'Systeem' has no 'Donkere modus' switch under protocol 6; under protocol 1 it has (TestDarkMode).
+<<<
+TEST: >>>
+echo_dashboard/internal/app/look_test.go: TestFollowsTheDevicesLook, TestNoDarkModeSwitchFromProtocol6; echo_dashboard/internal/app/settings_test.go: TestDarkMode; echo_dashboard/internal/host/host_test.go: TestBothProtocolVersionsAreSpoken
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-ECH-051
+  ROLE: Verifies
+

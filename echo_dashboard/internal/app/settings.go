@@ -26,6 +26,9 @@ const (
 	msgPinSaved       = "Pincode opgeslagen"
 )
 
+// msgLookFromDevice replaces the dark mode switch from protocol 6 (REQ-ECH-051).
+const msgLookFromDevice = "Licht of donker stel je in bij de instellingen van het apparaat."
+
 type settingsTab int
 
 const (
@@ -400,9 +403,14 @@ func (a *App) drawBeveiliging(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 
 func (a *App) drawSysteem(c *ui.Canvas, th ui.Theme, r image.Rectangle) {
 	row := image.Rect(r.Min.X, r.Min.Y, r.Min.X+760, r.Min.Y+80)
-	switchRow(c, th, "dark", row, "Donkere modus", a.settings.DarkMode, func() {
-		a.settings.DarkMode = !a.settings.DarkMode
-		a.saveSettings()
-	})
+	if a.followsLook() {
+		// The device's settings hold light and dark (REQ-ECH-051)
+		c.TextIn(row, ui.Regular, ui.TextSize, ui.Left, msgLookFromDevice, th.TextMuted)
+	} else {
+		switchRow(c, th, "dark", row, "Donkere modus", a.settings.DarkMode, func() {
+			a.settings.DarkMode = !a.settings.DarkMode
+			a.saveSettings()
+		})
+	}
 	// 'Systeeminstellingen openen' waits for a protocol change (REQ-ECH-015) and is not shown until then.
 }
