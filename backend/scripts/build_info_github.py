@@ -17,6 +17,15 @@ import urllib.request
 from datetime import datetime
 
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+# The merge of a release PR is that release (REQ-BE-073), also before its tag exists: /release
+# publishes the tag only after the merge, and Coolify builds the merge at once.
+RELEASE_MERGE = re.compile(r"^Merge pull request #\d+ from \S+?/release/v(\d+)\.(\d+)\.(\d+)\b")
+
+
+def release_of(message: str):
+    """The (X, Y, Z) of a release PR's merge commit message, else None."""
+    match = RELEASE_MERGE.match(message or "")
+    return tuple(int(p) for p in match.groups()) if match else None
 
 
 def _get(repo: str):
@@ -56,10 +65,16 @@ def build_info(get, head: dict) -> dict:
             return {"version": ".".join(map(str, numbers)), "beta": 0, "date": date}
         if compare["status"] != "ahead":
             continue  # not a tag of this commit's history
-        # Merges to main since the tag: the first-parent steps from the commit back to the tag.
+        # Merges to main since the tag: the first-parent steps from the commit back to the tag, or back
+        # to a newer release's merge when its tag does not exist yet.
         first_parent = {c["sha"]: c["parents"][0]["sha"] for c in compare["commits"] if c["parents"]}
+        message = {c["sha"]: c.get("commit", {}).get("message", "") for c in compare["commits"]}
+        message[sha] = head.get("commit", {}).get("message", "")
         steps, at = 0, sha
         while at != tag_sha:
+            release = release_of(message.get(at, ""))
+            if release and release > numbers:
+                return {"version": ".".join(map(str, release)), "beta": steps, "date": date}
             if at not in first_parent:
                 return {}  # more commits than the API lists
             at, steps = first_parent[at], steps + 1
