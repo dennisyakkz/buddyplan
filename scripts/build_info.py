@@ -11,6 +11,7 @@ Prints KEY=VALUE lines, ready for $GITHUB_OUTPUT:
     image_tag=...    X.Y.Z for a release, X.Y.Z-bN for a beta
 """
 
+import re
 import subprocess
 import sys
 
@@ -19,10 +20,21 @@ def git(repo: str, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
 
 
+# The merge of a release PR is that release (REQ-BE-073), also before its tag exists.
+RELEASE_MERGE = re.compile(r"^Merge pull request #\d+ from \S+?/release/v(\d+)\.(\d+)\.(\d+)\b")
+
+
 def build_info(repo: str = ".") -> dict[str, str]:
     tag = git(repo, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*", "HEAD")
-    beta = int(git(repo, "rev-list", "--count", "--first-parent", f"{tag}..HEAD"))
     version = tag.removeprefix("v")
+    numbers = tuple(int(p) for p in version.split("."))
+    beta = 0
+    for line in git(repo, "log", "--first-parent", "--format=%s", f"{tag}..HEAD").splitlines():
+        match = RELEASE_MERGE.match(line)
+        if match and tuple(int(p) for p in match.groups()) > numbers:
+            version = ".".join(match.groups())
+            break
+        beta += 1
     return {
         "version": version,
         "beta": str(beta),

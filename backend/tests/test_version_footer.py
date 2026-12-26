@@ -86,8 +86,27 @@ def test_build_info_from_git(tmp_path):
         info = module.build_info(str(repo))
         assert (info["beta"], info["date"], info["image_tag"]) == (str(n), f"2026-12-{day}", f"0.9.0-b{n}")
 
-    subprocess.run(["git", "tag", "v0.9.1"], cwd=repo, check=True)
-    assert module.build_info(str(repo))["image_tag"] == "0.9.1"  # a release starts again
+    # The merge of the release PR is the release, also before its tag exists.
+    subprocess.run(["git", "switch", "-q", "-c", "release/v0.9.1"], cwd=repo, check=True)
+    _commit(repo, "Release v0.9.1.", "2026-12-23T09:00:00", "commit", "--allow-empty")
+    subprocess.run(["git", "switch", "-q", "main"], cwd=repo, check=True)
+    _commit(
+        repo,
+        "Merge pull request #9 from owner/release/v0.9.1",
+        "2026-12-23T12:00:00",
+        "merge",
+        "--no-ff",
+        "-q",
+        "release/v0.9.1",
+    )
+    assert module.build_info(str(repo))["image_tag"] == "0.9.1"
+    subprocess.run(["git", "switch", "-q", "-c", "feature3"], cwd=repo, check=True)
+    _commit(repo, "Three.", "2026-12-24T09:00:00", "commit", "--allow-empty")
+    subprocess.run(["git", "switch", "-q", "main"], cwd=repo, check=True)
+    _commit(repo, "Merge.", "2026-12-24T12:00:00", "merge", "--no-ff", "-q", "feature3")
+    assert module.build_info(str(repo))["image_tag"] == "0.9.1-b1"  # the tag still missing
+    subprocess.run(["git", "tag", "v0.9.1", "HEAD~1"], cwd=repo, check=True)
+    assert module.build_info(str(repo))["image_tag"] == "0.9.1-b1"  # the same with it
 
 
 def _github_script():
@@ -98,8 +117,12 @@ def _github_script():
     return module
 
 
-def _commit_json(sha: str, parents: list[str], when: str = "2026-12-21T23:30:00Z") -> dict:
-    return {"sha": sha, "parents": [{"sha": p} for p in parents], "commit": {"committer": {"date": when}}}
+def _commit_json(sha: str, parents: list[str], when: str = "2026-12-21T23:30:00Z", message: str = "") -> dict:
+    return {
+        "sha": sha,
+        "parents": [{"sha": p} for p in parents],
+        "commit": {"committer": {"date": when}, "message": message},
+    }
 
 
 def test_build_info_from_github():
@@ -135,6 +158,41 @@ def test_build_info_from_github():
     assert module.build_info(get, commits["M2"]) == {"version": "0.9.0", "beta": 2, "date": "2026-12-22"}
     assert module.build_info(get, commits["M1"])["beta"] == 1
     assert module.build_info(get, _commit_json("T", ["OLD"])) == {"version": "0.9.0", "beta": 0, "date": "2026-12-22"}
+
+
+def test_release_merge_before_its_tag():
+    """REQ-BE-073: the build of a release PR's merge shows that release, also when /release publishes
+    the tag only after Coolify built the merge; the next merge is its b1."""
+    module = _github_script()
+    rel = "Merge pull request #64 from owner/release/v0.10.0\n\nRelease v0.10.0."
+    commits = {
+        "M2": _commit_json("M2", ["R", "F2"], message="Merge pull request #65 from owner/feat/x"),
+        "F2": _commit_json("F2", ["R"]),
+        "R": _commit_json("R", ["M1", "RB"], message=rel),
+        "RB": _commit_json("RB", ["M1"], message="Release v0.10.0."),
+        "M1": _commit_json("M1", ["T", "F1"], message="Merge pull request #63 from owner/feat/y"),
+        "F1": _commit_json("F1", ["T"]),
+    }
+    order = ["F1", "M1", "RB", "R", "F2", "M2"]
+    tags = [{"name": "v0.9.0", "commit": {"sha": "T"}}]
+
+    def get(path: str):
+        if path.startswith("/tags"):
+            return tags
+        base, head = path.removeprefix("/compare/").split("...")
+        if base == head:
+            return {"status": "identical", "commits": []}
+        start = order.index(base) + 1 if base in order else 0
+        return {"status": "ahead", "commits": [commits[c] for c in order[start : order.index(head) + 1]]}
+
+    assert module.build_info(get, commits["R"])["version"] == "0.10.0"
+    assert module.build_info(get, commits["R"])["beta"] == 0
+    assert module.build_info(get, commits["M2"])["beta"] == 1
+    assert module.build_info(get, commits["M1"]) == {"version": "0.9.0", "beta": 1, "date": "2026-12-22"}
+    tags.insert(0, {"name": "v0.10.0", "commit": {"sha": "R"}})  # once the tag exists: the same
+    assert module.build_info(get, commits["R"])["beta"] == 0
+    assert module.build_info(get, commits["M2"])["version"] == "0.10.0"
+    assert module.build_info(get, commits["M2"])["beta"] == 1
 
 
 def test_footer_from_the_build_info_file(browser, monkeypatch, tmp_path):
