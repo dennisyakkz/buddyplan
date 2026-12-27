@@ -240,6 +240,32 @@ def admin_guidance_page(request: Request):
     return templates.TemplateResponse("admin_guidance.html", {"request": request, "page": "admin"})
 
 
+@router.get("/admin/media", response_class=HTMLResponse)
+def admin_media_page(request: Request):
+    redirect = _require_admin(request)
+    if redirect:
+        return redirect
+    return templates.TemplateResponse("admin_media.html", {"request": request, "page": "admin"})
+
+
+@router.get("/boodschappen", response_class=HTMLResponse)
+def shopping_lists_page(request: Request):
+    """REQ-BE-197: for everyone except a supported person."""
+    redirect = _require_login(request)
+    if redirect:
+        return redirect
+    db = SessionLocal()
+    try:
+        person = PersonService(db).get(int(request.session["person_id"]))
+        from app.services import shopping
+
+        if not person or not shopping.may_edit_lists(person):
+            return RedirectResponse(url="/dashboard", status_code=303)
+    finally:
+        db.close()
+    return templates.TemplateResponse("shopping_lists.html", {"request": request, "page": "shopping"})
+
+
 @router.get("/google/callback", response_class=HTMLResponse)
 def google_oauth_callback(request: Request, code: str = "", state: str = "", error: str = ""):
     redirect = _require_login(request)

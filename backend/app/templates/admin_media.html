@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+{# Clean up shopping photos (REQ-BE-196) #}
+<div class="page-header">
+    <h1>Media</h1>
+</div>
+
+<section class="settings-section">
+    <h2 class="section-title">Foto's van boodschappenlijsten</h2>
+    <p id="media-stats" class="hint">Laden…</p>
+    <div class="media-cleanup">
+        <label for="media-days">Verwijder foto's die al</label>
+        <input type="number" id="media-days" min="1" max="3650" value="180">
+        <span>dagen niet in een lijst gebruikt zijn</span>
+        <button class="btn btn-primary" type="button" id="btn-cleanup">Opschonen</button>
+    </div>
+    <p class="hint">Een foto die nog in een lijst staat, wordt nooit verwijderd.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/admin_media.js') }}"></script>
+{% endblock %}

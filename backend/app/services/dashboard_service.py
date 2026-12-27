@@ -18,6 +18,7 @@ from app.models import (
     TaskDayOrder,
     TaskManager,
 )
+from app.services import roles
 from app.services.agenda_display import (
     agenda_event_sort_key,
     build_agenda_event_dict,
@@ -372,6 +373,8 @@ class TaskService:
             "anchor_date": task.anchor_date.isoformat() if task.anchor_date else None,
             "end_date": task.end_date.isoformat() if task.end_date else None,
             "sort_order": task.sort_order,
+            "created_by_id": task.created_by_id,  # REQ-BE-191
+            "shopping_list_id": task.shopping_list_id,
         }
         if target:
             completion = (
@@ -667,6 +670,8 @@ class PersonService:
         person = self.get(owner_person_id)
         if not person or not getattr(person, "tasks_enabled", False):
             return False
+        if roles.caregiver_manages(self.db, owner_person_id, manager_person_id):  # REQ-BE-026
+            return True
         return (
             self.db.query(TaskManager)
             .filter(
@@ -680,6 +685,8 @@ class PersonService:
     def can_manage_agenda(self, owner_person_id: int, manager_person_id: int) -> bool:
         if not self.get(owner_person_id):
             return False
+        if roles.caregiver_manages(self.db, owner_person_id, manager_person_id):  # REQ-BE-026
+            return True
         return (
             self.db.query(AgendaManager)
             .filter(
@@ -842,6 +849,7 @@ class PersonService:
             "can_login": person.can_login,
             "tasks_enabled": getattr(person, "tasks_enabled", False),
             "can_train_ai": bool(getattr(person, "can_train_ai", False)),  # REQ-BE-144
+            "role": roles.role_of(person),  # REQ-BE-027
         }
 
     def list_agenda_managers(self, owner_person_id: int) -> list[Person]:

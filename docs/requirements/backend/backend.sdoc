@@ -61,6 +61,9 @@ Requirements for the FastAPI backend and web admin in ``backend/``, split into o
    * - Task guidance
      - ``task_guidance.sdoc``
      - REQ-BE-170 .. 189
+   * - Shopping lists
+     - ``shopping_lists.sdoc``
+     - REQ-BE-190 .. 199
    * - General
      - ``general.sdoc``
      - REQ-BE-070 .. 079
@@ -112,6 +115,9 @@ FILE: device_access.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: task_guidance.sdoc
+
+[DOCUMENT_FROM_FILE]
+FILE: shopping_lists.sdoc
 
 [DOCUMENT_FROM_FILE]
 FILE: general.sdoc

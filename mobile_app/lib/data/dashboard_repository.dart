@@ -66,8 +66,7 @@ class DashboardRepository {
       try {
         final list = jsonDecode(calendarJson) as List<dynamic>;
         for (final raw in list) {
-          final event =
-              CalendarEvent.fromJson(raw as Map<String, dynamic>);
+          final event = CalendarEvent.fromJson(raw as Map<String, dynamic>);
           await _upsertEvent(event);
         }
       } catch (_) {}
@@ -82,13 +81,10 @@ class DashboardRepository {
     final s = _day(start);
     final e = _day(end);
     final rows = await _db!.select(_db!.cachedTasks).get();
-    return rows
-        .map(_taskFromRow)
-        .where((t) {
-          final d = _day(t.date);
-          return !d.isBefore(s) && !d.isAfter(e);
-        })
-        .toList();
+    return rows.map(_taskFromRow).where((t) {
+      final d = _day(t.date);
+      return !d.isBefore(s) && !d.isAfter(e);
+    }).toList();
   }
 
   Future<List<CalendarEvent>> calendarEventsForRange(
@@ -98,13 +94,10 @@ class DashboardRepository {
     final s = _day(start);
     final e = _day(end);
     final rows = await _db!.select(_db!.cachedCalendarEvents).get();
-    return rows
-        .map(_eventFromRow)
-        .where((ev) {
-          final d = _day(ev.date);
-          return !d.isBefore(s) && !d.isAfter(e);
-        })
-        .toList();
+    return rows.map(_eventFromRow).where((ev) {
+      final d = _day(ev.date);
+      return !d.isBefore(s) && !d.isAfter(e);
+    }).toList();
   }
 
   Future<void> mergeTasks(
@@ -123,7 +116,8 @@ class DashboardRepository {
     await _db!.batch((batch) {
       batch.deleteWhere(
         _db!.cachedTasks,
-        (t) => t.dateIso.isBiggerOrEqualValue(_iso(s)) &
+        (t) =>
+            t.dateIso.isBiggerOrEqualValue(_iso(s)) &
             t.dateIso.isSmallerOrEqualValue(_iso(e)),
       );
       for (final row in retained) {
@@ -155,7 +149,8 @@ class DashboardRepository {
     await _db!.batch((batch) {
       batch.deleteWhere(
         _db!.cachedCalendarEvents,
-        (ev) => ev.dateIso.isBiggerOrEqualValue(_iso(s)) &
+        (ev) =>
+            ev.dateIso.isBiggerOrEqualValue(_iso(s)) &
             ev.dateIso.isSmallerOrEqualValue(_iso(e)),
       );
       for (final row in retained) {
@@ -278,6 +273,9 @@ class DashboardRepository {
                       completed: Value(existing.completed),
                       waitingForApproval: Value(existing.waitingForApproval),
                       needsApproval: Value(existing.needsApproval),
+                      shoppingListId: Value(existing.shoppingListId),
+                      shoppingOpen: Value(existing.shoppingOpen),
+                      createdById: Value(existing.createdById),
                     ),
                     mode: InsertMode.insertOrReplace,
                   );
@@ -359,6 +357,9 @@ class DashboardRepository {
       completed: Value(task.completed),
       waitingForApproval: Value(task.waitingForApproval),
       needsApproval: Value(task.needsApproval),
+      shoppingListId: Value(task.shoppingListId),
+      shoppingOpen: Value(task.shoppingOpen),
+      createdById: Value(task.createdById),
     );
   }
 
@@ -384,6 +385,9 @@ class DashboardRepository {
         completed: row.completed,
         waitingForApproval: row.waitingForApproval,
         needsApproval: row.needsApproval,
+        shoppingListId: row.shoppingListId,
+        shoppingOpen: row.shoppingOpen,
+        createdById: row.createdById,
       );
 
   CalendarEvent _eventFromRow(CachedCalendarEvent row) => CalendarEvent(

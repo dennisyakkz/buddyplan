@@ -25,3 +25,48 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-024
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-120
+METHOD: Test
+TITLE: Role of a person
+STATEMENT: >>>
+A new person is 'Overig'; an administrator can set each of the three roles; the migration gives existing people the role from their task managers.
+<<<
+TEST: >>>
+backend/tests/test_roles.py: test_role_default_and_set, test_role_migration
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-025
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-121
+METHOD: Test
+TITLE: Every caregiver for every supported person
+STATEMENT: >>>
+Every caregiver may manage, complete and approve the tasks and agenda of every supported person, whatever the lists say; others may not; tasks are on for a supported person; the lists of caregivers and others work as before.
+<<<
+TEST: >>>
+backend/tests/test_roles.py: test_caregiver_manages_every_supported, test_supported_tasks_always_on, test_lists_for_others_unchanged
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-026
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-122
+METHOD: Test
+TITLE: Role in the API
+STATEMENT: >>>
+The logged-in person and the person lists carry 'caregiver', 'supported' or 'other'.
+<<<
+TEST: >>>
+backend/tests/test_roles.py: test_role_in_api
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-027
+  ROLE: Verifies

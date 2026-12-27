@@ -465,7 +465,10 @@ def build() -> list[str]:
         db.close()
 
 
-def test_word_list_contents(make_user, extra):
+def test_word_list_contents(make_user, extra, monkeypatch):
+    # The test database is shared: other tests' people must not push these words past the limit,
+    # which test_word_list_limit covers on its own
+    monkeypatch.setattr(phrases, "MAX_PHRASES", 100_000)
     person, _headers = make_user("Fiona")
     extra("FC Club JO15-1\nfiona\nFC CLUB jo15-1")
     db = SessionLocal()

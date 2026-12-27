@@ -10,6 +10,7 @@ from app.config import APP_NAME, env_secret
 from app.database import Base, SessionLocal, engine
 from app.routers import ai, ai_training, api, notifications, pages, voice
 from app.routers import guidance as guidance_router
+from app.routers import shopping as shopping_router
 from app.services.migrate import run_migrations
 from app.services.scheduler import start_scheduler, stop_scheduler
 from app.services.seed import seed_database
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(voice.router)
     app.include_router(ai_training.router)
     app.include_router(guidance_router.router)
+    app.include_router(shopping_router.router)
 
     return app
 

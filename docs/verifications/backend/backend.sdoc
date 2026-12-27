@@ -57,4 +57,7 @@ FILE: device_access.sdoc
 FILE: task_guidance.sdoc
 
 [DOCUMENT_FROM_FILE]
+FILE: shopping_lists.sdoc
+
+[DOCUMENT_FROM_FILE]
 FILE: general.sdoc

@@ -1,0 +1,132 @@
+[DOCUMENT]
+TITLE: Shopping lists
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the requirements in ``docs/requirements/backend/shopping_lists.sdoc`` are verified.
+<<<
+
+[VERIFICATION]
+UID: VER-BE-123
+METHOD: Test
+TITLE: Shopping list
+STATEMENT: >>>
+Lists with up to 30 items are created, changed, copied and deleted by caregivers and others, not by a supported person; limits and a duplicate name per store are refused with a Dutch message; favourites come first; a list on a task cannot be deleted.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_list_crud, test_list_limits, test_supported_cannot_edit_lists, test_favourites_first, test_attached_list_not_deleted
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-124
+METHOD: Test
+TITLE: Shopping task
+STATEMENT: >>>
+A list is attached to several tasks, a change shows in each, detaching keeps the list, and the creator is stored.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_attach_list_to_tasks, test_list_change_shows_in_tasks, test_detach_keeps_list, test_task_creator_stored
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-191
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-125
+METHOD: Test
+TITLE: Ticking items off
+STATEMENT: >>>
+Only the person and the creator can mark; marks are per occurrence and per task, can be undone, go with a removed item, and do not complete the task; the open count is in the task data.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_marks_by_person_and_creator, test_marks_per_occurrence_and_task, test_mark_undo, test_removed_item_drops_marks, test_marks_do_not_complete
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-192
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-126
+METHOD: Test
+TITLE: Stores
+STATEMENT: >>>
+The store list has Albert Heijn, Jumbo, Vomar and Aldi with their search addresses and 'Andere winkel' without.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_store_list
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-193
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-127
+METHOD: Test
+TITLE: Photo store
+STATEMENT: >>>
+Photos are scaled and stored once per content and per address and store; they are served only to logged-in people and survive deleting their item or list.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_photo_scaled, test_photo_dedup_by_content, test_photo_dedup_by_address, test_photo_needs_login, test_photo_survives_item_delete
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-194
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-128
+METHOD: Test
+TITLE: Earlier products
+STATEMENT: >>>
+Suggestions come from the same store only, from 2 characters, at most 10, each name once, most recent first, with photo.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_suggestions
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-195
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-129
+METHOD: Test
+TITLE: Clean up photos
+STATEMENT: >>>
+The preview counts and sizes the photos unused for N days; cleaning deletes exactly those and never a photo in use; only administrators may.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_cleanup_preview, test_cleanup_deletes_only_unused, test_cleanup_admin_only
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-196
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-130
+METHOD: Test
+TITLE: Shopping lists on the website
+STATEMENT: >>>
+The page lists lists by store for caregivers and others, refuses a supported person, and its forms create, change and delete lists and items.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_lists_page, test_lists_page_refuses_supported, test_lists_page_forms
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-197
+  ROLE: Verifies

@@ -5,12 +5,16 @@ class Person {
   final String profileColor;
   final bool canManageAgenda;
 
+  /// caregiver, supported or other (REQ-BE-027)
+  final String role;
+
   const Person({
     required this.id,
     required this.name,
     required this.isMe,
     required this.profileColor,
     this.canManageAgenda = false,
+    this.role = 'other',
   });
 
   factory Person.fromJson(Map<String, dynamic> json) {
@@ -20,6 +24,7 @@ class Person {
       isMe: (json['is_me'] as bool?) ?? false,
       profileColor: (json['profile_color'] as String?) ?? 'teal',
       canManageAgenda: (json['can_manage_agenda'] as bool?) ?? false,
+      role: (json['role'] as String?) ?? 'other',
     );
   }
 }

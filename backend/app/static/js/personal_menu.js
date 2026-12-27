@@ -28,6 +28,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (me?.is_admin) {
             adminLink.classList.remove("hidden");
         }
+        if (me && me.role !== "supported") {
+            document.getElementById("shopping-link")?.classList.remove("hidden"); // REQ-BE-197
+        }
         if (me?.can_train_ai) {
             document.getElementById("ai-training-link")?.classList.remove("hidden"); // REQ-BE-145
         }

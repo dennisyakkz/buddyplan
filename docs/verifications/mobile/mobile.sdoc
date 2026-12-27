@@ -302,3 +302,138 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-082
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-090
+METHOD: Test
+TITLE: App adapted to the role
+STATEMENT: >>>
+Which views and actions are offered for each role.
+<<<
+TEST: >>>
+mobile_app/test/role_test.dart: role features per role
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-090
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-091
+METHOD: Test
+TITLE: Quick task
+STATEMENT: >>>
+Defaults: today, once, no time, person preselected for exactly one supported person.
+<<<
+TEST: >>>
+mobile_app/test/quick_task_test.dart: quick task defaults
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-091
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-092
+METHOD: Demonstration
+TITLE: Plan a shopping task
+STATEMENT: >>>
+Choose a list or make a new one, pick person and date, and the task shows the list.
+<<<
+COMMENT: >>>
+The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-092
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-093
+METHOD: Test
+TITLE: Shopping list texts and order
+STATEMENT: >>>
+'Nog X artikelen' / 'Nog 1 artikel' and marked items at the bottom.
+<<<
+TEST: >>>
+mobile_app/test/shopping_test.dart: open count text, marked items last
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-093
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-094
+METHOD: Test
+TITLE: Shopping slideshow
+STATEMENT: >>>
+Next open item after marking, '<i> van <n>', 'Alles gedaan!' when nothing is open.
+<<<
+TEST: >>>
+mobile_app/test/shopping_test.dart: next open item, position text, all done
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-094
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-095
+METHOD: Demonstration
+TITLE: Shopping without reception
+STATEMENT: >>>
+In flight mode the list and photos show and marks are sent after reconnecting.
+<<<
+COMMENT: >>>
+Needs a real phone and connection loss.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-095
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-096
+METHOD: Test
+TITLE: Shopping checklist for others
+STATEMENT: >>>
+Which view a shopping task gets by the role of its person; 'Nog X' and 'Taak afmelden' when all rows are ticked.
+<<<
+TEST: >>>
+mobile_app/test/shopping_test.dart: view by role, checklist counter
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-096
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-097
+METHOD: Demonstration
+TITLE: Pick a photo on the store's website
+STATEMENT: >>>
+On a phone, for each of Albert Heijn, Jumbo, Vomar and Aldi: the search page opens, 'Gebruik deze' appears on product photos also after scrolling and a new search, and tapping it sets the photo.
+<<<
+COMMENT: >>>
+Depends on the live store websites and a real browser view; the choice of the largest image from srcset is tested in mobile_app/test/shopping_test.dart: largest image from srcset.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-097
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-098
+METHOD: Demonstration
+TITLE: Shopping lists in the app
+STATEMENT: >>>
+Make a list for a store, add items by name and from suggestions with their photo, change quantities, reorder, add a camera photo, copy and delete.
+<<<
+COMMENT: >>>
+The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-098
+  ROLE: Verifies

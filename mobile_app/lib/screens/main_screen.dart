@@ -8,6 +8,8 @@ import '../../providers/push_provider.dart';
 import '../../providers/connection_provider.dart';
 import '../../providers/persons_provider.dart';
 import '../../providers/task_users_provider.dart';
+import '../../providers/role_provider.dart';
+import '../core/preferences.dart';
 import '../../widgets/offline_banner.dart';
 import 'agenda/agenda_screen.dart';
 import 'ai/ai_chat_screen.dart';
@@ -22,7 +24,8 @@ class MainScreen extends ConsumerStatefulWidget {
 
 class _MainScreenState extends ConsumerState<MainScreen>
     with WidgetsBindingObserver {
-  int _currentIndex = 0;
+  // REQ-MOB-090: a supported person opens on 'Nu' and today's tasks
+  int _currentIndex = AppPreferences.myRole == roleSupported ? 1 : 0;
   Timer? _aiStatusTimer;
 
   @override
@@ -71,6 +74,11 @@ class _MainScreenState extends ConsumerState<MainScreen>
       if (next == null) return;
       setState(() => _currentIndex = next);
       ref.read(mainTabRequestProvider.notifier).handled();
+    });
+    ref.listen<String>(myRoleProvider, (prev, next) {
+      if (next == roleSupported && prev != roleSupported) {
+        setState(() => _currentIndex = 1);
+      }
     });
     final isOffline = ref.watch(isOfflineProvider);
     final aiConfigured = ref.watch(aiConfiguredProvider);

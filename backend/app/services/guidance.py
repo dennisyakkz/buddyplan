@@ -748,7 +748,9 @@ def task_manager_ids(db: Session, person_id: int) -> list[int]:
     rows = db.query(TaskManager.manager_person_id).filter(
         TaskManager.owner_person_id == person_id, TaskManager.manager_person_id != person_id
     )
-    return sorted({r[0] for r in rows})
+    from app.services.roles import extra_manager_ids
+
+    return sorted(({r[0] for r in rows} | set(extra_manager_ids(db, person_id))) - {person_id})
 
 
 def receivers(db: Session, person_id: int, moment: datetime) -> list[int]:
@@ -1110,6 +1112,10 @@ def visible_person_ids(db: Session, user, wall_tablet: bool) -> list[int]:
     if wall_tablet or getattr(user, "is_admin", False):
         return [p.id for p in persons]
     managed = {r[0] for r in db.query(TaskManager.owner_person_id).filter(TaskManager.manager_person_id == user.id)}
+    from app.services import roles
+
+    if roles.role_of(user) == roles.CAREGIVER:  # REQ-BE-026
+        managed |= set(roles.supported_ids(db))
     return [p.id for p in persons if p.id == user.id or p.id in managed]
 
 

@@ -23,10 +23,12 @@ class PersonsNotifier extends Notifier<PersonsState> {
     state = PersonsState(persons: state.persons, isLoading: true);
     try {
       final raw = await ApiClient.instance.fetchPersons();
-      final persons = raw
-          .map((e) => Person.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final persons =
+          raw.map((e) => Person.fromJson(e as Map<String, dynamic>)).toList();
       state = PersonsState(persons: persons);
+      for (final p in persons.where((p) => p.isMe)) {
+        await AppPreferences.setMe(p.id, p.role); // REQ-MOB-090
+      }
     } catch (e) {
       if (state.persons.isNotEmpty) {
         state = PersonsState(persons: state.persons);
