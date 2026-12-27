@@ -298,6 +298,22 @@ async function loadUser() {
     renderFeeds(userData.feeds || []);
 
     document.getElementById("tasks-enabled").checked = !!userData.tasks_enabled;
+    document.getElementById("user-role").value = userData.role || "other";
+    applyRole();
+}
+
+// REQ-BE-026: every caregiver manages every supported person, so their lists are not used
+function isSupported() {
+    return (userData.role || "other") === "supported";
+}
+
+function applyRole() {
+    const supported = isSupported();
+    document.querySelectorAll(".supported-only").forEach(el => el.classList.toggle("hidden", !supported));
+    document.querySelectorAll(".not-supported").forEach(el => el.classList.toggle("hidden", supported));
+    const enabled = document.getElementById("tasks-enabled");
+    enabled.disabled = supported;
+    if (supported) enabled.checked = true;
 }
 
 function renderUserChecks(containerId, selectedIds) {
@@ -331,15 +347,19 @@ async function loadManagers() {
 function updateApprovalSlider() {
     const approval = document.getElementById("task-approval");
     const hint = document.getElementById("task-approval-hint");
-    const approvers = Array.from(document.querySelectorAll("#task-managers-list input[type=checkbox]:checked"))
-        .map(i => parseInt(i.value))
-        .filter(id => id !== USER_ID);
+    const approvers = isSupported()
+        ? allUsers.filter(u => u.role === "caregiver" && u.id !== USER_ID).map(u => u.id)
+        : Array.from(document.querySelectorAll("#task-managers-list input[type=checkbox]:checked"))
+            .map(i => parseInt(i.value))
+            .filter(id => id !== USER_ID);
     const possible = approvers.length > 0;
     approval.disabled = !possible;
     if (!possible) approval.checked = false;
     hint.textContent = possible
         ? "Een andere beheerder moet een afgemelde taak eerst bevestigen."
-        : "Kies eerst een andere beheerder van de taken";
+        : isSupported()
+            ? "Maak eerst iemand ouder / begeleider"
+            : "Kies eerst een andere beheerder van de taken";
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -358,7 +378,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
     } else {
-        userData = { has_password: false, feeds: [], tasks_enabled: false, task_manager_ids: [], agenda_manager_ids: [] };
+        userData = { has_password: false, feeds: [], tasks_enabled: false, task_manager_ids: [], agenda_manager_ids: [], role: "other" };
         document.getElementById("user-title").textContent = "Nieuwe gebruiker";
         renderUserProfileColorSwatches("blauw");
         togglePasswordFields();
@@ -375,6 +395,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const password = document.getElementById("user-password").value;
         const passwordConfirm = document.getElementById("user-password-confirm").value;
         const profileColor = document.getElementById("user-profile-color").value;
+        const role = document.getElementById("user-role").value;
 
         if (!username || !name) return;
 
@@ -387,6 +408,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             password: password || null,
             password_confirm: passwordConfirm || null,
             profile_color: profileColor || "blauw",
+            role,
         };
 
         try {
@@ -399,6 +421,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             document.getElementById("user-password").value = "";
             document.getElementById("user-password-confirm").value = "";
             await loadUser();
+            await loadManagers();
             showToast("Opgeslagen", "success", 5000);
         } catch (err) {
             showToast(escapeHtml(err.message || "Opslaan mislukt"), "error", 5000);

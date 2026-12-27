@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Om een foto te maken van een artikel op een boodschappenlijst.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Om een foto te kiezen voor een artikel op een boodschappenlijst.</string>
 </dict>
 </plist>

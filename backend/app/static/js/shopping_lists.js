@@ -1,0 +1,284 @@
+// Shopping lists on the website (REQ-BE-197): lists by store, favourites first; items with
+// suggestions of earlier products (REQ-BE-195) and uploaded photos (REQ-BE-194).
+let stores = [];
+let lists = [];
+let current = null; // the list being edited: {id, name, store, favourite, items, tasks}
+let photoTarget = null; // index of the item that gets the next uploaded photo
+let suggestTimer = null;
+
+const storeName = (id) => (stores.find((s) => s.id === id) || {}).name || id;
+
+document.addEventListener("DOMContentLoaded", async () => {
+    try {
+        stores = await api("/api/shopping/stores");
+        await loadLists();
+    } catch (err) {
+        document.getElementById("shop-lists").textContent = `Laden mislukt: ${err.message}`;
+    }
+    document.getElementById("btn-new-list").addEventListener("click", newListDialog);
+    document.getElementById("btn-add-item").addEventListener("click", () => addItem({ name: newItemInput().value }));
+    newItemInput().addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            addItem({ name: newItemInput().value });
+        }
+    });
+    newItemInput().addEventListener("input", () => {
+        clearTimeout(suggestTimer);
+        suggestTimer = setTimeout(loadSuggestions, 200);
+    });
+    document.getElementById("btn-save-list").addEventListener("click", saveList);
+    document.getElementById("btn-copy-list").addEventListener("click", copyList);
+    document.getElementById("btn-delete-list").addEventListener("click", deleteList);
+    document.getElementById("shop-photo-file").addEventListener("change", uploadPhoto);
+    document.getElementById("shop-items").addEventListener("click", onItemClick);
+    document.getElementById("shop-items").addEventListener("change", onItemChange);
+    document.getElementById("shop-lists").addEventListener("click", (e) => {
+        const card = e.target.closest("[data-list]");
+        if (card) openList(parseInt(card.dataset.list));
+    });
+});
+
+function newItemInput() {
+    return document.getElementById("shop-new-item");
+}
+
+async function loadLists() {
+    lists = await api("/api/shopping/lists");
+    const el = document.getElementById("shop-lists");
+    if (!lists.length) {
+        el.innerHTML = '<p class="hint">Nog geen lijsten. Maak er een met \'Nieuwe lijst\'.</p>';
+        return;
+    }
+    const favourites = lists.filter((l) => l.favourite);
+    const groups = favourites.length ? [["Favorieten", favourites]] : [];
+    for (const store of stores) {
+        const own = lists.filter((l) => !l.favourite && l.store === store.id);
+        if (own.length) groups.push([store.name, own]);
+    }
+    el.innerHTML = groups.map(([title, items]) => `
+        <h2 class="section-title">${escapeHtml(title)}</h2>
+        ${items.map((l) => `
+            <button type="button" class="shop-card${current && current.id === l.id ? " active" : ""}" data-list="${l.id}">
+                <span class="shop-card-name">${l.favourite ? '<span class="material-symbols-rounded bp-icon-inline">star</span>' : ""}${escapeHtml(l.name)}</span>
+                <span class="shop-card-meta">${escapeHtml(l.store_name)} · ${l.item_count} ${l.item_count === 1 ? "artikel" : "artikelen"}${l.tasks.length ? ` · ${l.tasks.length} ${l.tasks.length === 1 ? "taak" : "taken"}` : ""}</span>
+            </button>`).join("")}
+    `).join("");
+}
+
+function newListDialog() {
+    showModal(`
+        <h2>Nieuwe lijst</h2>
+        <form id="new-list-form">
+            <div class="form-group">
+                <label for="new-list-store">Winkel</label>
+                <select id="new-list-store">${stores.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("")}</select>
+            </div>
+            <div class="form-group">
+                <label for="new-list-name">Naam</label>
+                <input type="text" id="new-list-name" maxlength="60" required>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="hideModal()">Annuleren</button>
+                <button type="submit" class="btn btn-primary">Maken</button>
+            </div>
+        </form>`);
+    document.getElementById("new-list-name").focus();
+    document.getElementById("new-list-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+            const created = await api("/api/shopping/lists", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: document.getElementById("new-list-name").value,
+                    store: document.getElementById("new-list-store").value,
+                }),
+            });
+            hideModal();
+            current = created;
+            await loadLists();
+            renderEditor();
+        } catch (err) {
+            showToast(escapeHtml(err.message), "error", 5000);
+        }
+    });
+}
+
+async function openList(id) {
+    current = await api(`/api/shopping/lists/${id}`);
+    await loadLists();
+    renderEditor();
+}
+
+function renderEditor() {
+    const editor = document.getElementById("shop-editor");
+    editor.classList.toggle("hidden", !current);
+    if (!current) return;
+    document.getElementById("shop-name").value = current.name;
+    document.getElementById("shop-favourite").checked = !!current.favourite;
+    document.getElementById("shop-store").textContent = `Winkel: ${storeName(current.store)}`;
+    document.getElementById("shop-tasks").textContent = current.tasks.length
+        ? `Hoort bij: ${current.tasks.map((t) => `${t.title} (${t.person_name || "?"}${t.anchor_date ? `, ${t.anchor_date}` : ""})`).join(", ")}`
+        : "Hoort nog bij geen taak.";
+    renderItems();
+}
+
+function renderItems() {
+    const el = document.getElementById("shop-items");
+    if (!current.items.length) {
+        el.innerHTML = '<li class="hint">Nog geen artikelen.</li>';
+        return;
+    }
+    el.innerHTML = current.items.map((item, i) => `
+        <li class="shop-item" data-index="${i}">
+            <button type="button" class="shop-photo" data-action="photo" title="Foto uploaden">
+                ${item.photo_url ? `<img src="${escapeHtml(item.photo_url)}" alt="">` : '<span class="material-symbols-rounded">add_a_photo</span>'}
+            </button>
+            <input type="text" class="shop-item-name" data-field="name" maxlength="80" value="${escapeHtml(item.name)}">
+            <input type="number" class="shop-item-qty" data-field="quantity" min="1" max="99" value="${item.quantity}">
+            <input type="text" class="shop-item-note" data-field="note" maxlength="120" placeholder="Opmerking" value="${escapeHtml(item.note || "")}">
+            <span class="shop-item-actions">
+                ${item.photo_url ? '<button type="button" class="btn-icon" data-action="nophoto" title="Foto verwijderen"><span class="material-symbols-rounded">hide_image</span></button>' : ""}
+                <button type="button" class="btn-icon" data-action="up" title="Omhoog"${i === 0 ? " disabled" : ""}><span class="material-symbols-rounded">arrow_upward</span></button>
+                <button type="button" class="btn-icon" data-action="down" title="Omlaag"${i === current.items.length - 1 ? " disabled" : ""}><span class="material-symbols-rounded">arrow_downward</span></button>
+                <button type="button" class="btn-icon" data-action="remove" title="Verwijderen"><span class="material-symbols-rounded">delete</span></button>
+            </span>
+        </li>`).join("");
+}
+
+function onItemClick(e) {
+    const button = e.target.closest("[data-action]");
+    if (!button) return;
+    const i = parseInt(button.closest("[data-index]").dataset.index);
+    const items = current.items;
+    switch (button.dataset.action) {
+        case "photo":
+            photoTarget = i;
+            document.getElementById("shop-photo-file").click();
+            return;
+        case "nophoto":
+            items[i] = { ...items[i], photo_id: null, photo_url: null };
+            break;
+        case "up":
+            [items[i - 1], items[i]] = [items[i], items[i - 1]];
+            break;
+        case "down":
+            [items[i + 1], items[i]] = [items[i], items[i + 1]];
+            break;
+        case "remove":
+            items.splice(i, 1);
+            break;
+    }
+    renderItems();
+}
+
+function onItemChange(e) {
+    const field = e.target.dataset.field;
+    if (!field) return;
+    const i = parseInt(e.target.closest("[data-index]").dataset.index);
+    current.items[i][field] = field === "quantity" ? parseInt(e.target.value) || 1 : e.target.value;
+}
+
+function addItem({ name, photo_id = null, photo_url = null }) {
+    name = (name || "").trim();
+    if (!name || !current) return;
+    current.items.push({ id: null, name, quantity: 1, note: "", photo_id, photo_url });
+    newItemInput().value = "";
+    hideSuggestions();
+    renderItems();
+}
+
+async function loadSuggestions() {
+    const text = newItemInput().value.trim();
+    if (!current || text.length < 2) return hideSuggestions();
+    try {
+        const found = await api(`/api/shopping/suggestions?store=${encodeURIComponent(current.store)}&q=${encodeURIComponent(text)}`);
+        const el = document.getElementById("shop-suggestions");
+        if (!found.length) return hideSuggestions();
+        el.innerHTML = found.map((s, i) => `
+            <button type="button" class="shop-suggestion" data-i="${i}">
+                ${s.photo_url ? `<img src="${escapeHtml(s.photo_url)}" alt="">` : '<span class="material-symbols-rounded">shopping_basket</span>'}
+                ${escapeHtml(s.name)}
+            </button>`).join("");
+        el.classList.remove("hidden");
+        el.onclick = (e) => {
+            const b = e.target.closest("[data-i]");
+            if (b) addItem(found[parseInt(b.dataset.i)]);
+        };
+    } catch (_err) {
+        hideSuggestions();
+    }
+}
+
+function hideSuggestions() {
+    document.getElementById("shop-suggestions").classList.add("hidden");
+}
+
+async function uploadPhoto(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file || photoTarget === null) return;
+    const form = new FormData();
+    form.append("store", current.store);
+    form.append("file", file);
+    try {
+        const res = await fetch("/api/shopping/photos", { method: "POST", body: form });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.detail || "Uploaden mislukt");
+        current.items[photoTarget] = { ...current.items[photoTarget], photo_id: body.id, photo_url: body.url };
+        renderItems();
+    } catch (err) {
+        showToast(escapeHtml(err.message), "error", 5000);
+    }
+}
+
+async function saveList() {
+    try {
+        current = await api(`/api/shopping/lists/${current.id}`, {
+            method: "PUT",
+            body: JSON.stringify({
+                name: document.getElementById("shop-name").value,
+                favourite: document.getElementById("shop-favourite").checked,
+                items: current.items.map(({ id, name, quantity, note, photo_id }) => ({ id, name, quantity, note, photo_id })),
+            }),
+        });
+        await loadLists();
+        renderEditor();
+        showToast("Opgeslagen", "success", 3000);
+    } catch (err) {
+        showToast(escapeHtml(err.message), "error", 5000);
+    }
+}
+
+async function copyList() {
+    try {
+        current = await api(`/api/shopping/lists/${current.id}/copy`, { method: "POST" });
+        await loadLists();
+        renderEditor();
+        showToast("Gekopieerd", "success", 3000);
+    } catch (err) {
+        showToast(escapeHtml(err.message), "error", 5000);
+    }
+}
+
+function deleteList() {
+    showModal(`
+        <h2>Lijst verwijderen?</h2>
+        <p>'${escapeHtml(current.name)}' wordt verwijderd.</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="hideModal()">Annuleren</button>
+            <button type="button" class="btn btn-danger" id="btn-confirm-delete">Verwijderen</button>
+        </div>`);
+    document.getElementById("btn-confirm-delete").addEventListener("click", async () => {
+        try {
+            await api(`/api/shopping/lists/${current.id}`, { method: "DELETE" });
+            hideModal();
+            current = null;
+            renderEditor();
+            await loadLists();
+        } catch (err) {
+            hideModal();
+            showToast(escapeHtml(err.message), "error", 5000);
+        }
+    });
+}

@@ -5,7 +5,8 @@ class CachedTasks extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
-  TextColumn get icon => text().withDefault(const Constant('md:check_circle'))();
+  TextColumn get icon =>
+      text().withDefault(const Constant('md:check_circle'))();
   IntColumn get personId => integer().nullable()();
   TextColumn get dateIso => text()();
   BoolColumn get completed => boolean().withDefault(const Constant(false))();
@@ -13,6 +14,10 @@ class CachedTasks extends Table {
       boolean().withDefault(const Constant(false))();
   BoolColumn get needsApproval =>
       boolean().withDefault(const Constant(false))();
+  // Shopping tasks (REQ-MOB-093, REQ-MOB-096)
+  IntColumn get shoppingListId => integer().nullable()();
+  IntColumn get shoppingOpen => integer().nullable()();
+  IntColumn get createdById => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {cacheKey};
@@ -35,9 +40,7 @@ class PendingMutations extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get type => text()();
   TextColumn get payload => text()();
-  DateTimeColumn get createdAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
-  TextColumn get status =>
-      text().withDefault(const Constant('pending'))();
+  TextColumn get status => text().withDefault(const Constant('pending'))();
 }

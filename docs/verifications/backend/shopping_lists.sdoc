@@ -16,7 +16,7 @@ UID: VER-BE-123
 METHOD: Test
 TITLE: Shopping list
 STATEMENT: >>>
-Lists with 1 to 30 items are created, changed, copied and deleted by caregivers and others, not by a supported person; limits and a duplicate name per store are refused with a Dutch message; favourites come first; a list on a task cannot be deleted.
+Lists with up to 30 items are created, changed, copied and deleted by caregivers and others, not by a supported person; limits and a duplicate name per store are refused with a Dutch message; favourites come first; a list on a task cannot be deleted.
 <<<
 TEST: >>>
 backend/tests/test_shopping_lists.py: test_list_crud, test_list_limits, test_supported_cannot_edit_lists, test_favourites_first, test_attached_list_not_deleted

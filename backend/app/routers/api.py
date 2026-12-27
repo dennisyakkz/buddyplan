@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.icons import load_icons
 from app.models import PersonCalendarFeed, TaskCompletion
+from app.services import roles, shopping
 from app.services.agenda_display import shown_title
 from app.services.color_palette import normalize_stored_color
 from app.services.current_user import get_current_user, is_wall_tablet, require_admin
@@ -83,6 +84,7 @@ def app_get_users(current_user=Depends(get_current_user), db: Session = Depends(
             "name": u.name,
             "profile_color": _profile_color_for(u),
             "can_manage_tasks": svc.can_manage_tasks(u.id, current_user.id),
+            "role": roles.role_of(u),  # REQ-BE-027
         }
         for u in users
     ]
@@ -107,6 +109,7 @@ def mobile_persons(current_user=Depends(get_current_user), db: Session = Depends
             "is_me": p.id == current_user.id,
             "profile_color": _profile_color_for(p),
             "can_manage_agenda": svc.can_manage_agenda(p.id, current_user.id),
+            "role": roles.role_of(p),  # REQ-BE-027
         }
         for p in persons
     ]
@@ -199,6 +202,7 @@ def mobile_tasks(
                     "date": cursor.isoformat(),
                     "completed": (t.id, cursor) in completions,
                     **task_approval.occurrence_fields(t, cursor, waiting, approval_active),
+                    **shopping.occurrence_fields(db, t, cursor),  # REQ-BE-192
                 }
             )
         cursor += _td(days=1)
@@ -240,6 +244,7 @@ class TaskCreate(BaseModel):
     anchor_date: str
     end_date: str | None = None
     sort_order: int = 0
+    shopping_list_id: int | None = None  # REQ-BE-191
 
 
 class TaskUpdate(TaskCreate):
@@ -336,6 +341,7 @@ class AdminUserCreate(BaseModel):
     password: str | None = None
     password_confirm: str | None = None
     profile_color: str | None = None
+    role: str | None = None  # REQ-BE-025; None keeps the current role ('Overig' for a new person)
 
 
 class AdminUserUpdate(AdminUserCreate):
@@ -380,6 +386,12 @@ def _task_payload(data: TaskCreate | TaskUpdate) -> dict:
         "end_date": _parse_date(data.end_date),
         "sort_order": data.sort_order,
     }
+
+
+def _check_shopping_list(db: Session, list_id: int | None) -> int | None:
+    if list_id is not None and shopping.get_list(db, list_id) is None:
+        raise HTTPException(400, "Boodschappenlijst niet gevonden")
+    return list_id
 
 
 def _agenda_payload(data: AgendaCreate) -> dict:
@@ -492,6 +504,8 @@ def create_task(
         raise HTTPException(403, "Geen rechten om taken te beheren voor deze gebruiker")
     payload = _task_payload(data)
     payload["person_id"] = person_id
+    payload["created_by_id"] = user.id  # REQ-BE-191
+    payload["shopping_list_id"] = _check_shopping_list(db, data.shopping_list_id)
     task = TaskService(db).create(payload)
     return TaskService(db).task_to_dict(task)
 
@@ -539,7 +553,10 @@ def update_task(task_id: int, data: TaskUpdate, user=Depends(get_current_user), 
         raise HTTPException(404, "Taak niet gevonden")
     if existing.person_id is None or not PersonService(db).can_manage_tasks(existing.person_id, user.id):
         raise HTTPException(403, "Geen rechten om taken te beheren voor deze gebruiker")
-    task = TaskService(db).update(task_id, _task_payload(data))
+    payload = _task_payload(data)
+    if "shopping_list_id" in data.model_fields_set:  # older apps don't send it; keep the list then
+        payload["shopping_list_id"] = _check_shopping_list(db, data.shopping_list_id)
+    task = TaskService(db).update(task_id, payload)
     if not task:
         raise HTTPException(404, "Taak niet gevonden")
     return TaskService(db).task_to_dict(task)
@@ -984,6 +1001,8 @@ def admin_create_user(data: AdminUserCreate, _admin=Depends(require_admin), db: 
         if data.password != data.password_confirm:
             raise HTTPException(400, "Wachtwoorden komen niet overeen")
 
+    if data.role is not None and data.role not in roles.ROLES:
+        raise HTTPException(400, roles.BAD_ROLE)
     service = PersonService(db)
     _ensure_name_available(service, data.name.strip())
     # create Person with display name
@@ -1004,6 +1023,8 @@ def admin_create_user(data: AdminUserCreate, _admin=Depends(require_admin), db: 
         raise HTTPException(400, "Username of e-mail bestaat al") from None
     # set login
     service.update(person.id, data.name.strip(), data.can_login, data.password)
+    if data.role is not None:
+        roles.set_role(db, service.get(person.id), data.role)
     return service.person_to_dict(service.get(person.id))
 
 
@@ -1018,6 +1039,8 @@ def admin_update_user(
         raise HTTPException(400, "Username is verplicht")
     if not data.name.strip():
         raise HTTPException(400, "Naam is verplicht")
+    if data.role is not None and data.role not in roles.ROLES:
+        raise HTTPException(400, roles.BAD_ROLE)
     service = PersonService(db)
     person = service.get(user_id)
     if not person:
@@ -1043,7 +1066,9 @@ def admin_update_user(
             raise HTTPException(400, "Wachtwoorden komen niet overeen")
         password = data.password
     updated = service.update(user_id, data.name.strip(), data.can_login, password)
-    return service.person_to_dict(updated)
+    if data.role is not None:
+        roles.set_role(db, updated, data.role)
+    return service.person_to_dict(service.get(user_id))
 
 
 @router.put("/admin/users/{user_id}/task-managers")
@@ -1059,10 +1084,15 @@ def admin_update_task_managers(
         raise HTTPException(404, "Gebruiker niet gevonden")
     from app.services import task_approval
 
+    supported = roles.role_of(person) == roles.SUPPORTED
+    if supported:  # REQ-BE-026: always tasks; caregivers count as managers
+        data.tasks_enabled = True
     if data.approval_required and not data.tasks_enabled:
         raise HTTPException(400, task_approval.NO_APPROVER_MESSAGE)
     if data.approval_required:
         approvers = {int(i) for i in data.manager_ids} - {user_id}
+        if supported:
+            approvers |= set(roles.caregiver_ids(db)) - {user_id}
         if not approvers:
             raise HTTPException(400, task_approval.NO_APPROVER_MESSAGE)
     service.set_tasks_enabled(user_id, data.tasks_enabled)

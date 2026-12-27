@@ -7,12 +7,14 @@ class TaskUser {
   final String name;
   final String profileColor;
   final bool canManageTasks;
+  final String role;
 
   const TaskUser({
     required this.id,
     required this.name,
     required this.profileColor,
     this.canManageTasks = false,
+    this.role = 'other',
   });
 
   factory TaskUser.fromJson(Map<String, dynamic> json) {
@@ -21,6 +23,7 @@ class TaskUser {
       name: json['name'] as String,
       profileColor: (json['profile_color'] as String?) ?? 'teal',
       canManageTasks: (json['can_manage_tasks'] as bool?) ?? false,
+      role: (json['role'] as String?) ?? 'other',
     );
   }
 }
@@ -45,9 +48,8 @@ class TaskUsersNotifier extends Notifier<TaskUsersState> {
     state = TaskUsersState(users: state.users, isLoading: true);
     try {
       final raw = await ApiClient.instance.fetchAppUsers();
-      final users = raw
-          .map((e) => TaskUser.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final users =
+          raw.map((e) => TaskUser.fromJson(e as Map<String, dynamic>)).toList();
       state = TaskUsersState(users: users);
     } catch (e) {
       if (state.users.isNotEmpty) {

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+{# Shopping lists on the website (REQ-BE-197) #}
+<div class="page-header">
+    <h1>Boodschappenlijsten</h1>
+    <button class="btn btn-primary" type="button" id="btn-new-list">Nieuwe lijst</button>
+</div>
+
+<div class="shop-layout">
+    <section class="settings-section shop-lists">
+        <div id="shop-lists">Laden…</div>
+    </section>
+
+    <section class="settings-section shop-editor hidden" id="shop-editor">
+        <div class="shop-editor-head">
+            <div class="form-group shop-name">
+                <label for="shop-name">Naam</label>
+                <input type="text" id="shop-name" maxlength="60">
+            </div>
+            <label class="shop-fav"><input type="checkbox" id="shop-favourite"> Favoriet</label>
+        </div>
+        <p class="hint" id="shop-store"></p>
+        <p class="hint" id="shop-tasks"></p>
+
+        <ol id="shop-items" class="shop-items"></ol>
+
+        <div class="shop-add">
+            <input type="text" id="shop-new-item" maxlength="80" placeholder="Artikel toevoegen" autocomplete="off">
+            <button class="btn btn-secondary" type="button" id="btn-add-item">Toevoegen</button>
+            <div id="shop-suggestions" class="shop-suggestions hidden"></div>
+        </div>
+        <p class="hint">Een foto van de website van de winkel kies je in de app; hier kun je een foto uploaden.</p>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="button" id="btn-save-list">Opslaan</button>
+            <button class="btn btn-secondary" type="button" id="btn-copy-list">Kopiëren</button>
+            <button class="btn btn-danger" type="button" id="btn-delete-list">Verwijderen</button>
+        </div>
+        <input type="file" id="shop-photo-file" accept="image/jpeg,image/png,image/webp" class="hidden">
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/shopping_lists.js') }}"></script>
+{% endblock %}

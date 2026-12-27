@@ -82,6 +82,24 @@ class $CachedTasksTable extends CachedTasks
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("needs_approval" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _shoppingListIdMeta =
+      const VerificationMeta('shoppingListId');
+  @override
+  late final GeneratedColumn<int> shoppingListId = GeneratedColumn<int>(
+      'shopping_list_id', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _shoppingOpenMeta =
+      const VerificationMeta('shoppingOpen');
+  @override
+  late final GeneratedColumn<int> shoppingOpen = GeneratedColumn<int>(
+      'shopping_open', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _createdByIdMeta =
+      const VerificationMeta('createdById');
+  @override
+  late final GeneratedColumn<int> createdById = GeneratedColumn<int>(
+      'created_by_id', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         cacheKey,
@@ -93,7 +111,10 @@ class $CachedTasksTable extends CachedTasks
         dateIso,
         completed,
         waitingForApproval,
-        needsApproval
+        needsApproval,
+        shoppingListId,
+        shoppingOpen,
+        createdById
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -158,6 +179,24 @@ class $CachedTasksTable extends CachedTasks
           needsApproval.isAcceptableOrUnknown(
               data['needs_approval']!, _needsApprovalMeta));
     }
+    if (data.containsKey('shopping_list_id')) {
+      context.handle(
+          _shoppingListIdMeta,
+          shoppingListId.isAcceptableOrUnknown(
+              data['shopping_list_id']!, _shoppingListIdMeta));
+    }
+    if (data.containsKey('shopping_open')) {
+      context.handle(
+          _shoppingOpenMeta,
+          shoppingOpen.isAcceptableOrUnknown(
+              data['shopping_open']!, _shoppingOpenMeta));
+    }
+    if (data.containsKey('created_by_id')) {
+      context.handle(
+          _createdByIdMeta,
+          createdById.isAcceptableOrUnknown(
+              data['created_by_id']!, _createdByIdMeta));
+    }
     return context;
   }
 
@@ -187,6 +226,12 @@ class $CachedTasksTable extends CachedTasks
           DriftSqlType.bool, data['${effectivePrefix}waiting_for_approval'])!,
       needsApproval: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}needs_approval'])!,
+      shoppingListId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}shopping_list_id']),
+      shoppingOpen: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}shopping_open']),
+      createdById: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}created_by_id']),
     );
   }
 
@@ -207,6 +252,9 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
   final bool completed;
   final bool waitingForApproval;
   final bool needsApproval;
+  final int? shoppingListId;
+  final int? shoppingOpen;
+  final int? createdById;
   const CachedTask(
       {required this.cacheKey,
       required this.id,
@@ -217,7 +265,10 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       required this.dateIso,
       required this.completed,
       required this.waitingForApproval,
-      required this.needsApproval});
+      required this.needsApproval,
+      this.shoppingListId,
+      this.shoppingOpen,
+      this.createdById});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -233,6 +284,15 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
     map['completed'] = Variable<bool>(completed);
     map['waiting_for_approval'] = Variable<bool>(waitingForApproval);
     map['needs_approval'] = Variable<bool>(needsApproval);
+    if (!nullToAbsent || shoppingListId != null) {
+      map['shopping_list_id'] = Variable<int>(shoppingListId);
+    }
+    if (!nullToAbsent || shoppingOpen != null) {
+      map['shopping_open'] = Variable<int>(shoppingOpen);
+    }
+    if (!nullToAbsent || createdById != null) {
+      map['created_by_id'] = Variable<int>(createdById);
+    }
     return map;
   }
 
@@ -250,6 +310,15 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       completed: Value(completed),
       waitingForApproval: Value(waitingForApproval),
       needsApproval: Value(needsApproval),
+      shoppingListId: shoppingListId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shoppingListId),
+      shoppingOpen: shoppingOpen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shoppingOpen),
+      createdById: createdById == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdById),
     );
   }
 
@@ -267,6 +336,9 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       completed: serializer.fromJson<bool>(json['completed']),
       waitingForApproval: serializer.fromJson<bool>(json['waitingForApproval']),
       needsApproval: serializer.fromJson<bool>(json['needsApproval']),
+      shoppingListId: serializer.fromJson<int?>(json['shoppingListId']),
+      shoppingOpen: serializer.fromJson<int?>(json['shoppingOpen']),
+      createdById: serializer.fromJson<int?>(json['createdById']),
     );
   }
   @override
@@ -283,6 +355,9 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       'completed': serializer.toJson<bool>(completed),
       'waitingForApproval': serializer.toJson<bool>(waitingForApproval),
       'needsApproval': serializer.toJson<bool>(needsApproval),
+      'shoppingListId': serializer.toJson<int?>(shoppingListId),
+      'shoppingOpen': serializer.toJson<int?>(shoppingOpen),
+      'createdById': serializer.toJson<int?>(createdById),
     };
   }
 
@@ -296,7 +371,10 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
           String? dateIso,
           bool? completed,
           bool? waitingForApproval,
-          bool? needsApproval}) =>
+          bool? needsApproval,
+          Value<int?> shoppingListId = const Value.absent(),
+          Value<int?> shoppingOpen = const Value.absent(),
+          Value<int?> createdById = const Value.absent()}) =>
       CachedTask(
         cacheKey: cacheKey ?? this.cacheKey,
         id: id ?? this.id,
@@ -308,6 +386,11 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
         completed: completed ?? this.completed,
         waitingForApproval: waitingForApproval ?? this.waitingForApproval,
         needsApproval: needsApproval ?? this.needsApproval,
+        shoppingListId:
+            shoppingListId.present ? shoppingListId.value : this.shoppingListId,
+        shoppingOpen:
+            shoppingOpen.present ? shoppingOpen.value : this.shoppingOpen,
+        createdById: createdById.present ? createdById.value : this.createdById,
       );
   CachedTask copyWithCompanion(CachedTasksCompanion data) {
     return CachedTask(
@@ -326,6 +409,14 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
       needsApproval: data.needsApproval.present
           ? data.needsApproval.value
           : this.needsApproval,
+      shoppingListId: data.shoppingListId.present
+          ? data.shoppingListId.value
+          : this.shoppingListId,
+      shoppingOpen: data.shoppingOpen.present
+          ? data.shoppingOpen.value
+          : this.shoppingOpen,
+      createdById:
+          data.createdById.present ? data.createdById.value : this.createdById,
     );
   }
 
@@ -341,14 +432,29 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
           ..write('dateIso: $dateIso, ')
           ..write('completed: $completed, ')
           ..write('waitingForApproval: $waitingForApproval, ')
-          ..write('needsApproval: $needsApproval')
+          ..write('needsApproval: $needsApproval, ')
+          ..write('shoppingListId: $shoppingListId, ')
+          ..write('shoppingOpen: $shoppingOpen, ')
+          ..write('createdById: $createdById')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(cacheKey, id, title, description, icon,
-      personId, dateIso, completed, waitingForApproval, needsApproval);
+  int get hashCode => Object.hash(
+      cacheKey,
+      id,
+      title,
+      description,
+      icon,
+      personId,
+      dateIso,
+      completed,
+      waitingForApproval,
+      needsApproval,
+      shoppingListId,
+      shoppingOpen,
+      createdById);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -362,7 +468,10 @@ class CachedTask extends DataClass implements Insertable<CachedTask> {
           other.dateIso == this.dateIso &&
           other.completed == this.completed &&
           other.waitingForApproval == this.waitingForApproval &&
-          other.needsApproval == this.needsApproval);
+          other.needsApproval == this.needsApproval &&
+          other.shoppingListId == this.shoppingListId &&
+          other.shoppingOpen == this.shoppingOpen &&
+          other.createdById == this.createdById);
 }
 
 class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
@@ -376,6 +485,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
   final Value<bool> completed;
   final Value<bool> waitingForApproval;
   final Value<bool> needsApproval;
+  final Value<int?> shoppingListId;
+  final Value<int?> shoppingOpen;
+  final Value<int?> createdById;
   final Value<int> rowid;
   const CachedTasksCompanion({
     this.cacheKey = const Value.absent(),
@@ -388,6 +500,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     this.completed = const Value.absent(),
     this.waitingForApproval = const Value.absent(),
     this.needsApproval = const Value.absent(),
+    this.shoppingListId = const Value.absent(),
+    this.shoppingOpen = const Value.absent(),
+    this.createdById = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CachedTasksCompanion.insert({
@@ -401,6 +516,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     this.completed = const Value.absent(),
     this.waitingForApproval = const Value.absent(),
     this.needsApproval = const Value.absent(),
+    this.shoppingListId = const Value.absent(),
+    this.shoppingOpen = const Value.absent(),
+    this.createdById = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : cacheKey = Value(cacheKey),
         id = Value(id),
@@ -417,6 +535,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     Expression<bool>? completed,
     Expression<bool>? waitingForApproval,
     Expression<bool>? needsApproval,
+    Expression<int>? shoppingListId,
+    Expression<int>? shoppingOpen,
+    Expression<int>? createdById,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -431,6 +552,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
       if (waitingForApproval != null)
         'waiting_for_approval': waitingForApproval,
       if (needsApproval != null) 'needs_approval': needsApproval,
+      if (shoppingListId != null) 'shopping_list_id': shoppingListId,
+      if (shoppingOpen != null) 'shopping_open': shoppingOpen,
+      if (createdById != null) 'created_by_id': createdById,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -446,6 +570,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
       Value<bool>? completed,
       Value<bool>? waitingForApproval,
       Value<bool>? needsApproval,
+      Value<int?>? shoppingListId,
+      Value<int?>? shoppingOpen,
+      Value<int?>? createdById,
       Value<int>? rowid}) {
     return CachedTasksCompanion(
       cacheKey: cacheKey ?? this.cacheKey,
@@ -458,6 +585,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
       completed: completed ?? this.completed,
       waitingForApproval: waitingForApproval ?? this.waitingForApproval,
       needsApproval: needsApproval ?? this.needsApproval,
+      shoppingListId: shoppingListId ?? this.shoppingListId,
+      shoppingOpen: shoppingOpen ?? this.shoppingOpen,
+      createdById: createdById ?? this.createdById,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -495,6 +625,15 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
     if (needsApproval.present) {
       map['needs_approval'] = Variable<bool>(needsApproval.value);
     }
+    if (shoppingListId.present) {
+      map['shopping_list_id'] = Variable<int>(shoppingListId.value);
+    }
+    if (shoppingOpen.present) {
+      map['shopping_open'] = Variable<int>(shoppingOpen.value);
+    }
+    if (createdById.present) {
+      map['created_by_id'] = Variable<int>(createdById.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -514,6 +653,9 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
           ..write('completed: $completed, ')
           ..write('waitingForApproval: $waitingForApproval, ')
           ..write('needsApproval: $needsApproval, ')
+          ..write('shoppingListId: $shoppingListId, ')
+          ..write('shoppingOpen: $shoppingOpen, ')
+          ..write('createdById: $createdById, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1271,6 +1413,9 @@ typedef $$CachedTasksTableCreateCompanionBuilder = CachedTasksCompanion
   Value<bool> completed,
   Value<bool> waitingForApproval,
   Value<bool> needsApproval,
+  Value<int?> shoppingListId,
+  Value<int?> shoppingOpen,
+  Value<int?> createdById,
   Value<int> rowid,
 });
 typedef $$CachedTasksTableUpdateCompanionBuilder = CachedTasksCompanion
@@ -1285,6 +1430,9 @@ typedef $$CachedTasksTableUpdateCompanionBuilder = CachedTasksCompanion
   Value<bool> completed,
   Value<bool> waitingForApproval,
   Value<bool> needsApproval,
+  Value<int?> shoppingListId,
+  Value<int?> shoppingOpen,
+  Value<int?> createdById,
   Value<int> rowid,
 });
 
@@ -1327,6 +1475,16 @@ class $$CachedTasksTableFilterComposer
 
   ColumnFilters<bool> get needsApproval => $composableBuilder(
       column: $table.needsApproval, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get shoppingListId => $composableBuilder(
+      column: $table.shoppingListId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get shoppingOpen => $composableBuilder(
+      column: $table.shoppingOpen, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get createdById => $composableBuilder(
+      column: $table.createdById, builder: (column) => ColumnFilters(column));
 }
 
 class $$CachedTasksTableOrderingComposer
@@ -1369,6 +1527,17 @@ class $$CachedTasksTableOrderingComposer
   ColumnOrderings<bool> get needsApproval => $composableBuilder(
       column: $table.needsApproval,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get shoppingListId => $composableBuilder(
+      column: $table.shoppingListId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get shoppingOpen => $composableBuilder(
+      column: $table.shoppingOpen,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get createdById => $composableBuilder(
+      column: $table.createdById, builder: (column) => ColumnOrderings(column));
 }
 
 class $$CachedTasksTableAnnotationComposer
@@ -1409,6 +1578,15 @@ class $$CachedTasksTableAnnotationComposer
 
   GeneratedColumn<bool> get needsApproval => $composableBuilder(
       column: $table.needsApproval, builder: (column) => column);
+
+  GeneratedColumn<int> get shoppingListId => $composableBuilder(
+      column: $table.shoppingListId, builder: (column) => column);
+
+  GeneratedColumn<int> get shoppingOpen => $composableBuilder(
+      column: $table.shoppingOpen, builder: (column) => column);
+
+  GeneratedColumn<int> get createdById => $composableBuilder(
+      column: $table.createdById, builder: (column) => column);
 }
 
 class $$CachedTasksTableTableManager extends RootTableManager<
@@ -1447,6 +1625,9 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             Value<bool> completed = const Value.absent(),
             Value<bool> waitingForApproval = const Value.absent(),
             Value<bool> needsApproval = const Value.absent(),
+            Value<int?> shoppingListId = const Value.absent(),
+            Value<int?> shoppingOpen = const Value.absent(),
+            Value<int?> createdById = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               CachedTasksCompanion(
@@ -1460,6 +1641,9 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             completed: completed,
             waitingForApproval: waitingForApproval,
             needsApproval: needsApproval,
+            shoppingListId: shoppingListId,
+            shoppingOpen: shoppingOpen,
+            createdById: createdById,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -1473,6 +1657,9 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             Value<bool> completed = const Value.absent(),
             Value<bool> waitingForApproval = const Value.absent(),
             Value<bool> needsApproval = const Value.absent(),
+            Value<int?> shoppingListId = const Value.absent(),
+            Value<int?> shoppingOpen = const Value.absent(),
+            Value<int?> createdById = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               CachedTasksCompanion.insert(
@@ -1486,6 +1673,9 @@ class $$CachedTasksTableTableManager extends RootTableManager<
             completed: completed,
             waitingForApproval: waitingForApproval,
             needsApproval: needsApproval,
+            shoppingListId: shoppingListId,
+            shoppingOpen: shoppingOpen,
+            createdById: createdById,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

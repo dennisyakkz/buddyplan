@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shopping/shopping.dart';
 import '../models/task_item.dart';
 import '../ui/buddyplan_colors.dart';
 import '../ui/color_palette.dart';
@@ -80,32 +81,42 @@ class TaskTile extends StatelessWidget {
               ),
               subtitle: task.waitingForApproval && !completed
                   ? const _WaitingLabel()
-                  : task.description.isNotEmpty
-                  ? Text(
-                      task.description,
-                      style: TextStyle(
-                        color: subColor,
-                      ),
-                    )
-                  : null,
+                  : (task.isShopping && !completed && task.shoppingOpen != null)
+                      ? Row(
+                          children: [
+                            Icon(Icons.shopping_basket_outlined,
+                                size: 14, color: subColor),
+                            const SizedBox(width: 4),
+                            Text(openCountText(task.shoppingOpen!),
+                                style: TextStyle(color: subColor)),
+                          ],
+                        )
+                      : task.description.isNotEmpty
+                          ? Text(
+                              task.description,
+                              style: TextStyle(
+                                color: subColor,
+                              ),
+                            )
+                          : null,
               trailing: completed
                   ? Icon(Icons.check_circle, color: scheme.primary)
                   : task.waitingForApproval
-                  ? Tooltip(
-                      message: 'Wacht op bevestiging',
-                      child: Icon(Icons.hourglass_top,
-                          color: scheme.onSurfaceVariant),
-                    )
-                  : (canComplete && onComplete != null)
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.radio_button_unchecked,
-                            color: scheme.primary,
-                          ),
-                          onPressed: onComplete,
-                          tooltip: 'Markeer als gedaan',
+                      ? Tooltip(
+                          message: 'Wacht op bevestiging',
+                          child: Icon(Icons.hourglass_top,
+                              color: scheme.onSurfaceVariant),
                         )
-                      : null,
+                      : (canComplete && onComplete != null)
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.radio_button_unchecked,
+                                color: scheme.primary,
+                              ),
+                              onPressed: onComplete,
+                              tooltip: 'Markeer als gedaan',
+                            )
+                          : null,
             ),
           ),
         ],
@@ -138,4 +149,3 @@ class _WaitingLabel extends StatelessWidget {
     );
   }
 }
-

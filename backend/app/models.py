@@ -28,6 +28,8 @@ class Person(Base):
     task_approval_required: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # REQ-BE-144: may process kept voice turns on the page 'AI trainen'
     can_train_ai: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # REQ-BE-025: caregiver ("Ouder / begeleider"), supported ("Kind / cliënt") or other ("Overig")
+    role: Mapped[str] = mapped_column(String(20), default="other", server_default="other")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -35,7 +37,7 @@ class Person(Base):
     calendar_feeds: Mapped[list["PersonCalendarFeed"]] = relationship(
         back_populates="person", cascade="all, delete-orphan"
     )
-    tasks: Mapped[list["Task"]] = relationship(back_populates="person")
+    tasks: Mapped[list["Task"]] = relationship(back_populates="person", foreign_keys="Task.person_id")
 
     task_managers: Mapped[list["TaskManager"]] = relationship(
         foreign_keys="TaskManager.owner_person_id",
@@ -122,6 +124,11 @@ class Task(Base):
     quiet_hours: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     routine_id: Mapped[int | None] = mapped_column(ForeignKey("routines.id", ondelete="SET NULL"), nullable=True)
     routine_position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Shopping tasks (REQ-BE-191)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    shopping_list_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shopping_lists.id", ondelete="SET NULL"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -767,3 +774,68 @@ class AnnouncementResult(Base):
     device_id: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str | None] = mapped_column(String(10), nullable=True)  # None: handed out, no result yet
     reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+
+
+class ShoppingPhoto(Base):
+    """A product photo, stored once per store and shared by items (REQ-BE-194)."""
+
+    __tablename__ = "shopping_photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    file: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # None while an item refers to it; otherwise since when no item does (REQ-BE-196)
+    unused_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ShoppingList(Base):
+    """A shopping list for one store, on its own until a task takes it (REQ-BE-190)."""
+
+    __tablename__ = "shopping_lists"
+    __table_args__ = (UniqueConstraint("store", "name", name="uq_shopping_list_store_name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    store: Mapped[str] = mapped_column(String(20), nullable=False)
+    favourite: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    items: Mapped[list["ShoppingItem"]] = relationship(
+        cascade="all, delete-orphan", order_by="ShoppingItem.position", passive_deletes=True
+    )
+
+
+class ShoppingItem(Base):
+    __tablename__ = "shopping_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    list_id: Mapped[int] = mapped_column(ForeignKey("shopping_lists.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    note: Mapped[str] = mapped_column(String(120), default="")
+    photo_id: Mapped[int | None] = mapped_column(ForeignKey("shopping_photos.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    photo: Mapped["ShoppingPhoto | None"] = relationship()
+
+
+class ShoppingMark(Base):
+    """'In mandje' or 'Niet gevonden' for one item in one occurrence of a task (REQ-BE-192)."""
+
+    __tablename__ = "shopping_marks"
+    __table_args__ = (UniqueConstraint("task_id", "item_id", "mark_date", name="uq_shopping_mark"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("shopping_items.id", ondelete="CASCADE"), index=True)
+    mark_date: Mapped[date] = mapped_column(Date, nullable=False)
+    state: Mapped[str] = mapped_column(String(10), nullable=False)  # picked | missing
+    marked_by_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id", ondelete="SET NULL"), nullable=True)
+    marked_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'push_provider.dart';
 import '../core/api_client.dart';
 import '../core/preferences.dart';
+import '../shopping/shopping_cache.dart';
 import '../data/dashboard_repository.dart';
 
 class AuthState {
@@ -43,7 +44,8 @@ class AuthNotifier extends Notifier<AuthState> {
       return true;
     } catch (e) {
       state = AuthState(
-          isLoggedIn: false, error: 'Inloggen mislukt. Controleer URL en gegevens.');
+          isLoggedIn: false,
+          error: 'Inloggen mislukt. Controleer URL en gegevens.');
       return false;
     }
   }
@@ -61,6 +63,8 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Future<void> dismissSessionExpired() async {
     await AppPreferences.setLoggedInName(null);
+    await AppPreferences.clearMe();
+    await ShoppingCache.clear();
     await DashboardRepository.reset();
     DashboardRepository.close();
     state = const AuthState(isLoggedIn: false);
@@ -71,6 +75,8 @@ class AuthNotifier extends Notifier<AuthState> {
     await ref.read(pushServiceProvider).disconnect();
     await AppPreferences.setAuthToken(null);
     await AppPreferences.setLoggedInName(null);
+    await AppPreferences.clearMe();
+    await ShoppingCache.clear();
     await DashboardRepository.reset();
     DashboardRepository.close();
     ApiClient.instance.reset();
@@ -78,4 +84,5 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 }
 
-final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider =
+    NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);

@@ -18,6 +18,11 @@ import '../settings/settings_screen.dart';
 import 'views/day_tasks_view.dart';
 import 'views/week_tasks_view.dart';
 import 'add_task_sheet.dart';
+import '../../providers/role_provider.dart';
+import '../../shopping/shopping_cache.dart';
+import '../shopping/shopping_lists_screen.dart';
+import '../shopping/shopping_task_screen.dart';
+import '../shopping/task_planning.dart';
 import 'task_detail_screen.dart';
 
 enum TasksView { day, week }
@@ -93,7 +98,16 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
       // REQ-MOB-062: with every refresh, on pull to refresh and on resume
       ref.read(waitingApprovalsProvider.notifier).refresh(),
       ref.read(guidanceProvider.notifier).refresh(),
+      _prefetchShopping(),
     ]);
+  }
+
+  /// REQ-MOB-095: today's and tomorrow's shopping lists on the phone.
+  Future<void> _prefetchShopping() async {
+    final me = ref.read(myIdProvider);
+    if (me == null) return;
+    await ShoppingCache.flush();
+    await ShoppingCache.prefetch(me);
   }
 
   /// REQ-MOB-021: ask first; a task that needs approval then says so.
@@ -129,15 +143,30 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
         .toList();
     final enabledIds = visiblePersons.map((p) => p.id).toSet();
 
-    final manageableIds = taskUsersState.users
-        .where((u) => u.canManageTasks)
-        .map((u) => u.id)
-        .toSet();
+    final features = ref.watch(roleFeaturesProvider);
+    final me = ref.watch(myIdProvider);
+    final manageableIds = features.supportedMode
+        ? <int>{} // REQ-MOB-090: no editing for a supported person
+        : taskUsersState.users
+            .where((u) => u.canManageTasks)
+            .map((u) => u.id)
+            .toSet();
     final canManageAny = manageableIds.isNotEmpty;
+    if (features.supportedMode) {
+      // Only their own tasks, today first
+      enabledIds
+        ..clear()
+        ..addAll(me == null ? <int>{} : {me});
+      if (_view != TasksView.day) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _view = TasksView.day);
+        });
+      }
+    }
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
-        title: Text('Taken – $_viewLabel'),
+        title: Text(features.supportedMode ? 'Taken' : 'Taken – $_viewLabel'),
         actions: [
           Builder(
             builder: (scaffoldContext) => IconButton(
@@ -162,11 +191,60 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
       ),
       floatingActionButton: canManageAny
           ? FloatingActionButton(
-              onPressed: () => _openAddTask(context),
+              onPressed: () => features.canPlan
+                  ? _openPlanMenu(context)
+                  : _openAddTask(context),
               child: const Icon(Icons.add),
             )
           : null,
     );
+    if (!features.supportedMode) return scaffold;
+    // Large type for a supported person (REQ-MOB-090)
+    return MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: const TextScaler.linear(1.3)),
+      child: scaffold,
+    );
+  }
+
+  /// '+' for caregivers and others (REQ-MOB-090): quick task, shopping or the full form.
+  Future<void> _openPlanMenu(BuildContext context) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.bolt),
+              title: const Text('Snelle taak'),
+              onTap: () => Navigator.pop(ctx, 'quick'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.shopping_cart),
+              title: const Text('Boodschappen'),
+              onTap: () => Navigator.pop(ctx, 'shopping'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_calendar),
+              title: const Text('Taak met alle opties'),
+              onTap: () => Navigator.pop(ctx, 'full'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || choice == null) return;
+    if (choice == 'full') return _openAddTask(context);
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => choice == 'quick'
+          ? const QuickTaskSheet()
+          : const PlanShoppingSheet(),
+    );
+    if (saved == true) _refreshCurrentRange();
   }
 
   Widget _buildBody(
@@ -261,21 +339,58 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
         ref.read(taskUsersProvider).users.any(
               (u) => u.id == task.personId && u.canManageTasks,
             );
-    final changed = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TaskDetailScreen(
-          task: task,
-          persons: persons,
-          canEdit: canEdit,
-        ),
-      ),
-    );
+    final features = ref.read(roleFeaturesProvider);
+    final navigator = Navigator.of(context);
+    Future<bool?> details() => navigator.push<bool>(
+          MaterialPageRoute(
+            builder: (_) => TaskDetailScreen(
+              task: task,
+              persons: persons,
+              canEdit: canEdit && !features.supportedMode,
+            ),
+          ),
+        );
+    final changed = task.isShopping
+        ? await navigator.push<bool>(
+            MaterialPageRoute(
+              builder: (_) => ShoppingTaskScreen(
+                task: task,
+                canManage: canEdit && !features.supportedMode,
+                onDetails: () async {
+                  if (await details() == true) _loadCurrentRange();
+                },
+              ),
+            ),
+          )
+        : await details();
+    _refreshCurrentRange();
     if (changed == true) _loadCurrentRange();
   }
 
   Widget _buildDrawer(BuildContext context) {
     final taskUsersState = ref.watch(taskUsersProvider);
+    final features = ref.watch(roleFeaturesProvider);
+    if (features.supportedMode) {
+      return Drawer(
+        child: SafeArea(
+          child: ListView(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.settings),
+                title: const Text('Instellingen'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SettingsScreen()));
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Drawer(
       child: SafeArea(
@@ -321,6 +436,19 @@ class _TasksScreenState extends ConsumerState<TasksScreen>
                             ),
             ),
             const Divider(),
+            if (features.canManageLists)
+              ListTile(
+                leading: const Icon(Icons.shopping_cart),
+                title: const Text('Boodschappenlijsten'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const ShoppingListsScreen()),
+                  );
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.settings),
               title: const Text('Instellingen'),

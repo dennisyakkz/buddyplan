@@ -11,6 +11,8 @@ const _keyTaskPersonEnabled = 'task_person_enabled';
 // Read by BuddyplanApplication.kt as 'flutter.push_firebase_options' (REQ-MOB-060).
 const _keyPushOptions = 'push_firebase_options';
 const _keyVoiceAutoSend = 'voice_auto_send';
+const _keyMyRole = 'my_role';
+const _keyMyId = 'my_person_id';
 
 class AppPreferences {
   static SharedPreferences? _prefs;
@@ -51,6 +53,21 @@ class AppPreferences {
   }
 
   /// 'Spraak direct versturen' in the AI buddy chat, off by default (REQ-MOB-057).
+  /// The last known role and id of the logged-in person (REQ-MOB-090), so the
+  /// app looks right before the first refresh and offline.
+  static String get myRole => _p.getString(_keyMyRole) ?? 'other';
+  static int? get myId => _p.getInt(_keyMyId);
+
+  static Future<void> setMe(int id, String role) async {
+    await _p.setInt(_keyMyId, id);
+    await _p.setString(_keyMyRole, role);
+  }
+
+  static Future<void> clearMe() async {
+    await _p.remove(_keyMyId);
+    await _p.remove(_keyMyRole);
+  }
+
   static bool get voiceAutoSend => _p.getBool(_keyVoiceAutoSend) ?? false;
 
   static Future<void> setVoiceAutoSend(bool value) =>
@@ -96,9 +113,9 @@ class AppPreferences {
     return map.map((k, v) => MapEntry(int.parse(k), v as bool));
   }
 
-  static Future<void> setPersonEnabled(Map<int, bool> enabled) =>
-      _p.setString(_keyPersonEnabled,
-          jsonEncode(enabled.map((k, v) => MapEntry(k.toString(), v))));
+  static Future<void> setPersonEnabled(Map<int, bool> enabled) => _p.setString(
+      _keyPersonEnabled,
+      jsonEncode(enabled.map((k, v) => MapEntry(k.toString(), v))));
 
   static bool isPersonEnabled(int id) => personEnabled[id] ?? true;
 

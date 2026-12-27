@@ -26,7 +26,7 @@ class LocalDatabase extends _$LocalDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -35,6 +35,12 @@ class LocalDatabase extends _$LocalDatabase {
             // Approval of reported tasks (REQ-MOB-021)
             await m.addColumn(cachedTasks, cachedTasks.waitingForApproval);
             await m.addColumn(cachedTasks, cachedTasks.needsApproval);
+          }
+          if (from < 3) {
+            // Shopping tasks (REQ-MOB-093)
+            await m.addColumn(cachedTasks, cachedTasks.shoppingListId);
+            await m.addColumn(cachedTasks, cachedTasks.shoppingOpen);
+            await m.addColumn(cachedTasks, cachedTasks.createdById);
           }
         },
       );

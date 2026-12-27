@@ -27,7 +27,7 @@ def _now() -> datetime:
 
 
 def approver_ids(db: Session, person_id: int) -> list[int]:
-    """Task managers of the person other than the person themself."""
+    """Task managers of the person other than the person themself, caregivers included (REQ-BE-026)."""
     person = db.get(Person, person_id)
     if person is None or not person.tasks_enabled:
         return []
@@ -36,7 +36,11 @@ def approver_ids(db: Session, person_id: int) -> list[int]:
         .filter(TaskManager.owner_person_id == person_id, TaskManager.manager_person_id != person_id)
         .all()
     )
-    return sorted(r[0] for r in rows)
+    from app.services.roles import extra_manager_ids
+
+    ids = {r[0] for r in rows} | set(extra_manager_ids(db, person_id))  # REQ-BE-026
+    ids.discard(person_id)
+    return sorted(ids)
 
 
 def is_approver(db: Session, person_id: int, user_id: int) -> bool:
