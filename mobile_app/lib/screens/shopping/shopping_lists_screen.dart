@@ -28,6 +28,7 @@ Future<ShoppingList?> createShoppingList(BuildContext context) async {
               ],
               onChanged: (v) => setLocal(() => store = v ?? store),
             ),
+            const SizedBox(height: 16),
             TextField(
               controller: name,
               autofocus: true,
