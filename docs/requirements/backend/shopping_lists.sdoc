@@ -1,0 +1,88 @@
+[DOCUMENT]
+TITLE: Shopping lists
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @requirement
+
+[TEXT]
+STATEMENT: >>>
+Shopping tasks: a shopping list attached to a task, so that a supported person (REQ-BE-025) can do a small errand on their own with a list of photos. UIDs: REQ-BE-190 .. 199.
+<<<
+
+[REQUIREMENT]
+UID: REQ-BE-190
+STATUS: Draft
+TITLE: Shopping list on a task
+STATEMENT: >>>
+A task shall be able to have one shopping list. A shopping list has an optional store (REQ-BE-193) and 1 to 30 items in a set order. An item has a name (1 to 80 characters), a quantity (1 to 99, default 1), an optional note (up to 120 characters, e.g. 'de kleine fles') and an optional photo: a product photo from the store (REQ-BE-194), a photo taken or chosen by the caregiver (JPEG/PNG up to 5 MB, scaled to 1024 pixels), or none. The task managers of the person (REQ-BE-022) create, change and remove the list; others get HTTP 403 with a Dutch error message. A photo is served only to who may see the task and is deleted with its item or task.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-030
+- TYPE: Parent
+  VALUE: REQ-BE-022
+
+[REQUIREMENT]
+UID: REQ-BE-191
+STATUS: Draft
+TITLE: Favourite lists
+STATEMENT: >>>
+A caregiver shall be able to save a shopping list as a favourite with a name (1 to 60 characters, unique), and to start a new list from a favourite. Favourites are shared by all caregivers of the household. Starting from a favourite copies its store and items, so later changes to the favourite do not change lists already on a task, and the other way round. Caregivers can rename and delete favourites.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+
+[REQUIREMENT]
+UID: REQ-BE-192
+STATUS: Draft
+TITLE: Picking items while shopping
+STATEMENT: >>>
+For each occurrence of a task with a shopping list, the person the task belongs to (and their task managers) shall be able to mark each item as 'In mandje' (picked) or 'Niet gevonden' (not found), and to undo that. The state is kept per occurrence, so a repeating shopping task starts with all items open on its next date. The task data for the apps gives per item its state and the number of items still open. Marking the last open item does not complete the task; completing it follows REQ-BE-024 and REQ-BE-035.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+- TYPE: Parent
+  VALUE: REQ-BE-032
+
+[REQUIREMENT]
+UID: REQ-BE-193
+STATUS: Draft
+TITLE: Stores
+STATEMENT: >>>
+The backend shall offer a list of stores to choose for a shopping list. For now this is 'Albert Heijn' with product search (REQ-BE-194) and 'Andere winkel' without it. A store is built behind one interface, so another chain can be added without changing the apps.
+<<<
+COMMENT: >>>
+No Dutch supermarket offers a public API. Albert Heijn's app API answers product searches without an account (tested); Jumbo's refused the test call. The app API is unofficial and may change, so REQ-BE-195 requires that the lists keep working without it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+
+[REQUIREMENT]
+UID: REQ-BE-194
+STATUS: Draft
+TITLE: Product search at the store
+STATEMENT: >>>
+For a store with product search, a caregiver shall be able to search with a text of 2 to 60 characters and get at most 20 products, each with name, brand, unit size (e.g. '1 l') and a photo. The backend does the search; the apps never contact the store. Only the search text is sent to the store: no names, accounts or other data from Buddyplan. Results are cached for 24 hours. When an item is added from a result, the backend downloads the product photo once and stores it with the item as its photo, scaled to 1024 pixels, and keeps the store's product id.
+<<<
+RATIONALE: >>>
+The supported person looks for the exact product on the shelf instead of a general picture. Storing the photo keeps the list working when the store changes its website.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-193
+
+[REQUIREMENT]
+UID: REQ-BE-195
+STATUS: Draft
+TITLE: When the store search fails
+STATEMENT: >>>
+When the store cannot be reached or answers with an error, the search shall answer with 'Zoeken bij <winkel> lukt nu niet' within 10 seconds, and the caregiver can still add the item by name with their own photo or without a photo. Lists and items already made are not affected.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-194

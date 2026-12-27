@@ -1,0 +1,102 @@
+[DOCUMENT]
+TITLE: Shopping lists
+OPTIONS:
+  VIEW_STYLE: Table
+
+[GRAMMAR]
+IMPORT_FROM_FILE: @verification
+
+[TEXT]
+STATEMENT: >>>
+How the requirements in ``docs/requirements/backend/shopping_lists.sdoc`` are verified.
+<<<
+
+[VERIFICATION]
+UID: VER-BE-123
+METHOD: Test
+TITLE: Shopping list on a task
+STATEMENT: >>>
+Task managers can create, change and remove a list of 1 to 30 items; limits are refused with a Dutch message; others get 403; photos are scaled, served only to who may see the task and deleted with item or task.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_list_crud, test_list_limits, test_list_needs_task_manager, test_item_photo_access_and_delete
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-124
+METHOD: Test
+TITLE: Favourite lists
+STATEMENT: >>>
+A favourite is saved, renamed and deleted; starting from it copies store and items, and later changes do not leak either way.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_favourite_copy_is_independent, test_favourite_name_unique
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-191
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-125
+METHOD: Test
+TITLE: Picking items
+STATEMENT: >>>
+Marks are kept per occurrence, can be undone, and the open count is in the task data; marking all items does not complete the task.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_marks_per_occurrence, test_open_count, test_marks_do_not_complete
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-192
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-126
+METHOD: Test
+TITLE: Stores
+STATEMENT: >>>
+The store list has 'Albert Heijn' with search and 'Andere winkel' without.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_store_list
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-193
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-127
+METHOD: Test
+TITLE: Product search
+STATEMENT: >>>
+Against a fake store: at most 20 results with name, brand, unit size and photo; only the query text is sent; results are cached for 24 h; adding a result stores its scaled photo and product id.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_search_results, test_search_sends_only_query, test_search_cached, test_add_from_search_stores_photo
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-194
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-128
+METHOD: Test
+TITLE: When the store search fails
+STATEMENT: >>>
+A store that times out or errors gives 'Zoeken bij Albert Heijn lukt nu niet' within 10 s; items by name still work.
+<<<
+TEST: >>>
+backend/tests/test_shopping_lists.py: test_search_failure_message, test_add_without_store
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-195
+  ROLE: Verifies

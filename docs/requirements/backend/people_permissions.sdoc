@@ -59,3 +59,46 @@ COMMENT: >>>
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-022
+
+[REQUIREMENT]
+UID: REQ-BE-025
+STATUS: Draft
+TITLE: Role of a person
+STATEMENT: >>>
+Every person shall have exactly one role: 'Ouder / begeleider' (caregiver), 'Kind / cliënt' (supported person) or 'Overig' (other family members). An administrator sets it in the person's form in the web admin ('Gebruikers'), with 'Overig' as the default for a new person. The role says what the apps offer the person (REQ-MOB-090); permissions stay with the lists of REQ-BE-021 and REQ-BE-022 and with administrator rights.
+<<<
+RATIONALE: >>>
+'Begeleider' and 'cliënt' were used without being set anywhere, so it was unclear who was who. One explicit role per person makes the apps simpler for each of them.
+<<<
+COMMENT: >>>
+The migration gives existing people a role once: someone who manages the tasks of another person becomes 'Ouder / begeleider'; someone with tasks switched on and a task manager other than themself becomes 'Kind / cliënt'; everyone else 'Overig'. The administrator can change it afterwards.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-020
+
+[REQUIREMENT]
+UID: REQ-BE-026
+STATUS: Draft
+TITLE: Defaults from the role
+STATEMENT: >>>
+When an administrator gives a person the role 'Kind / cliënt' (on creation or by a change), tasks shall be switched on for them and every 'Ouder / begeleider' shall be added to their task managers and agenda managers. When a person gets the role 'Ouder / begeleider', they shall be added to the task managers and agenda managers of every 'Kind / cliënt'. Nothing is removed automatically; the administrator can still change the lists by hand.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-025
+- TYPE: Parent
+  VALUE: REQ-BE-021
+- TYPE: Parent
+  VALUE: REQ-BE-022
+
+[REQUIREMENT]
+UID: REQ-BE-027
+STATUS: Draft
+TITLE: Role in the API
+STATEMENT: >>>
+The API shall give the role of the logged-in person and of every person in the person lists the apps already get, as 'caregiver', 'supported' or 'other'.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-025

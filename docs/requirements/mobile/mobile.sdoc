@@ -322,6 +322,98 @@ RELATIONS:
 [[/SECTION]]
 
 [[SECTION]]
+TITLE: Roles, quick tasks and shopping
+
+[REQUIREMENT]
+UID: REQ-MOB-090
+STATUS: Draft
+TITLE: App adapted to the role
+STATEMENT: >>>
+The app shall adapt to the role of the logged-in person (REQ-BE-027):
+- 'Ouder / begeleider': the task view shows the tasks of the supported people they manage and their own; the '+' button offers 'Snelle taak' (REQ-MOB-091) and 'Boodschappen' (REQ-MOB-092); approvals and caregiver notifications are shown as now.
+- 'Kind / cliënt': the app opens on 'Nu' (REQ-MOB-080) and their own tasks for today, in large type; editing tasks, other people's tasks and the '+' button are hidden.
+- 'Overig': agenda and own tasks as before.
+The role is read again at each refresh, so a change by the administrator shows without logging in again.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-027
+
+[REQUIREMENT]
+UID: REQ-MOB-091
+STATUS: Draft
+TITLE: Quick task
+STATEMENT: >>>
+A caregiver shall be able to add a one-off task with 'Snelle taak' by entering only a title and choosing the person: the person is preselected when the caregiver manages exactly one supported person, the date is today, the task repeats once, and there is no time. A time, a date and steps are optional in the same sheet, folded under 'Meer opties'. 'Opslaan' adds the task and closes the sheet.
+<<<
+RATIONALE: >>>
+Ad-hoc tasks must take seconds; the full task form stays for planned and repeating tasks.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-090
+- TYPE: Parent
+  VALUE: REQ-BE-031
+
+[REQUIREMENT]
+UID: REQ-MOB-092
+STATUS: Draft
+TITLE: Make a shopping list
+STATEMENT: >>>
+'Boodschappen' shall open a sheet to make a shopping task (REQ-BE-190): the person and date as in REQ-MOB-091, the title 'Boodschappen doen' (editable), a store, and the items. Items are added by:
+- searching at the store when it has product search (REQ-BE-194): results show photo, name, brand and unit size, and tapping one adds it;
+- typing a name, with an optional photo from the camera or the gallery.
+Each item shows its photo, name and quantity with '−' and '+', can be dragged to another place and swiped away. 'Begin met favoriet' fills the list from a favourite; 'Opslaan als favoriet' saves it (REQ-BE-191). A shopping task can be opened again to change its list.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+- TYPE: Parent
+  VALUE: REQ-BE-191
+- TYPE: Parent
+  VALUE: REQ-BE-194
+
+[REQUIREMENT]
+UID: REQ-MOB-093
+STATUS: Draft
+TITLE: Shopping list for the supported person
+STATEMENT: >>>
+Opening a shopping task (from the task list or 'Nu') shall show the list with 'Nog <X> artikelen' (or 'Nog 1 artikel') at the top, in large type, and one row per item with a small photo (or a shopping-basket pictogram without photo), the name, the quantity as '<n>×' and the note. Picked and not-found items move to the bottom, greyed out, with a tick or a cross. Tapping a row opens the slideshow (REQ-MOB-094) at that item.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-192
+- TYPE: Parent
+  VALUE: REQ-MOB-090
+
+[REQUIREMENT]
+UID: REQ-MOB-094
+STATUS: Draft
+TITLE: Shopping slideshow
+STATEMENT: >>>
+The slideshow shall show one item per screen: the photo as large as fits, the name, the quantity and the note, with 'Nog <X> artikelen' and '<i> van <n>' always visible. Swiping goes to the next or previous item. The buttons 'In mandje' and 'Niet gevonden' mark the item (REQ-BE-192) and go to the next open item; on a marked item the button 'Toch niet' undoes it. When no items are open it shows 'Alles gedaan!' with 'Taak afmelden', which completes the task (REQ-MOB-021 rules, including approval).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-093
+
+[REQUIREMENT]
+UID: REQ-MOB-095
+STATUS: Draft
+TITLE: Shopping without reception
+STATEMENT: >>>
+The app shall keep the shopping lists of the person's tasks for today and tomorrow, with their photos, on the phone, so that the list and slideshow work without a connection. Marks made offline are queued and sent when the connection is back (REQ-MOB-031).
+<<<
+RATIONALE: >>>
+Reception inside a supermarket is often poor.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-093
+
+[[/SECTION]]
+
+[[SECTION]]
 TITLE: General
 
 [REQUIREMENT]

@@ -302,3 +302,93 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-082
   ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-090
+METHOD: Test
+TITLE: App adapted to the role
+STATEMENT: >>>
+Which views and actions are offered for each role.
+<<<
+TEST: >>>
+mobile_app/test/role_test.dart: role features per role
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-090
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-091
+METHOD: Test
+TITLE: Quick task
+STATEMENT: >>>
+Defaults: today, once, no time, person preselected for exactly one supported person.
+<<<
+TEST: >>>
+mobile_app/test/quick_task_test.dart: quick task defaults
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-091
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-092
+METHOD: Demonstration
+TITLE: Make a shopping list
+STATEMENT: >>>
+Search at Albert Heijn, add by name with a photo, change quantities, reorder, save and use a favourite.
+<<<
+COMMENT: >>>
+The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-092
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-093
+METHOD: Test
+TITLE: Shopping list texts and order
+STATEMENT: >>>
+'Nog X artikelen' / 'Nog 1 artikel' and marked items at the bottom.
+<<<
+TEST: >>>
+mobile_app/test/shopping_test.dart: open count text, marked items last
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-093
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-094
+METHOD: Test
+TITLE: Shopping slideshow
+STATEMENT: >>>
+Next open item after marking, '<i> van <n>', 'Alles gedaan!' when nothing is open.
+<<<
+TEST: >>>
+mobile_app/test/shopping_test.dart: next open item, position text, all done
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-094
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-095
+METHOD: Demonstration
+TITLE: Shopping without reception
+STATEMENT: >>>
+In flight mode the list and photos show and marks are sent after reconnecting.
+<<<
+COMMENT: >>>
+Needs a real phone and connection loss.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-095
+  ROLE: Verifies
