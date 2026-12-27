@@ -336,9 +336,9 @@ RELATIONS:
 [VERIFICATION]
 UID: VER-MOB-092
 METHOD: Demonstration
-TITLE: Make a shopping list
+TITLE: Plan a shopping task
 STATEMENT: >>>
-Add items by name, add a camera photo, change quantities, reorder, save and use a favourite.
+Choose a list or make a new one, pick person and date, and the task shows the list.
 <<<
 COMMENT: >>>
 The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.
@@ -421,4 +421,19 @@ Depends on the live store websites and a real browser view; the choice of the la
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-097
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-098
+METHOD: Demonstration
+TITLE: Shopping lists in the app
+STATEMENT: >>>
+Make a list for a store, add items by name and from suggestions with their photo, change quantities, reorder, add a camera photo, copy and delete.
+<<<
+COMMENT: >>>
+The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-098
   ROLE: Verifies

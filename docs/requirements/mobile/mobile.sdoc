@@ -330,9 +330,9 @@ STATUS: Draft
 TITLE: App adapted to the role
 STATEMENT: >>>
 The app shall adapt to the role of the logged-in person (REQ-BE-027):
-- 'Ouder / begeleider': the task view shows their own tasks and those of every supported person (REQ-BE-026); the '+' button offers 'Snelle taak' (REQ-MOB-091) and 'Boodschappen' (REQ-MOB-092); approvals and caregiver notifications are shown as now.
-- 'Kind / cliënt': the app opens on 'Nu' (REQ-MOB-080) and their own tasks for today, in large type; editing tasks, other people's tasks and the '+' button are hidden.
-- 'Overig': agenda and tasks as before; the '+' button also offers 'Boodschappen' for their own tasks.
+- 'Ouder / begeleider': the task view shows their own tasks and those of every supported person (REQ-BE-026); the '+' button offers 'Snelle taak' (REQ-MOB-091) and 'Boodschappen' (REQ-MOB-092); the menu has 'Boodschappenlijsten' (REQ-MOB-098); approvals and caregiver notifications are shown as now.
+- 'Kind / cliënt': the app opens on 'Nu' (REQ-MOB-080) and their own tasks for today, in large type; editing tasks, other people's tasks, the shopping lists and the '+' button are hidden.
+- 'Overig': agenda and tasks as before; the '+' button also offers 'Boodschappen' and the menu has 'Boodschappenlijsten'.
 The role is read again at each refresh, so a change by the administrator shows without logging in again.
 <<<
 RELATIONS:
@@ -358,18 +358,15 @@ RELATIONS:
 [REQUIREMENT]
 UID: REQ-MOB-092
 STATUS: Draft
-TITLE: Make a shopping list
+TITLE: Plan a shopping task
 STATEMENT: >>>
-'Boodschappen' shall open a sheet to make a shopping task (REQ-BE-190): the person and date as in REQ-MOB-091, the title 'Boodschappen doen' (editable), a store (REQ-BE-193), and the items. An item is added by typing its name. Each item shows its name, quantity with '−' and '+', and its photo when it has one; it can be dragged to another place and swiped away. Tapping an item offers 'Foto zoeken bij <winkel>' (REQ-MOB-097, only for a store with a search page), 'Foto maken', 'Foto kiezen' and 'Foto verwijderen'. 'Begin met favoriet' fills the list from a favourite; 'Opslaan als favoriet' saves it (REQ-BE-191). A shopping task can be opened again to change its list.
-<<<
-COMMENT: >>>
-Photos are offered for every person's list but only shown to a supported person (REQ-MOB-093); a checklist (REQ-MOB-096) shows names only.
+'Boodschappen' shall open a sheet to plan a shopping task (REQ-BE-191): choose a list (favourites first, grouped by store) or 'Nieuwe lijst' (REQ-MOB-098), then the person and date as in REQ-MOB-091, with the title 'Boodschappen doen' (editable). 'Opslaan' creates the task with the list attached. In a shopping task its manager can open the list to change it, or choose another list.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REQ-BE-190
-- TYPE: Parent
   VALUE: REQ-BE-191
+- TYPE: Parent
+  VALUE: REQ-MOB-091
 
 [REQUIREMENT]
 UID: REQ-MOB-093
@@ -389,7 +386,7 @@ UID: REQ-MOB-094
 STATUS: Draft
 TITLE: Shopping slideshow
 STATEMENT: >>>
-The slideshow shall show one item per screen: the photo as large as fits, the name, the quantity and the note, with 'Nog <X> artikelen' and '<i> van <n>' always visible. Swiping goes to the next or previous item. The buttons 'In mandje' and 'Niet gevonden' mark the item (REQ-BE-192) and go to the next open item; on a marked item the button 'Toch niet' undoes it. When no items are open it shows 'Alles gedaan!' with 'Taak afmelden', which completes the task (REQ-MOB-021 rules, including approval).
+The slideshow shall show one item per screen: the photo as large as fits, the name, the quantity and the note, with 'Nog <X> artikelen' and '<i> van <n>' always visible. Swiping goes to the next or previous item. For the person the task belongs to and the person who created it (REQ-BE-192), the buttons 'In mandje' and 'Niet gevonden' mark the item and go to the next open item; on a marked item the button 'Toch niet' undoes it. When no items are open it shows 'Alles gedaan!' with 'Taak afmelden', which completes the task (REQ-MOB-021 rules, including approval).
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -414,7 +411,7 @@ UID: REQ-MOB-096
 STATUS: Draft
 TITLE: Shopping checklist for others
 STATEMENT: >>>
-Opening a shopping task of a caregiver or another family member shall show a plain checklist: one row per item with a check box, the name, the quantity as '<n>×' and the note, without photos, and 'Nog <X>' as a small counter. Ticking a row marks it 'In mandje' (REQ-BE-192) and strikes it through; unticking undoes it. When all rows are ticked the app offers 'Taak afmelden'.
+Opening a shopping task of a caregiver or another family member shall show a plain checklist: one row per item with a check box, the name, the quantity as '<n>×' and the note, without photos, and 'Nog <X>' as a small counter. Ticking a row marks it 'In mandje' and strikes it through; unticking undoes it. Only the person the task belongs to and the person who created it can tick (REQ-BE-192); for others the check boxes are read-only. When all rows are ticked the app offers 'Taak afmelden'.
 <<<
 RATIONALE: >>>
 The same shopping list works for the whole family; only a supported person needs the photo list and slideshow.
@@ -430,7 +427,7 @@ UID: REQ-MOB-097
 STATUS: Draft
 TITLE: Pick a photo on the store's website
 STATEMENT: >>>
-'Foto zoeken bij <winkel>' shall open the store's search page (REQ-BE-193) for the item's name in a browser view inside the app, where the user can search again and browse as on the website. On every image of at least 80 by 80 pixels on the page, also after scrolling or a new search, the app places a button 'Gebruik deze'. Tapping it downloads that image in its largest size the page offers, sets it as the item's photo (REQ-BE-190) and closes the view; when the item has no name yet, the image's description on the page fills it in. 'Sluiten' closes the view without a change. When the page does not load, the view says 'De website van <winkel> laadt nu niet' and the item keeps its photo.
+'Foto zoeken bij <winkel>' shall open the store's search page (REQ-BE-193) for the item's name in a browser view inside the app, where the user can search again and browse as on the website. On every image of at least 80 by 80 pixels on the page, also after scrolling or a new search, the app places a button 'Gebruik deze'. Tapping it downloads that image in its largest size the page offers, sends it with its address to the photo store (REQ-BE-194), sets it as the item's photo and closes the view; when the item has no name yet, the image's description on the page fills it in. 'Sluiten' closes the view without a change. When the page does not load, the view says 'De website van <winkel> laadt nu niet' and the item keeps its photo.
 <<<
 RATIONALE: >>>
 The supported person looks for the exact product on the shelf instead of a general picture. Using the store's own website, with no knowledge of its page structure beyond 'product photos are images', keeps this working when the store changes its site.
@@ -440,9 +437,25 @@ The browser view keeps its own cookies, so the store's cookie question shows onl
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REQ-MOB-092
+  VALUE: REQ-MOB-098
 - TYPE: Parent
-  VALUE: REQ-BE-193
+  VALUE: REQ-BE-194
+
+[REQUIREMENT]
+UID: REQ-MOB-098
+STATUS: Draft
+TITLE: Shopping lists in the app
+STATEMENT: >>>
+'Boodschappenlijsten' shall show the lists by store with favourites first, and make, change, copy, mark as favourite and delete lists (REQ-BE-190). A new list asks for its store and name. An item is added by typing its name; from the second character the app shows the suggestions of REQ-BE-195 with their photos, and choosing one adds it with its photo. Each item shows its photo, name and quantity with '−' and '+'; it can be dragged to another place and swiped away. Tapping an item lets the user change its name and note, and offers 'Foto zoeken bij <winkel>' (REQ-MOB-097, only for a store with a search page), 'Foto maken', 'Foto kiezen' and 'Foto verwijderen'.
+<<<
+COMMENT: >>>
+Photos are offered for every list but only shown to a supported person (REQ-MOB-093); the checklist (REQ-MOB-096) shows names only.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+- TYPE: Parent
+  VALUE: REQ-BE-195
 
 [[/SECTION]]
 

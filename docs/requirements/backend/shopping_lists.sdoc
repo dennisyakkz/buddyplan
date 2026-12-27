@@ -8,43 +8,43 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Shopping tasks: a shopping list attached to a task. For a supported person (REQ-BE-025) it is a list of photos, so that they can do a small errand on their own; for everyone else a plain checklist. UIDs: REQ-BE-190 .. 199.
+Shopping lists stand on their own, each for one store. A list becomes a shopping task when it is attached to a task; only then can items be ticked off. For a supported person (REQ-BE-025) the task shows a list of photos, so that they can do a small errand on their own; for everyone else a plain checklist. UIDs: REQ-BE-190 .. 199.
 <<<
 
 [REQUIREMENT]
 UID: REQ-BE-190
 STATUS: Draft
-TITLE: Shopping list on a task
+TITLE: Shopping list
 STATEMENT: >>>
-A task of any person shall be able to have one shopping list. A shopping list has an optional store (REQ-BE-193) and 1 to 30 items in a set order. An item has a name (1 to 80 characters), a quantity (1 to 99, default 1), an optional note (up to 120 characters, e.g. 'de kleine fles') and an optional photo: a product photo picked on the store's website (REQ-MOB-097), a photo taken or chosen in the app (JPEG/PNG up to 5 MB, scaled to 1024 pixels), or none. The task managers of the person (REQ-BE-022) create, change and remove the list; others get HTTP 403 with a Dutch error message. A photo is served only to who may see the task and is deleted with its item or task.
+A shopping list shall have a name (1 to 60 characters, unique per store), one store (REQ-BE-193), a 'Favoriet' mark, and 1 to 30 items in a set order. An item has a name (1 to 80 characters), a quantity (1 to 99, default 1), an optional note (up to 120 characters, e.g. 'de kleine fles') and an optional photo from the photo store (REQ-BE-194). Every logged-in person except a 'Kind / cliënt' can create, change, copy and delete lists; a supported person gets HTTP 403 with a Dutch error message. Favourites come first in every list of lists. A list attached to a task (REQ-BE-191) cannot be deleted: the request is refused with 'Deze lijst hoort nog bij een taak'.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REQ-BE-030
-- TYPE: Parent
-  VALUE: REQ-BE-022
+  VALUE: REQ-BE-025
 
 [REQUIREMENT]
 UID: REQ-BE-191
 STATUS: Draft
-TITLE: Favourite lists
+TITLE: Shopping task
 STATEMENT: >>>
-A logged-in person with tasks shall be able to save a shopping list as a favourite with a name (1 to 60 characters, unique), and to start a new list from a favourite. Favourites are shared by the whole household. Starting from a favourite copies its store and items, photos included, so later changes to the favourite do not change lists already on a task, and the other way round. Favourites can be renamed and deleted by caregivers and by the person who saved them.
+A task of any person shall be able to have one shopping list attached; the same list can be attached to several tasks. The task shows the list as it is now, so a change to the list shows in every task it is attached to. Attaching and detaching follow the rights to change the task (REQ-BE-022). Detaching leaves the list itself in place. The task remembers who created it.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-190
+- TYPE: Parent
+  VALUE: REQ-BE-030
 
 [REQUIREMENT]
 UID: REQ-BE-192
 STATUS: Draft
-TITLE: Picking items while shopping
+TITLE: Ticking items off
 STATEMENT: >>>
-For each occurrence of a task with a shopping list, the person the task belongs to (and their task managers) shall be able to mark each item as 'In mandje' (picked) or 'Niet gevonden' (not found), and to undo that. The state is kept per occurrence, so a repeating shopping task starts with all items open on its next date. The task data for the apps gives per item its state and the number of items still open. Marking the last open item does not complete the task; completing it follows REQ-BE-024 and REQ-BE-035.
+For each occurrence of a shopping task, the person the task belongs to and the person who created the task shall be able to mark each item as 'In mandje' (picked) or 'Niet gevonden' (not found), and to undo that; others get HTTP 403 with a Dutch error message. Marks belong to the occurrence, not to the list: a repeating shopping task starts with all items open on its next date, and the same list on another task has its own marks. The task data for the apps and the website gives per item its mark and the number of items still open; 'Niet gevonden' is only shown there, with no notification. Marking the last open item does not complete the task; completing it follows REQ-BE-024 and REQ-BE-035. When an item is removed from the list, its marks go with it.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REQ-BE-190
+  VALUE: REQ-BE-191
 - TYPE: Parent
   VALUE: REQ-BE-032
 
@@ -64,3 +64,54 @@ Tested on 27 December 2026 in a browser: the search pages of all four show produ
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-190
+
+[REQUIREMENT]
+UID: REQ-BE-194
+STATUS: Draft
+TITLE: Photo store
+STATEMENT: >>>
+The backend shall keep the photos of shopping items itself, per store: a photo picked on the store's website (downloaded by the app, REQ-MOB-097, and sent with the address it came from), taken or chosen in the app, or uploaded on the website (JPEG, PNG or WebP up to 5 MB, scaled to 1024 pixels). A photo is stored once: a new photo with the same content, or from the same address at the same store, reuses the stored one, so items in different lists share it. A photo is served only to logged-in people. Deleting an item or a list never deletes a photo directly; unused photos are removed by the clean-up (REQ-BE-196).
+<<<
+RATIONALE: >>>
+The supported person looks for the exact product on the shelf. Keeping the photo on the server keeps lists working when the store changes its website, and storing it once saves space when the same product returns in many lists.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+
+[REQUIREMENT]
+UID: REQ-BE-195
+STATUS: Draft
+TITLE: Earlier products of a store
+STATEMENT: >>>
+When an item is typed in a list, the backend shall suggest, from the second character on, up to 10 earlier items of lists of the same store whose name contains the text, each once by name with its photo, most recently used first. Choosing a suggestion fills in its name and photo, so the same product reuses the same photo.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-194
+
+[REQUIREMENT]
+UID: REQ-BE-196
+STATUS: Draft
+TITLE: Clean up photos
+STATEMENT: >>>
+The admin section 'Media' of the web admin shall show how many shopping photos are stored and their total size, with 'Verwijder foto's die al <N> dagen niet in een lijst gebruikt zijn' (N from 1 to 3650, 180 by default) and the button 'Opschonen'. A photo is unused from the moment no item of any list refers to it. 'Opschonen' first says how many photos and how many megabytes it will delete and asks for confirmation; then it deletes them. A photo that an item refers to is never deleted. Only administrators can do this.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-194
+- TYPE: Parent
+  VALUE: REQ-BE-072
+
+[REQUIREMENT]
+UID: REQ-BE-197
+STATUS: Draft
+TITLE: Shopping lists on the website
+STATEMENT: >>>
+The website shall have a page 'Boodschappenlijsten' in the personal menu for every logged-in person except a 'Kind / cliënt', showing the lists by store with favourites first. There a list can be created, renamed, copied, marked as favourite and deleted (REQ-BE-190), and its items added (with the suggestions of REQ-BE-195), changed, reordered and removed. An item's photo can be uploaded, taken from a suggestion, or removed; picking a photo on the store's website is only offered in the app. The page shows the tasks a list is attached to.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-190
+- TYPE: Parent
+  VALUE: REQ-BE-195
