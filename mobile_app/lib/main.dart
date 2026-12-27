@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ui/system_bar_inset.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -43,6 +44,8 @@ class BuddyplanApp extends ConsumerWidget {
       theme: BuddyplanTheme.light(),
       darkTheme: BuddyplanTheme.dark(),
       themeMode: ThemeMode.system,
+      builder: (context, child) =>
+          SystemBarInset(child: child ?? const SizedBox.shrink()),
       home: const SessionExpiredListener(child: _AppRouter()),
     );
   }

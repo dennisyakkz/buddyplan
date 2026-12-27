@@ -153,10 +153,7 @@ class _QuickTaskSheetState extends ConsumerState<QuickTaskSheet> {
           left: 16,
           right: 16,
           top: 16,
-          // keyboard plus the system navigation bar, so the button stays visible
-          bottom: MediaQuery.of(context).viewInsets.bottom +
-              MediaQuery.of(context).padding.bottom +
-              16),
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -341,10 +338,7 @@ class _PlanShoppingSheetState extends ConsumerState<PlanShoppingSheet> {
           left: 16,
           right: 16,
           top: 16,
-          // keyboard plus the system navigation bar, so the button stays visible
-          bottom: MediaQuery.of(context).viewInsets.bottom +
-              MediaQuery.of(context).padding.bottom +
-              16),
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
