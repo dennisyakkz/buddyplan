@@ -338,7 +338,7 @@ UID: VER-MOB-092
 METHOD: Demonstration
 TITLE: Make a shopping list
 STATEMENT: >>>
-Search at Albert Heijn, add by name with a photo, change quantities, reorder, save and use a favourite.
+Add items by name, add a camera photo, change quantities, reorder, save and use a favourite.
 <<<
 COMMENT: >>>
 The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.
@@ -391,4 +391,34 @@ Needs a real phone and connection loss.
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-095
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-096
+METHOD: Test
+TITLE: Shopping checklist for others
+STATEMENT: >>>
+Which view a shopping task gets by the role of its person; 'Nog X' and 'Taak afmelden' when all rows are ticked.
+<<<
+TEST: >>>
+mobile_app/test/shopping_test.dart: view by role, checklist counter
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-096
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-MOB-097
+METHOD: Demonstration
+TITLE: Pick a photo on the store's website
+STATEMENT: >>>
+On a phone, for each of Albert Heijn, Jumbo, Vomar and Aldi: the search page opens, 'Gebruik deze' appears on product photos also after scrolling and a new search, and tapping it sets the photo.
+<<<
+COMMENT: >>>
+Depends on the live store websites and a real browser view; the choice of the largest image from srcset is tested in mobile_app/test/shopping_test.dart: largest image from srcset.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-097
   ROLE: Verifies

@@ -31,7 +31,7 @@ UID: VER-BE-124
 METHOD: Test
 TITLE: Favourite lists
 STATEMENT: >>>
-A favourite is saved, renamed and deleted; starting from it copies store and items, and later changes do not leak either way.
+A favourite is saved, renamed and deleted by the right people; starting from it copies store, items and photos, and later changes do not leak either way.
 <<<
 TEST: >>>
 backend/tests/test_shopping_lists.py: test_favourite_copy_is_independent, test_favourite_name_unique
@@ -61,7 +61,7 @@ UID: VER-BE-126
 METHOD: Test
 TITLE: Stores
 STATEMENT: >>>
-The store list has 'Albert Heijn' with search and 'Andere winkel' without.
+The store list has Albert Heijn, Jumbo, Vomar and Aldi with their search addresses and 'Andere winkel' without; no request to a store is made.
 <<<
 TEST: >>>
 backend/tests/test_shopping_lists.py: test_store_list
@@ -69,34 +69,4 @@ backend/tests/test_shopping_lists.py: test_store_list
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-193
-  ROLE: Verifies
-
-[VERIFICATION]
-UID: VER-BE-127
-METHOD: Test
-TITLE: Product search
-STATEMENT: >>>
-Against a fake store: at most 20 results with name, brand, unit size and photo; only the query text is sent; results are cached for 24 h; adding a result stores its scaled photo and product id.
-<<<
-TEST: >>>
-backend/tests/test_shopping_lists.py: test_search_results, test_search_sends_only_query, test_search_cached, test_add_from_search_stores_photo
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REQ-BE-194
-  ROLE: Verifies
-
-[VERIFICATION]
-UID: VER-BE-128
-METHOD: Test
-TITLE: When the store search fails
-STATEMENT: >>>
-A store that times out or errors gives 'Zoeken bij Albert Heijn lukt nu niet' within 10 s; items by name still work.
-<<<
-TEST: >>>
-backend/tests/test_shopping_lists.py: test_search_failure_message, test_add_without_store
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REQ-BE-195
   ROLE: Verifies

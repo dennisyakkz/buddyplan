@@ -44,12 +44,12 @@ RELATIONS:
 [VERIFICATION]
 UID: VER-BE-121
 METHOD: Test
-TITLE: Defaults from the role
+TITLE: Every caregiver for every supported person
 STATEMENT: >>>
-Making someone a supported person switches tasks on and adds all caregivers as task and agenda managers; a new caregiver is added to every supported person; nothing is removed.
+Every caregiver may manage, complete and approve the tasks and agenda of every supported person, whatever the lists say; others may not; tasks are on for a supported person; the lists of caregivers and others work as before.
 <<<
 TEST: >>>
-backend/tests/test_roles.py: test_supported_gets_caregivers, test_caregiver_added_to_supported, test_role_change_removes_nothing
+backend/tests/test_roles.py: test_caregiver_manages_every_supported, test_supported_tasks_always_on, test_lists_for_others_unchanged
 <<<
 RELATIONS:
 - TYPE: Parent

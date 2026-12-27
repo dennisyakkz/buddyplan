@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: @requirement
 
 [TEXT]
 STATEMENT: >>>
-Shopping tasks: a shopping list attached to a task, so that a supported person (REQ-BE-025) can do a small errand on their own with a list of photos. UIDs: REQ-BE-190 .. 199.
+Shopping tasks: a shopping list attached to a task. For a supported person (REQ-BE-025) it is a list of photos, so that they can do a small errand on their own; for everyone else a plain checklist. UIDs: REQ-BE-190 .. 199.
 <<<
 
 [REQUIREMENT]
@@ -16,7 +16,7 @@ UID: REQ-BE-190
 STATUS: Draft
 TITLE: Shopping list on a task
 STATEMENT: >>>
-A task shall be able to have one shopping list. A shopping list has an optional store (REQ-BE-193) and 1 to 30 items in a set order. An item has a name (1 to 80 characters), a quantity (1 to 99, default 1), an optional note (up to 120 characters, e.g. 'de kleine fles') and an optional photo: a product photo from the store (REQ-BE-194), a photo taken or chosen by the caregiver (JPEG/PNG up to 5 MB, scaled to 1024 pixels), or none. The task managers of the person (REQ-BE-022) create, change and remove the list; others get HTTP 403 with a Dutch error message. A photo is served only to who may see the task and is deleted with its item or task.
+A task of any person shall be able to have one shopping list. A shopping list has an optional store (REQ-BE-193) and 1 to 30 items in a set order. An item has a name (1 to 80 characters), a quantity (1 to 99, default 1), an optional note (up to 120 characters, e.g. 'de kleine fles') and an optional photo: a product photo picked on the store's website (REQ-MOB-097), a photo taken or chosen in the app (JPEG/PNG up to 5 MB, scaled to 1024 pixels), or none. The task managers of the person (REQ-BE-022) create, change and remove the list; others get HTTP 403 with a Dutch error message. A photo is served only to who may see the task and is deleted with its item or task.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -29,7 +29,7 @@ UID: REQ-BE-191
 STATUS: Draft
 TITLE: Favourite lists
 STATEMENT: >>>
-A caregiver shall be able to save a shopping list as a favourite with a name (1 to 60 characters, unique), and to start a new list from a favourite. Favourites are shared by all caregivers of the household. Starting from a favourite copies its store and items, so later changes to the favourite do not change lists already on a task, and the other way round. Caregivers can rename and delete favourites.
+A logged-in person with tasks shall be able to save a shopping list as a favourite with a name (1 to 60 characters, unique), and to start a new list from a favourite. Favourites are shared by the whole household. Starting from a favourite copies its store and items, photos included, so later changes to the favourite do not change lists already on a task, and the other way round. Favourites can be renamed and deleted by caregivers and by the person who saved them.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -53,36 +53,14 @@ UID: REQ-BE-193
 STATUS: Draft
 TITLE: Stores
 STATEMENT: >>>
-The backend shall offer a list of stores to choose for a shopping list. For now this is 'Albert Heijn' with product search (REQ-BE-194) and 'Andere winkel' without it. A store is built behind one interface, so another chain can be added without changing the apps.
+The backend shall give the apps the list of stores to choose for a shopping list, each with a name and the address of its search page with a place for the search text: 'Albert Heijn' (https://www.ah.nl/zoeken?query=<q>), 'Jumbo' (https://www.jumbo.com/producten/?searchTerms=<q>), 'Vomar' (https://www.vomar.nl/zoeken?q=<q>) and 'Aldi' (https://www.aldi.nl/zoeken.html?query=<q>), and 'Andere winkel' without a search page. The backend itself never contacts a store.
+<<<
+RATIONALE: >>>
+No Dutch supermarket offers a public API. Opening the store's own website in the app (REQ-MOB-097) depends only on the address of its search page and on product photos being images on that page, which makes it much less sensitive to changes than an unofficial app API. Keeping the list in the backend lets a changed address be fixed without an app update.
 <<<
 COMMENT: >>>
-No Dutch supermarket offers a public API. Albert Heijn's app API answers product searches without an account (tested); Jumbo's refused the test call. The app API is unofficial and may change, so REQ-BE-195 requires that the lists keep working without it.
+Tested on 27 December 2026 in a browser: the search pages of all four show product photos as images, and the photos download directly.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-190
-
-[REQUIREMENT]
-UID: REQ-BE-194
-STATUS: Draft
-TITLE: Product search at the store
-STATEMENT: >>>
-For a store with product search, a caregiver shall be able to search with a text of 2 to 60 characters and get at most 20 products, each with name, brand, unit size (e.g. '1 l') and a photo. The backend does the search; the apps never contact the store. Only the search text is sent to the store: no names, accounts or other data from Buddyplan. Results are cached for 24 hours. When an item is added from a result, the backend downloads the product photo once and stores it with the item as its photo, scaled to 1024 pixels, and keeps the store's product id.
-<<<
-RATIONALE: >>>
-The supported person looks for the exact product on the shelf instead of a general picture. Storing the photo keeps the list working when the store changes its website.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REQ-BE-193
-
-[REQUIREMENT]
-UID: REQ-BE-195
-STATUS: Draft
-TITLE: When the store search fails
-STATEMENT: >>>
-When the store cannot be reached or answers with an error, the search shall answer with 'Zoeken bij <winkel> lukt nu niet' within 10 seconds, and the caregiver can still add the item by name with their own photo or without a photo. Lists and items already made are not affected.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: REQ-BE-194

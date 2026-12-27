@@ -330,9 +330,9 @@ STATUS: Draft
 TITLE: App adapted to the role
 STATEMENT: >>>
 The app shall adapt to the role of the logged-in person (REQ-BE-027):
-- 'Ouder / begeleider': the task view shows the tasks of the supported people they manage and their own; the '+' button offers 'Snelle taak' (REQ-MOB-091) and 'Boodschappen' (REQ-MOB-092); approvals and caregiver notifications are shown as now.
+- 'Ouder / begeleider': the task view shows their own tasks and those of every supported person (REQ-BE-026); the '+' button offers 'Snelle taak' (REQ-MOB-091) and 'Boodschappen' (REQ-MOB-092); approvals and caregiver notifications are shown as now.
 - 'Kind / cliënt': the app opens on 'Nu' (REQ-MOB-080) and their own tasks for today, in large type; editing tasks, other people's tasks and the '+' button are hidden.
-- 'Overig': agenda and own tasks as before.
+- 'Overig': agenda and tasks as before; the '+' button also offers 'Boodschappen' for their own tasks.
 The role is read again at each refresh, so a change by the administrator shows without logging in again.
 <<<
 RELATIONS:
@@ -360,25 +360,23 @@ UID: REQ-MOB-092
 STATUS: Draft
 TITLE: Make a shopping list
 STATEMENT: >>>
-'Boodschappen' shall open a sheet to make a shopping task (REQ-BE-190): the person and date as in REQ-MOB-091, the title 'Boodschappen doen' (editable), a store, and the items. Items are added by:
-- searching at the store when it has product search (REQ-BE-194): results show photo, name, brand and unit size, and tapping one adds it;
-- typing a name, with an optional photo from the camera or the gallery.
-Each item shows its photo, name and quantity with '−' and '+', can be dragged to another place and swiped away. 'Begin met favoriet' fills the list from a favourite; 'Opslaan als favoriet' saves it (REQ-BE-191). A shopping task can be opened again to change its list.
+'Boodschappen' shall open a sheet to make a shopping task (REQ-BE-190): the person and date as in REQ-MOB-091, the title 'Boodschappen doen' (editable), a store (REQ-BE-193), and the items. An item is added by typing its name. Each item shows its name, quantity with '−' and '+', and its photo when it has one; it can be dragged to another place and swiped away. Tapping an item offers 'Foto zoeken bij <winkel>' (REQ-MOB-097, only for a store with a search page), 'Foto maken', 'Foto kiezen' and 'Foto verwijderen'. 'Begin met favoriet' fills the list from a favourite; 'Opslaan als favoriet' saves it (REQ-BE-191). A shopping task can be opened again to change its list.
+<<<
+COMMENT: >>>
+Photos are offered for every person's list but only shown to a supported person (REQ-MOB-093); a checklist (REQ-MOB-096) shows names only.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-190
 - TYPE: Parent
   VALUE: REQ-BE-191
-- TYPE: Parent
-  VALUE: REQ-BE-194
 
 [REQUIREMENT]
 UID: REQ-MOB-093
 STATUS: Draft
 TITLE: Shopping list for the supported person
 STATEMENT: >>>
-Opening a shopping task (from the task list or 'Nu') shall show the list with 'Nog <X> artikelen' (or 'Nog 1 artikel') at the top, in large type, and one row per item with a small photo (or a shopping-basket pictogram without photo), the name, the quantity as '<n>×' and the note. Picked and not-found items move to the bottom, greyed out, with a tick or a cross. Tapping a row opens the slideshow (REQ-MOB-094) at that item.
+Opening a shopping task of a supported person (REQ-BE-025), from the task list or 'Nu', shall show the list with 'Nog <X> artikelen' (or 'Nog 1 artikel') at the top, in large type, and one row per item with a small photo (or a shopping-basket pictogram without photo), the name, the quantity as '<n>×' and the note. Picked and not-found items move to the bottom, greyed out, with a tick or a cross. Tapping a row opens the slideshow (REQ-MOB-094) at that item.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -402,7 +400,7 @@ UID: REQ-MOB-095
 STATUS: Draft
 TITLE: Shopping without reception
 STATEMENT: >>>
-The app shall keep the shopping lists of the person's tasks for today and tomorrow, with their photos, on the phone, so that the list and slideshow work without a connection. Marks made offline are queued and sent when the connection is back (REQ-MOB-031).
+The app shall keep the shopping lists (REQ-MOB-093, REQ-MOB-096) of the person's tasks for today and tomorrow, with their photos, on the phone, so that the list and slideshow work without a connection. Marks made offline are queued and sent when the connection is back (REQ-MOB-031).
 <<<
 RATIONALE: >>>
 Reception inside a supermarket is often poor.
@@ -410,6 +408,41 @@ Reception inside a supermarket is often poor.
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-MOB-093
+
+[REQUIREMENT]
+UID: REQ-MOB-096
+STATUS: Draft
+TITLE: Shopping checklist for others
+STATEMENT: >>>
+Opening a shopping task of a caregiver or another family member shall show a plain checklist: one row per item with a check box, the name, the quantity as '<n>×' and the note, without photos, and 'Nog <X>' as a small counter. Ticking a row marks it 'In mandje' (REQ-BE-192) and strikes it through; unticking undoes it. When all rows are ticked the app offers 'Taak afmelden'.
+<<<
+RATIONALE: >>>
+The same shopping list works for the whole family; only a supported person needs the photo list and slideshow.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-192
+- TYPE: Parent
+  VALUE: REQ-MOB-090
+
+[REQUIREMENT]
+UID: REQ-MOB-097
+STATUS: Draft
+TITLE: Pick a photo on the store's website
+STATEMENT: >>>
+'Foto zoeken bij <winkel>' shall open the store's search page (REQ-BE-193) for the item's name in a browser view inside the app, where the user can search again and browse as on the website. On every image of at least 80 by 80 pixels on the page, also after scrolling or a new search, the app places a button 'Gebruik deze'. Tapping it downloads that image in its largest size the page offers, sets it as the item's photo (REQ-BE-190) and closes the view; when the item has no name yet, the image's description on the page fills it in. 'Sluiten' closes the view without a change. When the page does not load, the view says 'De website van <winkel> laadt nu niet' and the item keeps its photo.
+<<<
+RATIONALE: >>>
+The supported person looks for the exact product on the shelf instead of a general picture. Using the store's own website, with no knowledge of its page structure beyond 'product photos are images', keeps this working when the store changes its site.
+<<<
+COMMENT: >>>
+The browser view keeps its own cookies, so the store's cookie question shows only the first time. Only the downloaded image goes to the backend.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-092
+- TYPE: Parent
+  VALUE: REQ-BE-193
 
 [[/SECTION]]
 

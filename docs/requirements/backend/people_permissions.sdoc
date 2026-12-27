@@ -65,7 +65,7 @@ UID: REQ-BE-025
 STATUS: Draft
 TITLE: Role of a person
 STATEMENT: >>>
-Every person shall have exactly one role: 'Ouder / begeleider' (caregiver), 'Kind / cliënt' (supported person) or 'Overig' (other family members). An administrator sets it in the person's form in the web admin ('Gebruikers'), with 'Overig' as the default for a new person. The role says what the apps offer the person (REQ-MOB-090); permissions stay with the lists of REQ-BE-021 and REQ-BE-022 and with administrator rights.
+Every person shall have exactly one role: 'Ouder / begeleider' (caregiver), 'Kind / cliënt' (supported person) or 'Overig' (other family members). An administrator sets it in the person's form in the web admin ('Gebruikers'), with 'Overig' as the default for a new person. The role decides who manages a supported person (REQ-BE-026), what the apps offer the person (REQ-MOB-090) and how a shopping task is shown to them (REQ-MOB-093, REQ-MOB-096).
 <<<
 RATIONALE: >>>
 'Begeleider' and 'cliënt' were used without being set anywhere, so it was unclear who was who. One explicit role per person makes the apps simpler for each of them.
@@ -80,9 +80,15 @@ RELATIONS:
 [REQUIREMENT]
 UID: REQ-BE-026
 STATUS: Draft
-TITLE: Defaults from the role
+TITLE: Every caregiver for every supported person
 STATEMENT: >>>
-When an administrator gives a person the role 'Kind / cliënt' (on creation or by a change), tasks shall be switched on for them and every 'Ouder / begeleider' shall be added to their task managers and agenda managers. When a person gets the role 'Ouder / begeleider', they shall be added to the task managers and agenda managers of every 'Kind / cliënt'. Nothing is removed automatically; the administrator can still change the lists by hand.
+Every 'Ouder / begeleider' shall count as task manager and agenda manager of every 'Kind / cliënt' (REQ-BE-021, REQ-BE-022), and so as approver of their tasks (REQ-BE-034). Tasks are always switched on for a 'Kind / cliënt'. In the web admin the form of a supported person shows 'Alle ouders / begeleiders' instead of the lists of task and agenda managers. For caregivers and others the lists stay as they are.
+<<<
+RATIONALE: >>>
+In a family every parent looks after every child. Assigning caregivers to supported people can come later.
+<<<
+COMMENT: >>>
+Entries already in the lists of a supported person are kept, unused, so that they apply again if the role changes.
 <<<
 RELATIONS:
 - TYPE: Parent
