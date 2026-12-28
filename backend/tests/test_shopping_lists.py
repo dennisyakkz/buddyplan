@@ -1,10 +1,9 @@
-"""REQ-BE-190 .. 197: shopping lists, shopping tasks, the photo store and its clean-up."""
+"""REQ-BE-190 .. 199: shopping lists, stores and products, shopping tasks, the photo store and its clean-up."""
 
 import io
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-import pytest
 from PIL import Image
 
 from app.database import SessionLocal
@@ -45,48 +44,6 @@ def upload(client, headers, data, store="ah", source_url=None):
     )
 
 
-@pytest.fixture(scope="module")
-def family(client, admin_headers):
-    """One family for the whole file: a supported child and two caregivers with their own tasks."""
-    from tests.conftest import login
-
-    def user(name, role):
-        suffix = uuid.uuid4().hex[:8]
-        response = client.post(
-            "/api/admin/users",
-            headers=admin_headers,
-            json={
-                "username": f"user-{suffix}",
-                "name": f"{name} {suffix}",
-                "can_login": True,
-                "password": "geheim-123",
-                "password_confirm": "geheim-123",
-                "role": role,
-            },
-        )
-        assert response.status_code == 200, response.text
-        person = response.json()
-        if role == "caregiver":  # their own tasks, managed by themselves
-            client.put(
-                f"/api/admin/users/{person['id']}/task-managers",
-                headers=admin_headers,
-                json={"tasks_enabled": True, "manager_ids": [person["id"]]},
-            )
-        return person, login(client, person["username"], "geheim-123")
-
-    child, child_headers = user("Kind", "supported")
-    mum, mum_headers = user("Mama", "caregiver")
-    dad, dad_headers = user("Papa", "caregiver")
-    return {
-        "child": child,
-        "child_headers": child_headers,
-        "mum": mum,
-        "mum_headers": mum_headers,
-        "dad": dad,
-        "dad_headers": dad_headers,
-    }
-
-
 def shopping_task(client, headers, person_id, list_id, repeat="once", title="Boodschappen doen"):
     response = client.post(
         f"/api/tasks?person_id={person_id}",
@@ -103,7 +60,8 @@ def shopping_task(client, headers, person_id, list_id, repeat="once", title="Boo
 def test_store_list(client, admin_headers):
     stores = client.get("/api/shopping/stores", headers=admin_headers).json()
     by_id = {s["id"]: s for s in stores}
-    assert [s["name"] for s in stores] == ["Albert Heijn", "Jumbo", "Vomar", "Aldi", "Andere winkel"]
+    # the first stores come first; stores added by other tests follow
+    assert [s["name"] for s in stores][:5] == ["Albert Heijn", "Jumbo", "Vomar", "Aldi", "Andere winkel"]
     assert by_id["ah"]["search_url"] == "https://www.ah.nl/zoeken?query={q}"
     assert by_id["jumbo"]["search_url"] == "https://www.jumbo.com/producten/?searchTerms={q}"
     assert by_id["vomar"]["search_url"] == "https://www.vomar.nl/zoeken?q={q}"
@@ -115,8 +73,10 @@ def test_list_crud(client, family):
     headers = family["mum_headers"]
     lst = make_list(client, headers)
     assert [i["name"] for i in lst["items"]] == ["Melk", "Brood"]
-    assert lst["items"][1] | {"id": 0} == {
+    assert lst["items"][1]["product_id"]
+    assert lst["items"][1] | {"id": 0, "product_id": 0} == {
         "id": 0,
+        "product_id": 0,
         "name": "Brood",
         "quantity": 2,
         "note": "bruin",
@@ -363,41 +323,73 @@ def test_photo_needs_login(client, family):
     assert client.get("/api/shopping/photos/..%2Fsecret", headers=family["mum_headers"]).status_code == 404
 
 
-def test_photo_survives_item_delete(client, family):
+def test_photo_stays_with_product(client, family):
+    """Deleting a list never deletes a photo; the product keeps it in use (REQ-BE-194, REQ-BE-196)."""
+    name = uniq("Kaas")
     photo = upload(client, family["mum_headers"], image_bytes(60, 60, (16, 17, 18))).json()
-    lst = make_list(client, family["mum_headers"], items=[{"name": "Kaas", "photo_id": photo["id"]}])
+    lst = make_list(client, family["mum_headers"], items=[{"name": name, "photo_id": photo["id"]}])
     assert lst["items"][0]["photo_url"] == photo["url"]
     client.delete(f"/api/shopping/lists/{lst['id']}", headers=family["mum_headers"])
     assert client.get(photo["url"], headers=family["mum_headers"]).status_code == 200
     with SessionLocal() as db:
-        assert db.get(ShoppingPhoto, photo["id"]).unused_since is not None
+        assert db.get(ShoppingPhoto, photo["id"]).unused_since is None
     # a photo of another store is refused on an item
     response = client.post(
         "/api/shopping/lists",
         headers=family["mum_headers"],
-        json={"name": uniq(), "store": "vomar", "items": [{"name": "Kaas", "photo_id": photo["id"]}]},
+        json={"name": uniq(), "store": "vomar", "items": [{"name": name, "photo_id": photo["id"]}]},
     )
     assert response.status_code == 400
 
 
-# --- earlier products (REQ-BE-195) ----------------------------------------------------------------
+def test_replaced_product_photo_unused(client, family):
+    headers = family["mum_headers"]
+    first = upload(client, headers, image_bytes(60, 60, (40, 41, 42))).json()
+    second = upload(client, headers, image_bytes(60, 60, (43, 44, 45))).json()
+    lst = make_list(client, headers, items=[{"name": uniq("Jam"), "photo_id": first["id"]}])
+    item = lst["items"][0]
+    client.put(f"/api/shopping/lists/{lst['id']}", headers=headers, json={"items": [item | {"photo_id": second["id"]}]})
+    with SessionLocal() as db:
+        assert db.get(ShoppingPhoto, first["id"]).unused_since is not None
+        assert db.get(ShoppingPhoto, second["id"]).unused_since is None
+
+
+# --- known products (REQ-BE-195) ------------------------------------------------------------------
+
+
+def suggest(client, headers, store, text, list_id=None):
+    url = f"/api/shopping/suggestions?store={store}&q={text}" + (f"&list_id={list_id}" if list_id else "")
+    response = client.get(url, headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()
 
 
 def test_suggestions(client, family):
+    headers = family["mum_headers"]
     word = uuid.uuid4().hex[:6]
-    photo = upload(client, family["mum_headers"], image_bytes(60, 60, (19, 20, 21))).json()
-    make_list(client, family["mum_headers"], items=[{"name": f"Halfvolle {word}", "photo_id": photo["id"]}])
-    make_list(client, family["mum_headers"], items=[{"name": f"Volle {word}"}, {"name": f"halfvolle {word}"}])
-    make_list(client, family["mum_headers"], store="jumbo", items=[{"name": f"Jumbo {word}"}])
+    photo = upload(client, headers, image_bytes(60, 60, (19, 20, 21))).json()
+    make_list(client, headers, items=[{"name": f"Halfvolle {word}", "photo_id": photo["id"]}])
+    make_list(client, headers, items=[{"name": f"{word} volle"}, {"name": f"halfvolle {word}"}])
+    make_list(client, headers, store="jumbo", items=[{"name": f"Jumbo {word}"}])
     for i in range(12):
-        make_list(client, family["mum_headers"], store="aldi", items=[{"name": f"{word} {i}"}])
-    got = client.get(f"/api/shopping/suggestions?store=ah&q={word}", headers=family["mum_headers"]).json()
-    names = [s["name"].lower() for s in got]
-    assert sorted(names) == sorted({f"halfvolle {word}", f"volle {word}"})
-    assert len(client.get(f"/api/shopping/suggestions?store=aldi&q={word}", headers=family["mum_headers"]).json()) == 10
-    assert client.get("/api/shopping/suggestions?store=ah&q=h", headers=family["mum_headers"]).json() == []
-    recent = client.get(f"/api/shopping/suggestions?store=ah&q=volle {word}", headers=family["mum_headers"]).json()
-    assert recent[0]["name"] == f"halfvolle {word}"  # most recently used first, each name once
+        make_list(client, headers, store="aldi", items=[{"name": f"{word} {i:02d}"}])
+    got = suggest(client, headers, "ah", word)
+    # one product per name (ignoring case); names that start with the text first
+    assert [s["name"] for s in got] == [f"{word} volle", f"Halfvolle {word}"]
+    assert got[1]["photo_url"] == photo["url"] and got[1]["product_id"]
+    assert len(suggest(client, headers, "aldi", word)) == 10
+    assert suggest(client, headers, "ah", "") == []
+    assert suggest(client, headers, "ah", word[0])  # from the first character on
+
+
+def test_suggestions_leave_out_list(client, family):
+    headers = family["mum_headers"]
+    word = uuid.uuid4().hex[:6]
+    lst = make_list(client, headers, items=[{"name": f"Appel {word}"}, {"name": f"Peer {word}"}])
+    other = make_list(client, headers, items=[{"name": f"Kiwi {word}"}])
+    names = [s["name"] for s in suggest(client, headers, "ah", word, other["id"])]
+    assert names == [f"Appel {word}", f"Peer {word}"]
+    assert [s["name"] for s in suggest(client, headers, "ah", word, lst["id"])] == [f"Kiwi {word}"]
 
 
 # --- clean-up (REQ-BE-196) ------------------------------------------------------------------------
@@ -424,7 +416,7 @@ def test_cleanup_deletes_only_unused(client, admin_headers, family):
     old = upload(client, family["mum_headers"], image_bytes(70, 70, (25, 26, 27))).json()
     recent = upload(client, family["mum_headers"], image_bytes(70, 70, (28, 29, 30))).json()
     used = upload(client, family["mum_headers"], image_bytes(70, 70, (31, 32, 33))).json()
-    make_list(client, family["mum_headers"], items=[{"name": "Thee", "photo_id": used["id"]}])
+    make_list(client, family["mum_headers"], items=[{"name": uniq("Thee"), "photo_id": used["id"]}])
     _age(old["id"], 200)
     _age(recent["id"], 100)
     _age(used["id"], 500)  # wrongly marked unused: still never deleted

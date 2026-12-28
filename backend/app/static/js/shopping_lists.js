@@ -1,5 +1,6 @@
-// Shopping lists on the website (REQ-BE-197): lists by store, favourites first; items with
-// suggestions of earlier products (REQ-BE-195) and uploaded photos (REQ-BE-194).
+// Shopping lists on the website (REQ-BE-197): lists by store, favourites first; items are products
+// of the list's store (REQ-BE-198), with the store's known products as suggestions (REQ-BE-195) and
+// uploaded photos (REQ-BE-194). An item's photo is its product's photo, in every list.
 let stores = [];
 let lists = [];
 let current = null; // the list being edited: {id, name, store, favourite, items, tasks}
@@ -158,6 +159,7 @@ function onItemClick(e) {
             return;
         case "nophoto":
             items[i] = { ...items[i], photo_id: null, photo_url: null };
+            photoNotice(items[i]);
             break;
         case "up":
             [items[i - 1], items[i]] = [items[i], items[i - 1]];
@@ -172,27 +174,109 @@ function onItemClick(e) {
     renderItems();
 }
 
-function onItemChange(e) {
+async function onItemChange(e) {
     const field = e.target.dataset.field;
     if (!field) return;
     const i = parseInt(e.target.closest("[data-index]").dataset.index);
-    current.items[i][field] = field === "quantity" ? parseInt(e.target.value) || 1 : e.target.value;
+    const item = current.items[i];
+    if (field !== "name") {
+        item[field] = field === "quantity" ? parseInt(e.target.value) || 1 : e.target.value;
+        return;
+    }
+    const name = e.target.value.trim();
+    if (!name || name.toLowerCase() === item.name.toLowerCase()) {
+        item.name = name || item.name;
+        return renderItems();
+    }
+    const product = await checkProduct(name, item);
+    if (product === undefined) return renderItems(); // 'Nee' or already on the list: the old name stays
+    current.items[i] = product
+        ? {
+              ...item,
+              product_id: product.product_id,
+              name: product.name,
+              photo_id: item.photo_id ?? product.photo_id,
+              photo_url: item.photo_url ?? product.photo_url,
+          }
+        : { ...item, product_id: null, name };
+    renderItems();
 }
 
-function addItem({ name, photo_id = null, photo_url = null }) {
+// REQ-BE-198: a typed name that is already a product of the store asks whether to replace it.
+// Resolves to the product after 'Ja', null for a name that is no product yet, and undefined when
+// nothing may be saved ('Nee', or the product is already on the list).
+async function checkProduct(name, self = null) {
+    const key = name.toLowerCase();
+    const twin = current.items.find((i) => i !== self && i.name.toLowerCase() === key);
+    if (twin) {
+        showToast(escapeHtml(`${twin.name} staat al op deze lijst`), "error", 5000);
+        return undefined;
+    }
+    let found = [];
+    try {
+        found = await api(
+            `/api/shopping/suggestions?store=${encodeURIComponent(current.store)}&q=${encodeURIComponent(name)}`,
+        );
+    } catch (_err) {
+        return null; // the backend links the name to the product when it saves
+    }
+    const product = found.find((s) => s.name.toLowerCase() === key);
+    if (!product || (self && self.product_id === product.product_id)) return null;
+    return await askReplace(product);
+}
+
+function askReplace(product) {
+    return new Promise((resolve) => {
+        showModal(`
+            <h2>Product vervangen?</h2>
+            <p>${escapeHtml(`${product.name} staat al bij ${storeName(current.store)}. Wil je het product vervangen?`)}</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="btn-replace-no">Nee</button>
+                <button type="button" class="btn btn-primary" id="btn-replace-yes">Ja</button>
+            </div>`);
+        document.getElementById("modal-overlay").onclick = (e) => {
+            if (e.target.id !== "modal-overlay") return;
+            hideModal();
+            resolve(undefined);
+        };
+        document.getElementById("btn-replace-no").addEventListener("click", () => {
+            hideModal();
+            resolve(undefined);
+        });
+        document.getElementById("btn-replace-yes").addEventListener("click", () => {
+            hideModal();
+            resolve(product);
+        });
+    });
+}
+
+function photoNotice(item) {
+    showToast(escapeHtml(`De foto verandert in alle lijstjes met ${item.name}`), "success", 4000);
+}
+
+async function addItem({ name, product_id = null, photo_id = null, photo_url = null }) {
     name = (name || "").trim();
     if (!name || !current) return;
-    current.items.push({ id: null, name, quantity: 1, note: "", photo_id, photo_url });
-    newItemInput().value = "";
     hideSuggestions();
+    if (!product_id) {
+        // typed, not chosen from the suggestions: 'Nee' leaves the name in the field to change it
+        const product = await checkProduct(name);
+        if (product === undefined) return newItemInput().focus();
+        if (product) ({ product_id, name, photo_id, photo_url } = product);
+    }
+    current.items.push({ id: null, product_id, name, quantity: 1, note: "", photo_id, photo_url });
+    newItemInput().value = "";
     renderItems();
 }
 
 async function loadSuggestions() {
     const text = newItemInput().value.trim();
-    if (!current || text.length < 2) return hideSuggestions();
+    if (!current || !text) return hideSuggestions();
     try {
-        const found = await api(`/api/shopping/suggestions?store=${encodeURIComponent(current.store)}&q=${encodeURIComponent(text)}`);
+        const onList = new Set(current.items.map((i) => i.name.toLowerCase()));
+        const found = (await api(
+            `/api/shopping/suggestions?store=${encodeURIComponent(current.store)}&q=${encodeURIComponent(text)}&list_id=${current.id}`,
+        )).filter((s) => !onList.has(s.name.toLowerCase()));
         const el = document.getElementById("shop-suggestions");
         if (!found.length) return hideSuggestions();
         el.innerHTML = found.map((s, i) => `
@@ -227,6 +311,7 @@ async function uploadPhoto(e) {
         if (!res.ok) throw new Error(body.detail || "Uploaden mislukt");
         current.items[photoTarget] = { ...current.items[photoTarget], photo_id: body.id, photo_url: body.url };
         renderItems();
+        photoNotice(current.items[photoTarget]);
     } catch (err) {
         showToast(escapeHtml(err.message), "error", 5000);
     }
@@ -239,7 +324,14 @@ async function saveList() {
             body: JSON.stringify({
                 name: document.getElementById("shop-name").value,
                 favourite: document.getElementById("shop-favourite").checked,
-                items: current.items.map(({ id, name, quantity, note, photo_id }) => ({ id, name, quantity, note, photo_id })),
+                items: current.items.map(({ id, product_id, name, quantity, note, photo_id }) => ({
+                    id,
+                    product_id,
+                    name,
+                    quantity,
+                    note,
+                    photo_id,
+                })),
             }),
         });
         await loadLists();

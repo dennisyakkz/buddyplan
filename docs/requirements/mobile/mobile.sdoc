@@ -330,9 +330,9 @@ STATUS: Draft
 TITLE: App adapted to the role
 STATEMENT: >>>
 The app shall adapt to the role of the logged-in person (REQ-BE-027):
-- 'Ouder / begeleider': the task view shows their own tasks and those of every supported person (REQ-BE-026); the '+' button offers 'Snelle taak' (REQ-MOB-091) and 'Boodschappen' (REQ-MOB-092); the menu has 'Boodschappenlijsten' (REQ-MOB-098); approvals and caregiver notifications are shown as now.
+- 'Ouder / begeleider': the task view shows their own tasks and those of every supported person (REQ-BE-026); the '+' button offers 'Snelle taak' (REQ-MOB-091) and 'Boodschappen' (REQ-MOB-092); the menus of the 'Taken', 'Agenda' and 'AI buddy' tabs have 'Boodschappenlijsten' (REQ-MOB-098); approvals and caregiver notifications are shown as now.
 - 'Kind / cliënt': the app opens on 'Nu' (REQ-MOB-080) and their own tasks for today, in large type; editing tasks, other people's tasks, the shopping lists and the '+' button are hidden.
-- 'Overig': agenda and tasks as before; the '+' button also offers 'Boodschappen' and the menu has 'Boodschappenlijsten'.
+- 'Overig': agenda and tasks as before; the '+' button also offers 'Boodschappen' and the same menus have 'Boodschappenlijsten'.
 The role is read again at each refresh, so a change by the administrator shows without logging in again.
 <<<
 RELATIONS:
@@ -446,7 +446,7 @@ UID: REQ-MOB-098
 STATUS: Draft
 TITLE: Shopping lists in the app
 STATEMENT: >>>
-'Boodschappenlijsten' shall show the lists by store with favourites first, and make, change, copy, mark as favourite and delete lists (REQ-BE-190). A new list asks for its store and name. An item is added by typing its name; from the second character the app shows the suggestions of REQ-BE-195 with their photos, and choosing one adds it with its photo. Each item shows its photo, name and quantity with '−' and '+'; it can be dragged to another place and swiped away. Tapping an item lets the user change its name and note, and offers 'Foto zoeken bij <winkel>' (REQ-MOB-097, only for a store with a search page), 'Foto maken', 'Foto kiezen' and 'Foto verwijderen'.
+'Boodschappenlijsten' shall show the lists by store with favourites first, and make, change, copy, mark as favourite and delete lists (REQ-BE-190). A new list asks for its store, shown with its logo (REQ-BE-193), and name. An item is added by typing its name; from the first character the app shows the store's known products of REQ-BE-195 with their photos, and choosing one adds it. Adding a typed name (not a suggestion) first opens 'Foto zoeken bij <winkel>' (REQ-MOB-097) for that name, when the store has a search page; the chosen image becomes the item's photo, and 'Sluiten' adds the item without one. A name that is not yet a product becomes a new product of the store; the name of an existing product then asks whether to replace it, as in REQ-BE-198, and 'Nee' puts the name back in the field. Changing an item's photo changes it for that product in every list, and the app says so: 'De foto verandert in alle lijstjes met <product>'. Stores and products are managed only on the website (REQ-BE-199). Each item shows its photo, name and quantity with '−' and '+'; it can be dragged to another place and swiped away. Tapping an item shows its photo, name and note with two options at the bottom: 'Product bewerken' and 'Verwijderen uit boodschappenlijst'. 'Product bewerken' lets the user change its name and note, and offers 'Foto zoeken bij <winkel>' (REQ-MOB-097, only for a store with a search page), 'Foto maken', 'Foto kiezen', 'Foto verwijderen', 'Opslaan' and 'Terug' (back to the two options without a change). 'Verwijderen uit boodschappenlijst' takes the item off this list; the product stays in the store, which only the website can delete (REQ-BE-199).
 <<<
 COMMENT: >>>
 Photos are offered for every list but only shown to a supported person (REQ-MOB-093); the checklist (REQ-MOB-096) shows names only.
@@ -456,6 +456,8 @@ RELATIONS:
   VALUE: REQ-BE-190
 - TYPE: Parent
   VALUE: REQ-BE-195
+- TYPE: Parent
+  VALUE: REQ-BE-198
 
 [[/SECTION]]
 

@@ -73,3 +73,44 @@ def make_user(client: TestClient, admin_headers: dict[str, str]):
         return response.json(), login(client, username, password)
 
     return _make
+
+
+@pytest.fixture(scope="module")
+def family(client, admin_headers):
+    """One family for the whole file: a supported child and two caregivers with their own tasks."""
+
+    def user(name, role):
+        suffix = uuid.uuid4().hex[:8]
+        response = client.post(
+            "/api/admin/users",
+            headers=admin_headers,
+            json={
+                "username": f"user-{suffix}",
+                "name": f"{name} {suffix}",
+                "can_login": True,
+                "password": "geheim-123",
+                "password_confirm": "geheim-123",
+                "role": role,
+            },
+        )
+        assert response.status_code == 200, response.text
+        person = response.json()
+        if role == "caregiver":  # their own tasks, managed by themselves
+            client.put(
+                f"/api/admin/users/{person['id']}/task-managers",
+                headers=admin_headers,
+                json={"tasks_enabled": True, "manager_ids": [person["id"]]},
+            )
+        return person, login(client, person["username"], "geheim-123")
+
+    child, child_headers = user("Kind", "supported")
+    mum, mum_headers = user("Mama", "caregiver")
+    dad, dad_headers = user("Papa", "caregiver")
+    return {
+        "child": child,
+        "child_headers": child_headers,
+        "mum": mum,
+        "mum_headers": mum_headers,
+        "dad": dad,
+        "dad_headers": dad_headers,
+    }

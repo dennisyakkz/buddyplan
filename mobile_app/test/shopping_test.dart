@@ -1,5 +1,5 @@
-// REQ-MOB-093, REQ-MOB-094, REQ-MOB-096, REQ-MOB-097: shopping list texts,
-// order and the slideshow's next item.
+// REQ-MOB-093, REQ-MOB-094, REQ-MOB-096, REQ-MOB-097, REQ-MOB-098: shopping
+// list texts, order, the slideshow's next item, stores and products.
 import 'package:buddyplan_mobile/models/task_item.dart';
 import 'package:buddyplan_mobile/shopping/shopping.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,5 +118,67 @@ void main() {
     expect(store.searchFor('halfvolle melk'),
         'https://www.ah.nl/zoeken?query=halfvolle+melk');
     expect(const Store(id: 'other', name: 'Andere winkel').hasSearch, isFalse);
+  });
+
+  test('store with logo', () {
+    final store = Store.fromJson({
+      'id': 's1a2b3c4',
+      'name': 'Winkel',
+      'search_url': null,
+      'logo_url': '/api/shopping/photos/logo.png',
+    });
+    expect(store.logoUrl, '/api/shopping/photos/logo.png');
+    expect(store.hasSearch, isFalse);
+  });
+
+  test('item sends its product', () {
+    final i = ShoppingItem.fromJson(
+        {'id': 3, 'product_id': 7, 'name': 'Melk', 'photo_id': 2});
+    expect(i.toApi()['product_id'], 7);
+    expect(i.toApi()['photo_id'], 2);
+  });
+
+  test('suggestions leave out the list', () {
+    final found = [item('Melk'), item('Halfvolle melk'), item('Melkpoeder')];
+    final open = openSuggestions(found, [item('melk '), item('Brood')]);
+    expect(open.map((i) => i.name), ['Halfvolle melk', 'Melkpoeder']);
+  });
+
+  test('photo notice', () {
+    expect(
+        photoNoticeText('Melk'), 'De foto verandert in alle lijstjes met Melk');
+  });
+
+  test('product already on the list', () {
+    final melk = item('Melk');
+    final list = [melk, item('Brood')];
+    expect(sameOnList(list, ' melk')?.name, 'Melk');
+    expect(sameOnList(list, 'Melk', self: melk), isNull);
+    expect(sameOnList(list, 'Kaas'), isNull);
+    expect(onListText('Melk'), 'Melk staat al op deze lijst');
+  });
+
+  test('existing product asks to replace', () {
+    final found = [
+      ShoppingItem(productId: 4, name: 'Melk', photoId: 9, photoUrl: '/m'),
+      ShoppingItem(productId: 5, name: 'Melkpoeder'),
+    ];
+    expect(existingProduct(found, 'melk')?.productId, 4);
+    expect(existingProduct(found, 'Melk', ownProductId: 4), isNull);
+    expect(existingProduct(found, 'Mel'), isNull);
+    expect(replaceQuestion('Melk', 'Winkel'),
+        'Melk staat al bij Winkel. Wil je het product vervangen?');
+  });
+
+  test('replacing gives the product the photo', () {
+    final product =
+        ShoppingItem(productId: 4, name: 'Melk', photoId: 9, photoUrl: '/m');
+    final withPhoto = ShoppingItem(name: 'melk', photoId: 2, photoUrl: '/n');
+    takeProduct(withPhoto, product);
+    expect((withPhoto.productId, withPhoto.name, withPhoto.photoId),
+        (4, 'Melk', 2));
+    final without = ShoppingItem(name: 'melk');
+    takeProduct(without, product);
+    expect((without.photoId, without.photoUrl), (9, '/m'));
   });
 }

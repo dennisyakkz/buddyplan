@@ -788,8 +788,42 @@ class ShoppingPhoto(Base):
     source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    # None while an item refers to it; otherwise since when no item does (REQ-BE-196)
+    # None while a product or a store logo refers to it; otherwise since when none does (REQ-BE-196)
     unused_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ShoppingStore(Base):
+    """A store for shopping lists, managed by administrators (REQ-BE-193)."""
+
+    __tablename__ = "shopping_stores"
+
+    # the key lists and photos use: 'ah', 'jumbo', ... for the first stores, generated for new ones
+    id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    name: Mapped[str] = mapped_column(String(40), nullable=False, unique=True)
+    search_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    logo_photo_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shopping_photos.id", ondelete="SET NULL"), nullable=True
+    )
+    position: Mapped[int] = mapped_column(Integer, default=100)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    logo: Mapped["ShoppingPhoto | None"] = relationship()
+
+
+class ShoppingProduct(Base):
+    """A product of one store; list items refer to it (REQ-BE-198)."""
+
+    __tablename__ = "shopping_products"
+    __table_args__ = (UniqueConstraint("store", "name_key", name="uq_shopping_product_store_name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    name_key: Mapped[str] = mapped_column(String(80), nullable=False)  # lower case, for 'ignoring case'
+    photo_id: Mapped[int | None] = mapped_column(ForeignKey("shopping_photos.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    photo: Mapped["ShoppingPhoto | None"] = relationship()
 
 
 class ShoppingList(Base):
@@ -820,10 +854,15 @@ class ShoppingItem(Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, default=1)
     note: Mapped[str] = mapped_column(String(120), default="")
+    # REQ-BE-198: name and photo come from the product; the item's own columns are only a copy of
+    # the name (kept for older data) and no longer hold a photo
+    product_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shopping_products.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     photo_id: Mapped[int | None] = mapped_column(ForeignKey("shopping_photos.id", ondelete="SET NULL"), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
-    photo: Mapped["ShoppingPhoto | None"] = relationship()
+    product: Mapped["ShoppingProduct | None"] = relationship()
 
 
 class ShoppingMark(Base):

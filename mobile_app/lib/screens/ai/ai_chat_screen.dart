@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import '../../models/ai_message.dart';
 import '../../providers/ai_provider.dart';
 import '../../providers/voice_provider.dart';
+import '../../providers/role_provider.dart';
+import '../shopping/shopping_lists_screen.dart';
 
 /// Messenger-style chat with the AI buddy (REQ-MOB-051..053, REQ-MOB-055..057).
 class AiChatScreen extends ConsumerStatefulWidget {
@@ -111,6 +113,12 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'clear') _confirmClear();
+              if (value == 'shopping') {
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const ShoppingListsScreen()));
+              }
               if (value == 'auto-send') {
                 ref.read(voiceAutoSendProvider.notifier).set(!autoSend);
               }
@@ -123,6 +131,9 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
               ),
               const PopupMenuItem(
                   value: 'clear', child: Text('Gesprek wissen')),
+              if (ref.read(roleFeaturesProvider).canManageLists)
+                const PopupMenuItem(
+                    value: 'shopping', child: Text('Boodschappenlijsten')),
             ],
           ),
         ],

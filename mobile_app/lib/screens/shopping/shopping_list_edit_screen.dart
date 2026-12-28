@@ -71,19 +71,22 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
     return 'Opslaan is mislukt';
   }
 
-  Future<void> _save({String? name, bool? favourite}) async {
+  /// Saves the list; false when that failed (the error is already shown).
+  Future<bool> _save({String? name, bool? favourite}) async {
     final list = _list!;
     setState(() => _busy = true);
     try {
       final saved = await ShoppingApi.instance
           .update(list.id, name: name, favourite: favourite, items: list.items);
       if (mounted) setState(() => _list = saved);
+      return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(_message(e))));
         await _load();
       }
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -92,30 +95,100 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
   void _onTyping() {
     _suggestTimer?.cancel();
     final text = _newItem.text.trim();
-    if (text.length < 2) {
+    // from the first character on (REQ-BE-195)
+    if (text.isEmpty) {
       if (_suggestions.isNotEmpty) setState(() => _suggestions = []);
       return;
     }
     _suggestTimer = Timer(const Duration(milliseconds: 250), () async {
       try {
-        final found =
-            await ShoppingApi.instance.suggestions(_list!.store, text);
+        final found = await ShoppingApi.instance
+            .suggestions(_list!.store, text, listId: _list!.id);
         if (mounted && _newItem.text.trim() == text) {
-          setState(() => _suggestions = found);
+          setState(() => _suggestions = openSuggestions(found, _list!.items));
         }
       } catch (_) {}
     });
   }
 
+  void _tell(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// REQ-BE-198: a name that is already a product of the store asks whether
+  /// to replace it. True to go on (with [item] made that product after 'Ja'),
+  /// false when nothing may be saved ('Nee', or the product is already on the
+  /// list).
+  Future<bool> _checkProduct(ShoppingItem item, String name,
+      {ShoppingItem? self}) async {
+    final twin = sameOnList(_list!.items, name, self: self);
+    if (twin != null) {
+      _tell(onListText(twin.name));
+      return false;
+    }
+    List<ShoppingItem> found;
+    try {
+      found = await ShoppingApi.instance.suggestions(_list!.store, name);
+    } catch (_) {
+      return true; // the backend links the name to the product when it saves
+    }
+    final product = existingProduct(found, name, ownProductId: self?.productId);
+    if (product == null) return true;
+    if (!mounted) return true;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Product vervangen?'),
+        content: Text(replaceQuestion(product.name, _store!.name)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Nee')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Ja')),
+        ],
+      ),
+    );
+    if (yes != true) return false;
+    takeProduct(item, product);
+    return true;
+  }
+
   Future<void> _add(ShoppingItem item) async {
-    if (item.name.trim().isEmpty) return;
-    item.name = item.name.trim();
+    final name = item.name.trim();
+    if (name.isEmpty) return;
+    item.name = name;
     _newItem.clear();
-    setState(() {
-      _list!.items.add(item);
-      _suggestions = [];
-    });
-    await _save();
+    setState(() => _suggestions = []);
+    if (item.productId == null) {
+      // typed, not a suggestion (REQ-MOB-098): first the store's website for
+      // a photo, then the question when the name is already a product
+      final twin = sameOnList(_list!.items, name);
+      if (twin != null) {
+        _tell(onListText(twin.name));
+        _newItem.text = name;
+        return;
+      }
+      if (_store!.hasSearch) {
+        final photo = await _photoFromWeb(name);
+        if (photo != null) {
+          item.photoId = photo.$1;
+          item.photoUrl = photo.$2;
+        }
+      }
+      if (!await _checkProduct(item, name)) {
+        _newItem.text = name; // 'Nee': change the name first
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _list!.items.add(item));
+    final saved = await _save();
+    if (saved && item.productId != null && item.photoId != null) {
+      _photoNotice(item);
+    }
   }
 
   Future<void> _rename() async {
@@ -138,7 +211,63 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
     if (name != null && name.trim().isNotEmpty) await _save(name: name.trim());
   }
 
-  Future<void> _editItem(ShoppingItem item) async {
+  /// Tapping an item (REQ-MOB-098): its photo, name and note, with
+  /// 'Product bewerken' and 'Verwijderen uit boodschappenlijst'.
+  Future<void> _openItem(ShoppingItem item) async {
+    while (true) {
+      if (!mounted) return;
+      final choice = await showModalBottomSheet<String>(
+        context: context,
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                ShoppingPhoto(url: item.photoUrl, size: 72),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name,
+                          style: Theme.of(ctx).textTheme.titleMedium),
+                      if (item.note.isNotEmpty) Text(item.note),
+                      Text('Aantal: ${item.quantity}'),
+                    ],
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                icon: const Icon(Icons.edit),
+                label: const Text('Product bewerken'),
+                onPressed: () => Navigator.pop(ctx, 'edit'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.remove_shopping_cart),
+                label: const Text('Verwijderen uit boodschappenlijst'),
+                onPressed: () => Navigator.pop(ctx, 'remove'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (choice == 'remove') {
+        // only off this list: the product stays in the store (REQ-BE-199)
+        setState(() => _list!.items.remove(item));
+        await _save();
+        return;
+      }
+      if (choice != 'edit') return;
+      if (await _editItem(item)) return;
+    }
+  }
+
+  /// 'Product bewerken'; false after 'Terug'.
+  Future<bool> _editItem(ShoppingItem item) async {
     final name = TextEditingController(text: item.name);
     final note = TextEditingController(text: item.note);
     final store = _store!;
@@ -192,39 +321,84 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
                 title: const Text('Foto verwijderen'),
                 onTap: () => Navigator.pop(ctx, 'nophoto'),
               ),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, 'save'),
-                child: const Text('Opslaan')),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Terug'),
+                  onPressed: () => Navigator.pop(ctx, 'back'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                    onPressed: () => Navigator.pop(ctx, 'save'),
+                    child: const Text('Opslaan')),
+              ),
+            ]),
           ],
         ),
       ),
     );
-    if (action == null) return;
-    if (name.text.trim().isNotEmpty) item.name = name.text.trim();
+    if (action == 'back') return false;
+    if (action == null) return true;
+    final newName = name.text.trim();
+    if (newName.isNotEmpty &&
+        newName.toLowerCase() != item.name.trim().toLowerCase()) {
+      // renaming to an existing product asks first; 'Nee' saves nothing
+      final probe = ShoppingItem(
+          name: newName, photoId: item.photoId, photoUrl: item.photoUrl);
+      if (!await _checkProduct(probe, newName, self: item)) return true;
+      item.productId = probe.productId;
+      item.name = probe.name;
+      item.photoId = probe.photoId;
+      item.photoUrl = probe.photoUrl;
+    } else if (newName.isNotEmpty) {
+      item.name = newName;
+    }
     item.note = note.text.trim();
     switch (action) {
       case 'web':
-        await _photoFromWeb(item);
-        return;
+        final photo = await _photoFromWeb(item.name);
+        if (photo == null) {
+          await _save();
+          return true;
+        }
+        item.photoId = photo.$1;
+        item.photoUrl = photo.$2;
       case 'camera':
         await _photoFromPicker(item, ImageSource.camera);
-        return;
+        return true;
       case 'gallery':
         await _photoFromPicker(item, ImageSource.gallery);
-        return;
+        return true;
       case 'nophoto':
         item.photoId = null;
         item.photoUrl = null;
+      default:
+        await _save();
+        return true;
     }
-    await _save();
+    if (await _save()) _photoNotice(item);
+    return true;
   }
 
-  Future<void> _photoFromWeb(ShoppingItem item) async {
+  /// The photo belongs to the product, in every list (REQ-MOB-098).
+  void _photoNotice(ShoppingItem item) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(photoNoticeText(item.name))));
+  }
+
+  /// 'Foto zoeken bij <winkel>' (REQ-MOB-097): the photo stored for the
+  /// chosen image, or null after 'Sluiten' or when it failed.
+  Future<(int, String)?> _photoFromWeb(String query) async {
     final picked = await Navigator.of(context).push<PickedImage>(
       MaterialPageRoute(
-          builder: (_) => StoreWebScreen(store: _store!, query: item.name)),
+          builder: (_) => StoreWebScreen(store: _store!, query: query)),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return null;
     setState(() => _busy = true);
     try {
       // The app downloads the image; only the image goes to the backend (REQ-BE-194)
@@ -235,20 +409,12 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
               'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
         }),
       );
-      final (id, url) = await ShoppingApi.instance.uploadPhoto(
+      return await ShoppingApi.instance.uploadPhoto(
           _list!.store, Uint8List.fromList(resp.data!),
           sourceUrl: picked.url);
-      item.photoId = id;
-      item.photoUrl = url;
-      if (item.name.isEmpty && picked.description.isNotEmpty) {
-        item.name = picked.description;
-      }
-      await _save();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('De foto ophalen is mislukt: ${_message(e)}')));
-      }
+      _tell('De foto ophalen is mislukt: ${_message(e)}');
+      return null;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -265,7 +431,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
           filename: file.name);
       item.photoId = id;
       item.photoUrl = url;
-      await _save();
+      if (await _save()) _photoNotice(item);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -346,6 +512,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
                             leading: ShoppingPhoto(url: s.photoUrl, size: 40),
                             title: Text(s.name),
                             onTap: () => _add(ShoppingItem(
+                                productId: s.productId,
                                 name: s.name,
                                 photoId: s.photoId,
                                 photoUrl: s.photoUrl)),
@@ -388,7 +555,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
                                 title: Text(item.name),
                                 subtitle:
                                     item.note.isEmpty ? null : Text(item.note),
-                                onTap: () => _editItem(item),
+                                onTap: () => _openItem(item),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [

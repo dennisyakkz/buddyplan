@@ -1,4 +1,4 @@
-"""Shopping lists, shopping tasks, the photo store and its clean-up (REQ-BE-190 .. 197)."""
+"""Shopping lists, stores and products, shopping tasks, the photo store and its clean-up (REQ-BE-190 .. 199)."""
 
 import hashlib
 import io
@@ -11,29 +11,31 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import DATA_DIR
-from app.models import Person, ShoppingItem, ShoppingList, ShoppingMark, ShoppingPhoto, Task
+from app.models import (
+    Person,
+    ShoppingItem,
+    ShoppingList,
+    ShoppingMark,
+    ShoppingPhoto,
+    ShoppingProduct,
+    ShoppingStore,
+    Task,
+)
 from app.services import roles
 
 PHOTO_DIR = DATA_DIR / "shopping-photos"
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_SIDE = 1024
+LOGO_SIDE = 256
 MAX_ITEMS = 30
 MAX_SUGGESTIONS = 10
 STATES = ("picked", "missing")
 
-# REQ-BE-193: the backend only hands out the addresses; it never contacts a store itself
-STORES = [
-    {"id": "ah", "name": "Albert Heijn", "search_url": "https://www.ah.nl/zoeken?query={q}"},
-    {"id": "jumbo", "name": "Jumbo", "search_url": "https://www.jumbo.com/producten/?searchTerms={q}"},
-    {"id": "vomar", "name": "Vomar", "search_url": "https://www.vomar.nl/zoeken?q={q}"},
-    {"id": "aldi", "name": "Aldi", "search_url": "https://www.aldi.nl/zoeken.html?query={q}"},
-    {"id": "other", "name": "Andere winkel", "search_url": None},
-]
-STORE_IDS = {s["id"] for s in STORES}
-STORE_NAMES = {s["id"]: s["name"] for s in STORES}
-
 NO_RIGHTS = "Geen rechten om boodschappenlijsten te beheren"
 ATTACHED = "Deze lijst hoort nog bij een taak"
+STORE_IN_USE = "Deze winkel heeft nog boodschappenlijsten"
+PRODUCT_IN_USE = "Dit product staat nog op een boodschappenlijst"
+NO_STORE_RIGHTS = "Alleen een beheerder kan winkels aanpassen"
 NOT_FOUND = "Boodschappenlijst niet gevonden"
 
 
@@ -56,6 +58,238 @@ def get_list(db: Session, list_id: int) -> ShoppingList | None:
     return db.get(ShoppingList, list_id)
 
 
+# --- stores (REQ-BE-193) --------------------------------------------------------------------------
+
+
+def require_admin(user) -> None:
+    if not getattr(user, "is_admin", False):
+        raise HTTPException(403, NO_STORE_RIGHTS)
+
+
+def all_stores(db: Session) -> list[ShoppingStore]:
+    return db.query(ShoppingStore).order_by(ShoppingStore.position, func.lower(ShoppingStore.name)).all()
+
+
+def get_store(db: Session, store_id: str) -> ShoppingStore | None:
+    return db.get(ShoppingStore, store_id) if store_id else None
+
+
+def store_name(db: Session, store_id: str) -> str:
+    store = get_store(db, store_id)
+    return store.name if store else store_id
+
+
+def store_to_dict(db: Session, store: ShoppingStore) -> dict:
+    products = db.query(func.count(ShoppingProduct.id)).filter(ShoppingProduct.store == store.id).scalar()
+    lists = db.query(func.count(ShoppingList.id)).filter(ShoppingList.store == store.id).scalar()
+    return {
+        "id": store.id,
+        "name": store.name,
+        "search_url": store.search_url,
+        "logo_id": store.logo_photo_id,
+        "logo_url": photo_url(store.logo),
+        "product_count": products,
+        "list_count": lists,
+    }
+
+
+def _check_store(db: Session, store_id: str) -> str:
+    if get_store(db, store_id) is None:
+        raise HTTPException(400, "Kies een winkel")
+    return store_id
+
+
+def _check_store_fields(db: Session, name: str, search_url: str | None, exclude_id: str | None = None):
+    name = (name or "").strip()
+    if not 1 <= len(name) <= 40:
+        raise HTTPException(400, "Een winkel heeft een naam van 1 tot 40 tekens")
+    q = db.query(ShoppingStore).filter(func.lower(ShoppingStore.name) == name.lower())
+    if exclude_id is not None:
+        q = q.filter(ShoppingStore.id != exclude_id)
+    if q.first():
+        raise HTTPException(400, f"Er is al een winkel '{name}'")
+    url = (search_url or "").strip() or None
+    if url is not None and (not url.startswith("https://") or "{q}" not in url or len(url) > 500):
+        raise HTTPException(400, "Het zoekadres begint met https:// en bevat {q} op de plek van de zoektekst")
+    return name, url
+
+
+def create_store(db: Session, user, name: str, search_url: str | None) -> ShoppingStore:
+    require_admin(user)
+    name, url = _check_store_fields(db, name, search_url)
+    key = "s" + secrets.token_hex(4)
+    while get_store(db, key):
+        key = "s" + secrets.token_hex(4)
+    last = db.query(func.max(ShoppingStore.position)).scalar() or 0
+    store = ShoppingStore(id=key, name=name, search_url=url, position=last + 1, created_at=_now())
+    db.add(store)
+    db.commit()
+    db.refresh(store)
+    return store
+
+
+def update_store(db: Session, user, store: ShoppingStore, name: str | None, search_url: str | None, fields: set):
+    require_admin(user)
+    new_name, url = _check_store_fields(
+        db,
+        store.name if name is None else name,
+        search_url if "search_url" in fields else store.search_url,
+        exclude_id=store.id,
+    )
+    store.name, store.search_url = new_name, url
+    db.commit()
+    db.refresh(store)
+    return store
+
+
+def set_store_logo(db: Session, user, store: ShoppingStore, data: bytes | None) -> ShoppingStore:
+    """A new logo (or None to remove it); the old one is left to the clean-up (REQ-BE-196)."""
+    require_admin(user)
+    old = store.logo_photo_id
+    store.logo_photo_id = save_photo(db, store.id, data, side=LOGO_SIDE).id if data is not None else None
+    db.flush()
+    refresh_photo_use(db, {i for i in (old, store.logo_photo_id) if i})
+    db.commit()
+    db.refresh(store)
+    return store
+
+
+def delete_store(db: Session, user, store: ShoppingStore) -> None:
+    """Refused while lists use it; its products go with it."""
+    require_admin(user)
+    if db.query(ShoppingList.id).filter(ShoppingList.store == store.id).first():
+        raise HTTPException(400, STORE_IN_USE)
+    products = db.query(ShoppingProduct).filter(ShoppingProduct.store == store.id).all()
+    photos = {p.photo_id for p in products if p.photo_id} | ({store.logo_photo_id} if store.logo_photo_id else set())
+    for product in products:
+        db.delete(product)
+    db.delete(store)
+    db.flush()
+    refresh_photo_use(db, photos)
+    db.commit()
+
+
+# --- products (REQ-BE-198) ------------------------------------------------------------------------
+
+
+def _check_product_name(name: str) -> str:
+    name = (name or "").strip()
+    if not 1 <= len(name) <= 80:
+        raise HTTPException(400, "Een artikel heeft een naam van 1 tot 80 tekens")
+    return name
+
+
+def product_by_name(db: Session, store: str, name: str) -> ShoppingProduct | None:
+    return (
+        db.query(ShoppingProduct)
+        .filter(ShoppingProduct.store == store, ShoppingProduct.name_key == name.strip().lower())
+        .first()
+    )
+
+
+def _check_photo(db: Session, store: str, photo_id) -> int | None:
+    if photo_id is None:
+        return None
+    photo = db.get(ShoppingPhoto, int(photo_id))
+    if photo is None or photo.store != store:
+        raise HTTPException(400, "Foto niet gevonden")
+    return photo.id
+
+
+def list_count(db: Session, product_id: int) -> int:
+    return (
+        db.query(func.count(func.distinct(ShoppingItem.list_id))).filter(ShoppingItem.product_id == product_id).scalar()
+    )
+
+
+def product_to_dict(db: Session, product: ShoppingProduct) -> dict:
+    return {
+        "id": product.id,
+        "store": product.store,
+        "name": product.name,
+        "photo_id": product.photo_id,
+        "photo_url": photo_url(product.photo),
+        "list_count": list_count(db, product.id),
+    }
+
+
+def products(db: Session, store: str, text: str = "") -> list[ShoppingProduct]:
+    q = db.query(ShoppingProduct).filter(ShoppingProduct.store == store)
+    text = (text or "").strip().lower()
+    if text:
+        q = q.filter(ShoppingProduct.name_key.contains(text, autoescape=True))
+    return q.order_by(ShoppingProduct.name_key).all()
+
+
+def _rename(db: Session, product: ShoppingProduct, name: str) -> None:
+    other = product_by_name(db, product.store, name)
+    if other is not None and other.id != product.id:
+        raise HTTPException(400, f"Er is al een product '{other.name}' bij {store_name(db, product.store)}")
+    product.name, product.name_key = name, name.lower()
+    # the items keep a copy of the name (REQ-BE-198: lists show the product's new name)
+    db.query(ShoppingItem).filter(ShoppingItem.product_id == product.id).update({"name": name})
+
+
+def _set_product_photo(db: Session, product: ShoppingProduct, photo_id: int | None) -> None:
+    if product.photo_id == photo_id:
+        return
+    old = product.photo_id
+    product.photo_id = photo_id
+    product.updated_at = _now()
+    db.flush()
+    refresh_photo_use(db, {i for i in (old, photo_id) if i})
+
+
+def create_product(db: Session, user, store: str, name: str, photo_id=None) -> ShoppingProduct:
+    require_editor(user)
+    store = _check_store(db, store)
+    name = _check_product_name(name)
+    if product_by_name(db, store, name):
+        raise HTTPException(400, f"Er is al een product '{name}' bij {store_name(db, store)}")
+    product = ShoppingProduct(store=store, name=name, name_key=name.lower(), updated_at=_now())
+    db.add(product)
+    db.flush()
+    _set_product_photo(db, product, _check_photo(db, store, photo_id))
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+def update_product(db: Session, user, product: ShoppingProduct, name: str | None, photo_id, fields: set):
+    require_editor(user)
+    if name is not None:
+        _rename(db, product, _check_product_name(name))
+    if "photo_id" in fields:
+        _set_product_photo(db, product, _check_photo(db, product.store, photo_id))
+    product.updated_at = _now()
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+def delete_product(db: Session, user, product: ShoppingProduct) -> None:
+    require_editor(user)
+    if db.query(ShoppingItem.id).filter(ShoppingItem.product_id == product.id).first():
+        raise HTTPException(400, PRODUCT_IN_USE)
+    photo = product.photo_id
+    db.delete(product)
+    db.flush()
+    if photo:
+        refresh_photo_use(db, {photo})
+    db.commit()
+
+
+def _product_for_item(db: Session, store: str, name: str) -> tuple[ShoppingProduct, bool]:
+    """The store's product with this name (ignoring case), made when there is none yet."""
+    product = product_by_name(db, store, name)
+    if product is not None:
+        return product, False
+    product = ShoppingProduct(store=store, name=name, name_key=name.lower(), updated_at=_now())
+    db.add(product)
+    db.flush()
+    return product, True
+
+
 # --- lists (REQ-BE-190) ---------------------------------------------------------------------------
 
 
@@ -64,13 +298,15 @@ def photo_url(photo: ShoppingPhoto | None) -> str | None:
 
 
 def item_to_dict(item: ShoppingItem) -> dict:
+    product = item.product
     return {
         "id": item.id,
-        "name": item.name,
+        "product_id": item.product_id,
+        "name": product.name if product else item.name,
         "quantity": item.quantity,
         "note": item.note or "",
-        "photo_id": item.photo_id,
-        "photo_url": photo_url(item.photo),
+        "photo_id": product.photo_id if product else None,
+        "photo_url": photo_url(product.photo) if product else None,
     }
 
 
@@ -84,7 +320,7 @@ def list_to_dict(db: Session, lst: ShoppingList, with_items: bool = True) -> dic
         "id": lst.id,
         "name": lst.name,
         "store": lst.store,
-        "store_name": STORE_NAMES.get(lst.store, lst.store),
+        "store_name": store_name(db, lst.store),
         "favourite": bool(lst.favourite),
         "item_count": len(lst.items),
         "tasks": [
@@ -109,7 +345,7 @@ def all_lists(db: Session, store: str | None = None) -> list[ShoppingList]:
     q = db.query(ShoppingList)
     if store:
         q = q.filter(ShoppingList.store == store)
-    order = {s["id"]: i for i, s in enumerate(STORES)}
+    order = {s.id: i for i, s in enumerate(all_stores(db))}
     return sorted(q.all(), key=lambda lst: (not lst.favourite, order.get(lst.store, 99), lst.name.lower()))
 
 
@@ -121,14 +357,8 @@ def _check_name(db: Session, name: str, store: str, exclude_id: int | None = Non
     if exclude_id is not None:
         q = q.filter(ShoppingList.id != exclude_id)
     if q.first():
-        raise HTTPException(400, f"Er is al een lijst '{name}' voor {STORE_NAMES.get(store, store)}")
+        raise HTTPException(400, f"Er is al een lijst '{name}' voor {store_name(db, store)}")
     return name
-
-
-def _check_store(store: str) -> str:
-    if store not in STORE_IDS:
-        raise HTTPException(400, "Kies een winkel")
-    return store
 
 
 def _check_items(db: Session, store: str, items: list[dict]) -> list[dict]:
@@ -136,9 +366,7 @@ def _check_items(db: Session, store: str, items: list[dict]) -> list[dict]:
         raise HTTPException(400, f"Een lijst heeft hoogstens {MAX_ITEMS} artikelen")
     out = []
     for raw in items:
-        name = str(raw.get("name") or "").strip()
-        if not 1 <= len(name) <= 80:
-            raise HTTPException(400, "Een artikel heeft een naam van 1 tot 80 tekens")
+        name = _check_product_name(str(raw.get("name") or ""))
         try:
             quantity = int(raw.get("quantity") or 1)
         except (TypeError, ValueError):
@@ -148,12 +376,6 @@ def _check_items(db: Session, store: str, items: list[dict]) -> list[dict]:
         note = str(raw.get("note") or "").strip()
         if len(note) > 120:
             raise HTTPException(400, "Een opmerking is hoogstens 120 tekens")
-        photo_id = raw.get("photo_id")
-        if photo_id is not None:
-            photo = db.get(ShoppingPhoto, int(photo_id))
-            if photo is None or photo.store != store:
-                raise HTTPException(400, "Foto niet gevonden")
-            photo_id = photo.id
         item_id = raw.get("id")
         out.append(
             {
@@ -161,51 +383,56 @@ def _check_items(db: Session, store: str, items: list[dict]) -> list[dict]:
                 "name": name,
                 "quantity": quantity,
                 "note": note,
-                "photo_id": photo_id,
+                "has_photo": "photo_id" in raw,
+                "photo_id": _check_photo(db, store, raw.get("photo_id")),
             }
         )
     return out
 
 
 def _set_items(db: Session, lst: ShoppingList, items: list[dict]) -> None:
-    """Replaces the items; an item that keeps its id keeps its marks (REQ-BE-192)."""
-    before = {i.photo_id for i in lst.items if i.photo_id}
+    """Replaces the items; an item that keeps its id keeps its marks (REQ-BE-192).
+
+    Each item becomes the store's product with its name (REQ-BE-198). The photo the client sends
+    is the product's photo: it changes the product when the item keeps its product or makes a new
+    one. An item that comes to an existing product (added or renamed, after the app asked to
+    replace it) gives that product its photo, but without a photo never removes one. The same
+    product twice on a list is refused (REQ-BE-190).
+    """
     existing = {i.id: i for i in lst.items}
     keep: list[ShoppingItem] = []
+    by_product: dict[int, ShoppingItem] = {}
     now = _now()
-    for pos, data in enumerate(items):
+    for data in items:
         item = existing.get(data["id"]) if data["id"] is not None else None
-        if item is None:
+        before = item.product_id if item is not None else None
+        product, made = _product_for_item(db, lst.store, data["name"])
+        same = made or product.id == before
+        if product.id in by_product:  # REQ-BE-190: a product is on a list at most once
+            raise HTTPException(400, f"{product.name} staat al op deze lijst")
+        if data["has_photo"] and (same or data["photo_id"] is not None):
+            _set_product_photo(db, product, data["photo_id"])
+        if item is None or item in keep:
             item = ShoppingItem(list_id=lst.id)
             db.add(item)
-        changed = (item.name, item.quantity, item.note, item.photo_id) != (
-            data["name"],
-            data["quantity"],
-            data["note"],
-            data["photo_id"],
-        )
-        item.position = pos
-        item.name, item.quantity, item.note, item.photo_id = (
-            data["name"],
-            data["quantity"],
-            data["note"],
-            data["photo_id"],
-        )
+        changed = (item.product_id, item.quantity, item.note) != (product.id, data["quantity"], data["note"])
+        item.position = len(keep)
+        item.product_id, item.name, item.quantity, item.note = product.id, product.name, data["quantity"], data["note"]
+        item.photo_id = None
         if changed or item.updated_at is None:
             item.updated_at = now
         keep.append(item)
+        by_product[product.id] = item
     for item in list(lst.items):
         if item not in keep:
             db.delete(item)  # its marks go with it (ON DELETE CASCADE)
     db.flush()
     db.expire(lst, ["items"])
-    after = {i.photo_id for i in lst.items if i.photo_id}
-    refresh_photo_use(db, before | after)
 
 
 def create_list(db: Session, user, name: str, store: str, favourite: bool, items: list[dict]) -> ShoppingList:
     require_editor(user)
-    store = _check_store(store)
+    store = _check_store(db, store)
     name = _check_name(db, name, store)
     checked = _check_items(db, store, items)
     lst = ShoppingList(name=name, store=store, favourite=bool(favourite), created_by_id=user.id)
@@ -245,9 +472,7 @@ def copy_list(db: Session, user, lst: ShoppingList) -> ShoppingList:
     while db.query(ShoppingList).filter(ShoppingList.store == lst.store, ShoppingList.name == name).first():
         name = f"{lst.name[:50]} (kopie {n})"
         n += 1
-    items = [
-        {"id": None, "name": i.name, "quantity": i.quantity, "note": i.note, "photo_id": i.photo_id} for i in lst.items
-    ]
+    items = [{"id": None, "name": item_to_dict(i)["name"], "quantity": i.quantity, "note": i.note} for i in lst.items]
     return create_list(db, user, name, lst.store, False, items)
 
 
@@ -255,10 +480,7 @@ def delete_list(db: Session, user, lst: ShoppingList) -> None:
     require_editor(user)
     if attached_tasks(db, lst.id):
         raise HTTPException(400, ATTACHED)
-    photos = {i.photo_id for i in lst.items if i.photo_id}
     db.delete(lst)
-    db.flush()
-    refresh_photo_use(db, photos)
     db.commit()
 
 
@@ -266,23 +488,24 @@ def delete_list(db: Session, user, lst: ShoppingList) -> None:
 
 
 def refresh_photo_use(db: Session, photo_ids: set[int]) -> None:
-    """A photo is unused from the moment no item refers to it (REQ-BE-196)."""
+    """A photo is unused from the moment no product and no store logo refers to it (REQ-BE-196)."""
     for pid in photo_ids:
         photo = db.get(ShoppingPhoto, pid)
         if photo is None:
             continue
-        used = db.query(ShoppingItem.id).filter(ShoppingItem.photo_id == pid).first() is not None
-        if used:
+        if _in_use(db, pid):
             photo.unused_since = None
         elif photo.unused_since is None:
             photo.unused_since = _now()
 
 
-def save_photo(db: Session, store: str, data: bytes, source_url: str | None = None) -> ShoppingPhoto:
+def save_photo(
+    db: Session, store: str, data: bytes, source_url: str | None = None, side: int = PHOTO_SIDE
+) -> ShoppingPhoto:
     """Stores a photo once per store: same address or same content reuses the stored one."""
     from PIL import Image, ImageOps, UnidentifiedImageError
 
-    store = _check_store(store)
+    store = _check_store(db, store)
     source_url = (source_url or "").strip() or None
     if source_url and len(source_url) > 2000:
         source_url = None
@@ -309,7 +532,7 @@ def save_photo(db: Session, store: str, data: bytes, source_url: str | None = No
         raise HTTPException(400, "Alleen JPEG-, PNG- en WebP-foto's") from exc
     if kind not in ("JPEG", "PNG", "WEBP"):
         raise HTTPException(400, "Alleen JPEG-, PNG- en WebP-foto's")
-    image.thumbnail((PHOTO_SIDE, PHOTO_SIDE))
+    image.thumbnail((side, side))
     alpha = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
     PHOTO_DIR.mkdir(parents=True, exist_ok=True)
     name = secrets.token_hex(16) + (".png" if alpha else ".jpg")
@@ -325,7 +548,7 @@ def save_photo(db: Session, store: str, data: bytes, source_url: str | None = No
         source_url=source_url,
         size_bytes=out.stat().st_size,
         created_at=_now(),
-        unused_since=_now(),  # until an item takes it
+        unused_since=_now(),  # until a product or a store takes it
     )
     db.add(photo)
     db.commit()
@@ -346,31 +569,23 @@ def photo_to_dict(photo: ShoppingPhoto) -> dict:
     return {"id": photo.id, "store": photo.store, "url": photo_url(photo)}
 
 
-# --- earlier products (REQ-BE-195) ----------------------------------------------------------------
+# --- known products (REQ-BE-195) -----------------------------------------------------------------
 
 
-def suggestions(db: Session, store: str, text: str) -> list[dict]:
+def suggestions(db: Session, store: str, text: str, list_id: int | None = None) -> list[dict]:
+    """From the first character: names that start with the text first, then by name."""
     text = (text or "").strip().lower()
-    if len(text) < 2:
+    if not text:
         return []
-    rows = (
-        db.query(ShoppingItem)
-        .join(ShoppingList, ShoppingItem.list_id == ShoppingList.id)
-        .filter(ShoppingList.store == store, func.lower(ShoppingItem.name).contains(text, autoescape=True))
-        .order_by(ShoppingItem.updated_at.desc(), ShoppingItem.id.desc())
-        .all()
-    )
-    seen: set[str] = set()
-    out = []
-    for item in rows:
-        key = item.name.lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append({"name": item.name, "photo_id": item.photo_id, "photo_url": photo_url(item.photo)})
-        if len(out) == MAX_SUGGESTIONS:
-            break
-    return out
+    on_list: set[int] = set()
+    if list_id is not None:
+        on_list = {r[0] for r in db.query(ShoppingItem.product_id).filter(ShoppingItem.list_id == list_id)}
+    found = [p for p in products(db, store, text) if p.id not in on_list]
+    found.sort(key=lambda p: (not p.name_key.startswith(text), p.name_key))
+    return [
+        {"product_id": p.id, "name": p.name, "photo_id": p.photo_id, "photo_url": photo_url(p.photo)}
+        for p in found[:MAX_SUGGESTIONS]
+    ]
 
 
 # --- shopping tasks and marks (REQ-BE-191, REQ-BE-192) --------------------------------------------
@@ -414,7 +629,7 @@ def task_view(db: Session, task: Task, day: date, user) -> dict:
         "date": day.isoformat(),
         "display": "photos" if supported else "checklist",  # REQ-MOB-093 / REQ-MOB-096
         "can_mark": may_mark(task, user),
-        "list": {"id": lst.id, "name": lst.name, "store": lst.store, "store_name": STORE_NAMES.get(lst.store)},
+        "list": {"id": lst.id, "name": lst.name, "store": lst.store, "store_name": store_name(db, lst.store)},
         "items": [item_to_dict(i) | {"mark": marks.get(i.id)} for i in lst.items],
         "open_count": sum(1 for i in lst.items if i.id not in marks),
     }
@@ -479,11 +694,14 @@ def photo_stats(db: Session, days: int) -> dict:
 
 
 def _in_use(db: Session, photo_id: int) -> bool:
-    return db.query(ShoppingItem.id).filter(ShoppingItem.photo_id == photo_id).first() is not None
+    return (
+        db.query(ShoppingProduct.id).filter(ShoppingProduct.photo_id == photo_id).first() is not None
+        or db.query(ShoppingStore.id).filter(ShoppingStore.logo_photo_id == photo_id).first() is not None
+    )
 
 
 def cleanup(db: Session, days: int) -> dict:
-    """Deletes the photos no item has used for `days` days; a photo in use is never deleted."""
+    """Deletes the photos no product or logo has used for `days` days; a photo in use is never deleted."""
     days = check_days(days)
     removed, size = 0, 0
     for photo in _unused_before(db, days):

@@ -248,8 +248,7 @@ def admin_media_page(request: Request):
     return templates.TemplateResponse("admin_media.html", {"request": request, "page": "admin"})
 
 
-@router.get("/boodschappen", response_class=HTMLResponse)
-def shopping_lists_page(request: Request):
+def _shopping_page(request: Request, template: str):
     """REQ-BE-197: for everyone except a supported person."""
     redirect = _require_login(request)
     if redirect:
@@ -261,9 +260,21 @@ def shopping_lists_page(request: Request):
 
         if not person or not shopping.may_edit_lists(person):
             return RedirectResponse(url="/dashboard", status_code=303)
+        is_admin = bool(person.is_admin)
     finally:
         db.close()
-    return templates.TemplateResponse("shopping_lists.html", {"request": request, "page": "shopping"})
+    return templates.TemplateResponse(template, {"request": request, "page": "shopping", "is_admin": is_admin})
+
+
+@router.get("/boodschappen", response_class=HTMLResponse)
+def shopping_lists_page(request: Request):
+    return _shopping_page(request, "shopping_lists.html")
+
+
+@router.get("/boodschappen/winkels", response_class=HTMLResponse)
+def shopping_stores_page(request: Request):
+    """REQ-BE-199: stores and their products; only administrators change stores."""
+    return _shopping_page(request, "shopping_stores.html")
 
 
 @router.get("/google/callback", response_class=HTMLResponse)
