@@ -16,7 +16,7 @@ UID: REQ-BE-190
 STATUS: Draft
 TITLE: Shopping list
 STATEMENT: >>>
-A shopping list shall have a name (1 to 60 characters, unique per store), one store (REQ-BE-193), a 'Favoriet' mark, and up to 30 items in a set order (a new list starts empty). An item has a name (1 to 80 characters), a quantity (1 to 99, default 1), an optional note (up to 120 characters, e.g. 'de kleine fles') and an optional photo from the photo store (REQ-BE-194). Every logged-in person except a 'Kind / cliënt' can create, change, copy and delete lists; a supported person gets HTTP 403 with a Dutch error message. Favourites come first in every list of lists. A list attached to a task (REQ-BE-191) cannot be deleted: the request is refused with 'Deze lijst hoort nog bij een taak'.
+A shopping list shall have a name (1 to 60 characters, unique per store), one store (REQ-BE-193), a 'Favoriet' mark, and up to 30 items in a set order (a new list starts empty). An item is a product of the list's store (REQ-BE-198), from which it takes its name and photo, with its own quantity (1 to 99, default 1) and an optional note (up to 120 characters, e.g. 'de kleine fles'). A product is on a list at most once. Every logged-in person except a 'Kind / cliënt' can create, change, copy and delete lists; a supported person gets HTTP 403 with a Dutch error message. Favourites come first in every list of lists. A list attached to a task (REQ-BE-191) cannot be deleted: the request is refused with 'Deze lijst hoort nog bij een taak'.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -53,7 +53,9 @@ UID: REQ-BE-193
 STATUS: Draft
 TITLE: Stores
 STATEMENT: >>>
-The backend shall give the apps the list of stores to choose for a shopping list, each with a name and the address of its search page with a place for the search text: 'Albert Heijn' (https://www.ah.nl/zoeken?query=<q>), 'Jumbo' (https://www.jumbo.com/producten/?searchTerms=<q>), 'Vomar' (https://www.vomar.nl/zoeken?q=<q>) and 'Aldi' (https://www.aldi.nl/zoeken.html?query=<q>), and 'Andere winkel' without a search page. The backend itself never contacts a store.
+The backend shall keep the stores to choose for a shopping list. A store has a name (1 to 40 characters, unique), an optional search address and an optional logo. The search address starts with https:// and contains ``{q}`` where the search text goes; a store without one has no 'Foto zoeken' (REQ-MOB-097). The stores 'Albert Heijn' (https://www.ah.nl/zoeken?query={q}), 'Jumbo' (https://www.jumbo.com/producten/?searchTerms={q}), 'Vomar' (https://www.vomar.nl/zoeken?q={q}), 'Aldi' (https://www.aldi.nl/zoeken.html?query={q}) and 'Andere winkel' (no search address) are there from the start; existing lists keep their store.
+
+Only administrators can add, change and delete stores; others get HTTP 403 with a Dutch error message, and every logged-in person can read them. A store that still has lists cannot be deleted: the request is refused with 'Deze winkel heeft nog boodschappenlijsten'. Deleting a store deletes its products. The apps get each store with its name, search address and logo. The backend itself never contacts a store.
 <<<
 RATIONALE: >>>
 No Dutch supermarket offers a public API. Opening the store's own website in the app (REQ-MOB-097) depends only on the address of its search page and on product photos being images on that page, which makes it much less sensitive to changes than an unofficial app API. Keeping the list in the backend lets a changed address be fixed without an app update.
@@ -70,7 +72,7 @@ UID: REQ-BE-194
 STATUS: Draft
 TITLE: Photo store
 STATEMENT: >>>
-The backend shall keep the photos of shopping items itself, per store: a photo picked on the store's website (downloaded by the app, REQ-MOB-097, and sent with the address it came from), taken or chosen in the app, or uploaded on the website (JPEG, PNG or WebP up to 5 MB, scaled to 1024 pixels). A photo is stored once: a new photo with the same content, or from the same address at the same store, reuses the stored one, so items in different lists share it. A photo is served only to logged-in people. Deleting an item or a list never deletes a photo directly; unused photos are removed by the clean-up (REQ-BE-196).
+The backend shall keep the photos of products (REQ-BE-198) itself, per store: a photo picked on the store's website (downloaded by the app, REQ-MOB-097, and sent with the address it came from), taken or chosen in the app, or uploaded on the website (JPEG, PNG or WebP up to 5 MB, scaled to 1024 pixels). A photo is stored once: a new photo with the same content, or from the same address at the same store, reuses the stored one, so products share it. A store's logo is kept in the same store, scaled to 256 pixels. A photo is served only to logged-in people. Deleting a product, a list or a store never deletes a photo directly; unused photos are removed by the clean-up (REQ-BE-196).
 <<<
 RATIONALE: >>>
 The supported person looks for the exact product on the shelf. Keeping the photo on the server keeps lists working when the store changes its website, and storing it once saves space when the same product returns in many lists.
@@ -82,20 +84,20 @@ RELATIONS:
 [REQUIREMENT]
 UID: REQ-BE-195
 STATUS: Draft
-TITLE: Earlier products of a store
+TITLE: Known products of a store
 STATEMENT: >>>
-When an item is typed in a list, the backend shall suggest, from the second character on, up to 10 earlier items of lists of the same store whose name contains the text, each once by name with its photo, most recently used first. Choosing a suggestion fills in its name and photo, so the same product reuses the same photo.
+When an item's name is typed in a list, the backend shall suggest, from the first character on, up to 10 products of the list's store (REQ-BE-198) whose name contains the text, each with its photo: names that start with the text first, then by name. Products already on the list are left out. Choosing a suggestion adds that product to the list, so no new search on the store's website is needed.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: REQ-BE-194
+  VALUE: REQ-BE-198
 
 [REQUIREMENT]
 UID: REQ-BE-196
 STATUS: Draft
 TITLE: Clean up photos
 STATEMENT: >>>
-The admin section 'Media' of the web admin shall show how many shopping photos are stored and their total size, with 'Verwijder foto's die al <N> dagen niet in een lijst gebruikt zijn' (N from 1 to 3650, 180 by default) and the button 'Opschonen'. A photo is unused from the moment no item of any list refers to it. 'Opschonen' first says how many photos and how many megabytes it will delete and asks for confirmation; then it deletes them. A photo that an item refers to is never deleted. Only administrators can do this.
+The admin section 'Media' of the web admin shall show how many shopping photos are stored and their total size, with 'Verwijder foto's die al <N> dagen niet in een lijst gebruikt zijn' (N from 1 to 3650, 180 by default) and the button 'Opschonen'. A photo is unused from the moment no product and no store logo refers to it, e.g. after a product got another photo or was deleted. 'Opschonen' first says how many photos and how many megabytes it will delete and asks for confirmation; then it deletes them. A photo that an item refers to is never deleted. Only administrators can do this.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -108,10 +110,44 @@ UID: REQ-BE-197
 STATUS: Draft
 TITLE: Shopping lists on the website
 STATEMENT: >>>
-The website shall have a page 'Boodschappenlijsten' in the personal menu for every logged-in person except a 'Kind / cliënt', showing the lists by store with favourites first. There a list can be created, renamed, copied, marked as favourite and deleted (REQ-BE-190), and its items added (with the suggestions of REQ-BE-195), changed, reordered and removed. An item's photo can be uploaded, taken from a suggestion, or removed; picking a photo on the store's website is only offered in the app. The page shows the tasks a list is attached to.
+The website shall have a section 'Boodschappen' in the personal menu for every logged-in person except a 'Kind / cliënt', with a menu on the left, as in the web admin, with 'Boodschappenlijsten' and 'Winkels' (REQ-BE-199). 'Boodschappenlijsten' shows the lists by store with favourites first. There a list can be created, renamed, copied, marked as favourite and deleted (REQ-BE-190), and its items added (with the suggestions of REQ-BE-195, or a new name that becomes a product), changed, reordered and removed. An item's photo can be uploaded or removed, which changes the product's photo (REQ-BE-198); picking a photo on the store's website is only offered in the app. The page shows the tasks a list is attached to.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-190
 - TYPE: Parent
   VALUE: REQ-BE-195
+
+[REQUIREMENT]
+UID: REQ-BE-198
+STATUS: Draft
+TITLE: Products of a store
+STATEMENT: >>>
+Each store (REQ-BE-193) shall have its own products. A product has a name (1 to 80 characters, unique per store, ignoring case) and an optional photo (REQ-BE-194). Every logged-in person except a 'Kind / cliënt' can create a product, change its name and photo, and delete it; a supported person gets HTTP 403 with a Dutch error message.
+
+- Lists refer to products, so a product's new name or photo shows in every list and task that has it.
+- Adding an item by a name that is not yet a product of the store, in the app or on the website, creates that product; a name that is already one (ignoring case) uses the existing product.
+- Changing an item's name in a list moves the item to the product with the new name (created when needed); the old product stays. Changing or removing an item's photo changes the product's photo.
+- A product that is on a list cannot be deleted: the request is refused with 'Dit product staat nog op een boodschappenlijst'.
+- The data of a product gives the number of lists it is on.
+
+When the products are introduced, every item of an existing list becomes a product of the list's store by its name (ignoring case), with the photo of its most recently changed item that has one.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-193
+- TYPE: Parent
+  VALUE: REQ-BE-194
+
+[REQUIREMENT]
+UID: REQ-BE-199
+STATUS: Draft
+TITLE: Stores and products on the website
+STATEMENT: >>>
+'Winkels' in the section 'Boodschappen' (REQ-BE-197) shall list the stores with their logo and number of products. An administrator sees 'Nieuwe winkel' and can change a store's name, search address and logo, and delete it (REQ-BE-193); others see these without changing them. Choosing a store shows its products with photo, name and the number of lists they are on, with a search field, in the same way as a list: a product can be created ('Nieuw product'), renamed, given an uploaded photo or have it removed, and deleted (REQ-BE-198).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-197
+- TYPE: Parent
+  VALUE: REQ-BE-198

@@ -446,7 +446,7 @@ UID: REQ-MOB-098
 STATUS: Draft
 TITLE: Shopping lists in the app
 STATEMENT: >>>
-'Boodschappenlijsten' shall show the lists by store with favourites first, and make, change, copy, mark as favourite and delete lists (REQ-BE-190). A new list asks for its store and name. An item is added by typing its name; from the second character the app shows the suggestions of REQ-BE-195 with their photos, and choosing one adds it with its photo. Each item shows its photo, name and quantity with '−' and '+'; it can be dragged to another place and swiped away. Tapping an item lets the user change its name and note, and offers 'Foto zoeken bij <winkel>' (REQ-MOB-097, only for a store with a search page), 'Foto maken', 'Foto kiezen' and 'Foto verwijderen'.
+'Boodschappenlijsten' shall show the lists by store with favourites first, and make, change, copy, mark as favourite and delete lists (REQ-BE-190). A new list asks for its store, shown with its logo (REQ-BE-193), and name. An item is added by typing its name; from the first character the app shows the store's known products of REQ-BE-195 with their photos, and choosing one adds it. A name that is not yet a product becomes a new product of the store (REQ-BE-198). Changing an item's photo changes it for that product in every list, and the app says so: 'De foto verandert in alle lijstjes met <product>'. Stores and products are managed only on the website (REQ-BE-199). Each item shows its photo, name and quantity with '−' and '+'; it can be dragged to another place and swiped away. Tapping an item lets the user change its name and note, and offers 'Foto zoeken bij <winkel>' (REQ-MOB-097, only for a store with a search page), 'Foto maken', 'Foto kiezen' and 'Foto verwijderen'.
 <<<
 COMMENT: >>>
 Photos are offered for every list but only shown to a supported person (REQ-MOB-093); the checklist (REQ-MOB-096) shows names only.
@@ -456,6 +456,8 @@ RELATIONS:
   VALUE: REQ-BE-190
 - TYPE: Parent
   VALUE: REQ-BE-195
+- TYPE: Parent
+  VALUE: REQ-BE-198
 
 [[/SECTION]]
 
