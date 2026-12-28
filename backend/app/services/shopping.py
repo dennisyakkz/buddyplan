@@ -395,9 +395,9 @@ def _set_items(db: Session, lst: ShoppingList, items: list[dict]) -> None:
 
     Each item becomes the store's product with its name (REQ-BE-198). The photo the client sends
     is the product's photo: it changes the product when the item keeps its product or makes a new
-    one, and a new item with a photo gives it to the existing product it names; an item that moves
-    to another existing product leaves that product's photo alone, and a new item without a photo
-    never removes one. The same product twice is merged into one item with the quantities added.
+    one. An item that comes to an existing product (added or renamed, after the app asked to
+    replace it) gives that product its photo, but without a photo never removes one. The same
+    product twice on a list is refused (REQ-BE-190).
     """
     existing = {i.id: i for i in lst.items}
     keep: list[ShoppingItem] = []
@@ -408,14 +408,10 @@ def _set_items(db: Session, lst: ShoppingList, items: list[dict]) -> None:
         before = item.product_id if item is not None else None
         product, made = _product_for_item(db, lst.store, data["name"])
         same = made or product.id == before
-        new_with_photo = item is None and data["photo_id"] is not None
-        if data["has_photo"] and (same or new_with_photo):
-            _set_product_photo(db, product, data["photo_id"])
         if product.id in by_product:  # REQ-BE-190: a product is on a list at most once
-            first = by_product[product.id]
-            first.quantity = min(99, first.quantity + data["quantity"])
-            first.updated_at = now
-            continue
+            raise HTTPException(400, f"{product.name} staat al op deze lijst")
+        if data["has_photo"] and (same or data["photo_id"] is not None):
+            _set_product_photo(db, product, data["photo_id"])
         if item is None or item in keep:
             item = ShoppingItem(list_id=lst.id)
             db.add(item)

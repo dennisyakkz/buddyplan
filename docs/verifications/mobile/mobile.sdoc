@@ -428,7 +428,7 @@ UID: VER-MOB-098
 METHOD: Demonstration
 TITLE: Shopping lists in the app
 STATEMENT: >>>
-Make a list for a store (shown with its logo), add items by name and from the store's products with their photo, change quantities, reorder, add a camera photo (with the notice that it changes in every list), copy and delete.
+Open 'Boodschappenlijsten' from the menus of 'Taken', 'Agenda' and 'AI buddy'. Make a list for a store (shown with its logo); add a typed name, which opens the store's website first, and add items from the store's products with their photo; type the name of an existing product and answer 'Ja' (the product with the new photo is on the list) and 'Nee' (nothing saved, the name back in the field); type a name already on the list ('<product> staat al op deze lijst'). Tap an item: 'Product bewerken' with 'Terug' and 'Opslaan', and 'Verwijderen uit boodschappenlijst' (the product stays in the store on the website). Change quantities, reorder, add a camera photo (with the notice that it changes in every list), copy and delete.
 <<<
 COMMENT: >>>
 The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.
@@ -443,10 +443,10 @@ UID: VER-MOB-099
 METHOD: Test
 TITLE: Stores and products in the app
 STATEMENT: >>>
-A store carries its logo; an item sends its product; suggestions leave out what is already on the list, also unsaved; the photo notice names the product.
+A store carries its logo; an item sends its product; suggestions leave out what is already on the list, also unsaved; the photo notice names the product; a name already on the list is found ignoring case; an existing product asks to replace it, and 'Ja' gives it the item's photo or keeps its own.
 <<<
 TEST: >>>
-mobile_app/test/shopping_test.dart: store with logo, item sends its product, suggestions leave out the list, photo notice
+mobile_app/test/shopping_test.dart: store with logo, item sends its product, suggestions leave out the list, photo notice, product already on the list, existing product asks to replace, replacing gives the product the photo
 <<<
 RELATIONS:
 - TYPE: Parent

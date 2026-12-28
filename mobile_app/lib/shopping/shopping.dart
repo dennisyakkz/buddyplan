@@ -299,3 +299,44 @@ List<ShoppingItem> openSuggestions(
       if (!names.contains(s.name.trim().toLowerCase())) s
   ];
 }
+
+/// Another item on the list with this name (ignoring case): a product is on
+/// a list at most once (REQ-BE-190).
+ShoppingItem? sameOnList(List<ShoppingItem> items, String name,
+    {ShoppingItem? self}) {
+  final key = name.trim().toLowerCase();
+  for (final i in items) {
+    if (!identical(i, self) && i.name.trim().toLowerCase() == key) return i;
+  }
+  return null;
+}
+
+String onListText(String product) => '$product staat al op deze lijst';
+
+/// The existing product of the store with exactly this name (ignoring case),
+/// from the suggestions; null when the name is no product yet, or is the
+/// item's own product (REQ-BE-198).
+ShoppingItem? existingProduct(List<ShoppingItem> found, String name,
+    {int? ownProductId}) {
+  final key = name.trim().toLowerCase();
+  for (final s in found) {
+    if (s.name.trim().toLowerCase() == key) {
+      return s.productId != null && s.productId == ownProductId ? null : s;
+    }
+  }
+  return null;
+}
+
+String replaceQuestion(String product, String store) =>
+    '$product staat al bij $store. Wil je het product vervangen?';
+
+/// After 'Ja': the item becomes that product and gives it its photo; without
+/// a photo of its own it takes the product's (REQ-BE-198).
+void takeProduct(ShoppingItem item, ShoppingItem product) {
+  item.productId = product.productId;
+  item.name = product.name;
+  if (item.photoId == null) {
+    item.photoId = product.photoId;
+    item.photoUrl = product.photoUrl;
+  }
+}

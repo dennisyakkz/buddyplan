@@ -196,7 +196,8 @@ def test_item_rename_moves_to_product(client, family):
     assert (kept["name"], kept["photo_url"]) == (old_name, photo["url"])
 
 
-def test_item_moved_to_existing_keeps_its_photo(client, family):
+def test_item_moved_to_existing_gives_its_photo(client, family):
+    """After 'Ja' to replacing the product, the item's photo becomes the product's photo."""
     headers = family["mum_headers"]
     photo_a = upload(client, headers, image_bytes(80, 80, (80, 81, 82))).json()
     photo_b = upload(client, headers, image_bytes(80, 80, (83, 84, 85))).json()
@@ -205,7 +206,12 @@ def test_item_moved_to_existing_keeps_its_photo(client, family):
     lst = make_list(client, headers, items=[{"name": a, "photo_id": photo_a["id"]}])
     item = lst["items"][0]
     changed = client.put(f"/api/shopping/lists/{lst['id']}", headers=headers, json={"items": [item | {"name": b}]})
-    assert changed.json()["items"][0]["photo_url"] == photo_b["url"]
+    assert changed.json()["items"][0]["photo_url"] == photo_a["url"]
+    # without a photo, the existing product keeps its own
+    c = uniq("Druif")
+    make_list(client, headers, items=[{"name": c, "photo_id": photo_b["id"]}])
+    added = make_list(client, headers, items=[{"name": c.lower(), "photo_id": None}])
+    assert added["items"][0]["photo_url"] == photo_b["url"]
 
 
 def test_item_photo_changes_product(client, family):
@@ -240,9 +246,21 @@ def test_older_app_without_photo_keeps_product_photo(client, family):
 
 
 def test_product_once_per_list(client, family):
+    headers = family["mum_headers"]
     name = uniq("Ei")
-    lst = make_list(client, family["mum_headers"], items=[{"name": name, "quantity": 2}, {"name": name.lower()}])
-    assert [(i["name"], i["quantity"]) for i in lst["items"]] == [(name, 3)]
+    response = client.post(
+        "/api/shopping/lists",
+        headers=headers,
+        json={"name": uniq(), "store": "ah", "items": [{"name": name, "quantity": 2}, {"name": name.lower()}]},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == f"{name} staat al op deze lijst"
+    lst = make_list(client, headers, items=[{"name": name}])
+    response = client.put(
+        f"/api/shopping/lists/{lst['id']}", headers=headers, json={"items": lst["items"] + [{"name": name.upper()}]}
+    )
+    assert response.status_code == 400
+    assert len(client.get(f"/api/shopping/lists/{lst['id']}", headers=headers).json()["items"]) == 1
 
 
 def test_product_on_list_not_deleted(client, family):

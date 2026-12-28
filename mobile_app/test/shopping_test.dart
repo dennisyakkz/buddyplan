@@ -148,4 +148,37 @@ void main() {
     expect(
         photoNoticeText('Melk'), 'De foto verandert in alle lijstjes met Melk');
   });
+
+  test('product already on the list', () {
+    final melk = item('Melk');
+    final list = [melk, item('Brood')];
+    expect(sameOnList(list, ' melk')?.name, 'Melk');
+    expect(sameOnList(list, 'Melk', self: melk), isNull);
+    expect(sameOnList(list, 'Kaas'), isNull);
+    expect(onListText('Melk'), 'Melk staat al op deze lijst');
+  });
+
+  test('existing product asks to replace', () {
+    final found = [
+      ShoppingItem(productId: 4, name: 'Melk', photoId: 9, photoUrl: '/m'),
+      ShoppingItem(productId: 5, name: 'Melkpoeder'),
+    ];
+    expect(existingProduct(found, 'melk')?.productId, 4);
+    expect(existingProduct(found, 'Melk', ownProductId: 4), isNull);
+    expect(existingProduct(found, 'Mel'), isNull);
+    expect(replaceQuestion('Melk', 'Winkel'),
+        'Melk staat al bij Winkel. Wil je het product vervangen?');
+  });
+
+  test('replacing gives the product the photo', () {
+    final product =
+        ShoppingItem(productId: 4, name: 'Melk', photoId: 9, photoUrl: '/m');
+    final withPhoto = ShoppingItem(name: 'melk', photoId: 2, photoUrl: '/n');
+    takeProduct(withPhoto, product);
+    expect((withPhoto.productId, withPhoto.name, withPhoto.photoId),
+        (4, 'Melk', 2));
+    final without = ShoppingItem(name: 'melk');
+    takeProduct(without, product);
+    expect((without.photoId, without.photoUrl), (9, '/m'));
+  });
 }

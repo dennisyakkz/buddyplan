@@ -11,6 +11,8 @@ import '../../providers/persons_provider.dart';
 import '../../widgets/person_settings_row.dart';
 import '../../widgets/outlook_refresh_indicator.dart';
 import '../settings/settings_screen.dart';
+import '../../providers/role_provider.dart';
+import '../shopping/shopping_lists_screen.dart';
 import 'views/planning_view.dart';
 import 'views/day_view.dart';
 import 'views/week_view.dart';
@@ -350,6 +352,18 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen>
                     ),
             ),
             const Divider(),
+            if (ref.watch(roleFeaturesProvider).canManageLists)
+              ListTile(
+                leading: const Icon(Icons.shopping_cart),
+                title: const Text('Boodschappenlijsten'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const ShoppingListsScreen()));
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.settings),
               title: const Text('Instellingen'),

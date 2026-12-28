@@ -16,7 +16,7 @@ UID: VER-BE-123
 METHOD: Test
 TITLE: Shopping list
 STATEMENT: >>>
-Lists with up to 30 items are created, changed, copied and deleted by caregivers and others, not by a supported person; limits and a duplicate name per store are refused with a Dutch message; favourites come first; a list on a task cannot be deleted.
+Lists with up to 30 items are created, changed, copied and deleted by caregivers and others, not by a supported person; limits and a duplicate name per store are refused with a Dutch message; favourites come first; a list on a task cannot be deleted; a product twice on one list is refused with '<product> staat al op deze lijst'.
 <<<
 TEST: >>>
 backend/tests/test_shopping_lists.py: test_list_crud, test_list_limits, test_supported_cannot_edit_lists, test_favourites_first, test_attached_list_not_deleted
@@ -141,10 +141,10 @@ UID: VER-BE-131
 METHOD: Test
 TITLE: Products of a store
 STATEMENT: >>>
-Products are created, renamed, given or cleared a photo and deleted by everyone except a supported person; names are unique per store ignoring case. A new item name makes a product and a known one reuses it; a product's new name or photo shows in every list; renaming an item moves it to another product and leaves the old one; an item's photo changes its product's photo, but moving to an existing product keeps that product's photo and a new item without a photo never clears one; a product on a list is not deleted; existing items become products in the migration.
+Products are created, renamed, given or cleared a photo and deleted by everyone except a supported person; names are unique per store ignoring case. A new item name makes a product and a known one reuses it; a product's new name or photo shows in every list; renaming an item moves it to another product and leaves the old one; an item's photo changes its product's photo, also when it comes to an existing product (after 'Ja'), but an item without a photo never clears an existing product's photo; a product on a list is not deleted; existing items become products in the migration.
 <<<
 TEST: >>>
-backend/tests/test_shopping_products.py: test_product_crud, test_product_name_unique_per_store, test_supported_cannot_edit_products, test_new_item_makes_product, test_product_change_shows_in_lists, test_item_rename_moves_to_product, test_item_moved_to_existing_keeps_its_photo, test_item_photo_changes_product, test_older_app_without_photo_keeps_product_photo, test_product_on_list_not_deleted, test_product_migration
+backend/tests/test_shopping_products.py: test_product_crud, test_product_name_unique_per_store, test_supported_cannot_edit_products, test_new_item_makes_product, test_product_change_shows_in_lists, test_item_rename_moves_to_product, test_item_moved_to_existing_gives_its_photo, test_item_photo_changes_product, test_older_app_without_photo_keeps_product_photo, test_product_on_list_not_deleted, test_product_migration
 <<<
 RELATIONS:
 - TYPE: Parent
