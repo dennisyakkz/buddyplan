@@ -7,15 +7,21 @@ class Store {
   final String id;
   final String name;
 
-  /// The search page with `{q}` for the search text; null for 'Andere winkel'.
+  /// The search page with `{q}` for the search text; null for a store
+  /// without one, such as 'Andere winkel' (REQ-BE-193).
   final String? searchUrl;
 
-  const Store({required this.id, required this.name, this.searchUrl});
+  /// The store's logo in the photo store, if it has one.
+  final String? logoUrl;
+
+  const Store(
+      {required this.id, required this.name, this.searchUrl, this.logoUrl});
 
   factory Store.fromJson(Map<String, dynamic> json) => Store(
         id: json['id'] as String,
         name: json['name'] as String,
         searchUrl: json['search_url'] as String?,
+        logoUrl: json['logo_url'] as String?,
       );
 
   bool get hasSearch => searchUrl != null;
@@ -26,6 +32,9 @@ class Store {
 
 class ShoppingItem {
   final int? id;
+
+  /// The store's product this item is (REQ-BE-198); the name decides it.
+  int? productId;
   String name;
   int quantity;
   String note;
@@ -37,6 +46,7 @@ class ShoppingItem {
 
   ShoppingItem({
     this.id,
+    this.productId,
     required this.name,
     this.quantity = 1,
     this.note = '',
@@ -47,6 +57,7 @@ class ShoppingItem {
 
   factory ShoppingItem.fromJson(Map<String, dynamic> json) => ShoppingItem(
         id: json['id'] as int?,
+        productId: json['product_id'] as int?,
         name: json['name'] as String,
         quantity: (json['quantity'] as int?) ?? 1,
         note: (json['note'] as String?) ?? '',
@@ -57,6 +68,7 @@ class ShoppingItem {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        'product_id': productId,
         'name': name,
         'quantity': quantity,
         'note': note,
@@ -68,6 +80,7 @@ class ShoppingItem {
   /// What the list update sends (REQ-BE-190).
   Map<String, dynamic> toApi() => {
         'id': id,
+        'product_id': productId,
         'name': name,
         'quantity': quantity,
         'note': note,
@@ -269,4 +282,20 @@ int? quickTaskPerson({
   if (manageableSupported.length == 1) return manageableSupported.first;
   if (manageableSupported.isEmpty && me != null && meManageable) return me;
   return null;
+}
+
+/// Shown after an item's photo changed: the photo belongs to the product, so
+/// every list with it changes too (REQ-MOB-098, REQ-BE-198).
+String photoNoticeText(String product) =>
+    'De foto verandert in alle lijstjes met $product';
+
+/// The store's known products to suggest for [text], leaving out those already
+/// on the list by name, also when not yet saved (REQ-BE-195).
+List<ShoppingItem> openSuggestions(
+    List<ShoppingItem> found, List<ShoppingItem> onList) {
+  final names = {for (final i in onList) i.name.trim().toLowerCase()};
+  return [
+    for (final s in found)
+      if (!names.contains(s.name.trim().toLowerCase())) s
+  ];
 }

@@ -71,19 +71,22 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
     return 'Opslaan is mislukt';
   }
 
-  Future<void> _save({String? name, bool? favourite}) async {
+  /// Saves the list; false when that failed (the error is already shown).
+  Future<bool> _save({String? name, bool? favourite}) async {
     final list = _list!;
     setState(() => _busy = true);
     try {
       final saved = await ShoppingApi.instance
           .update(list.id, name: name, favourite: favourite, items: list.items);
       if (mounted) setState(() => _list = saved);
+      return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(_message(e))));
         await _load();
       }
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -92,16 +95,17 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
   void _onTyping() {
     _suggestTimer?.cancel();
     final text = _newItem.text.trim();
-    if (text.length < 2) {
+    // from the first character on (REQ-BE-195)
+    if (text.isEmpty) {
       if (_suggestions.isNotEmpty) setState(() => _suggestions = []);
       return;
     }
     _suggestTimer = Timer(const Duration(milliseconds: 250), () async {
       try {
-        final found =
-            await ShoppingApi.instance.suggestions(_list!.store, text);
+        final found = await ShoppingApi.instance
+            .suggestions(_list!.store, text, listId: _list!.id);
         if (mounted && _newItem.text.trim() == text) {
-          setState(() => _suggestions = found);
+          setState(() => _suggestions = openSuggestions(found, _list!.items));
         }
       } catch (_) {}
     });
@@ -216,7 +220,14 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
         item.photoId = null;
         item.photoUrl = null;
     }
-    await _save();
+    if (await _save()) _photoNotice(item);
+  }
+
+  /// The photo belongs to the product, in every list (REQ-MOB-098).
+  void _photoNotice(ShoppingItem item) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(photoNoticeText(item.name))));
   }
 
   Future<void> _photoFromWeb(ShoppingItem item) async {
@@ -243,7 +254,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
       if (item.name.isEmpty && picked.description.isNotEmpty) {
         item.name = picked.description;
       }
-      await _save();
+      if (await _save()) _photoNotice(item);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -265,7 +276,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
           filename: file.name);
       item.photoId = id;
       item.photoUrl = url;
-      await _save();
+      if (await _save()) _photoNotice(item);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -346,6 +357,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
                             leading: ShoppingPhoto(url: s.photoUrl, size: 40),
                             title: Text(s.name),
                             onTap: () => _add(ShoppingItem(
+                                productId: s.productId,
                                 name: s.name,
                                 photoId: s.photoId,
                                 photoUrl: s.photoUrl)),

@@ -1,5 +1,5 @@
-// REQ-MOB-093, REQ-MOB-094, REQ-MOB-096, REQ-MOB-097: shopping list texts,
-// order and the slideshow's next item.
+// REQ-MOB-093, REQ-MOB-094, REQ-MOB-096, REQ-MOB-097, REQ-MOB-098: shopping
+// list texts, order, the slideshow's next item, stores and products.
 import 'package:buddyplan_mobile/models/task_item.dart';
 import 'package:buddyplan_mobile/shopping/shopping.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,5 +118,34 @@ void main() {
     expect(store.searchFor('halfvolle melk'),
         'https://www.ah.nl/zoeken?query=halfvolle+melk');
     expect(const Store(id: 'other', name: 'Andere winkel').hasSearch, isFalse);
+  });
+
+  test('store with logo', () {
+    final store = Store.fromJson({
+      'id': 's1a2b3c4',
+      'name': 'Winkel',
+      'search_url': null,
+      'logo_url': '/api/shopping/photos/logo.png',
+    });
+    expect(store.logoUrl, '/api/shopping/photos/logo.png');
+    expect(store.hasSearch, isFalse);
+  });
+
+  test('item sends its product', () {
+    final i = ShoppingItem.fromJson(
+        {'id': 3, 'product_id': 7, 'name': 'Melk', 'photo_id': 2});
+    expect(i.toApi()['product_id'], 7);
+    expect(i.toApi()['photo_id'], 2);
+  });
+
+  test('suggestions leave out the list', () {
+    final found = [item('Melk'), item('Halfvolle melk'), item('Melkpoeder')];
+    final open = openSuggestions(found, [item('melk '), item('Brood')]);
+    expect(open.map((i) => i.name), ['Halfvolle melk', 'Melkpoeder']);
+  });
+
+  test('photo notice', () {
+    expect(
+        photoNoticeText('Melk'), 'De foto verandert in alle lijstjes met Melk');
   });
 }

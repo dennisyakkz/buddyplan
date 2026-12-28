@@ -56,12 +56,17 @@ class ShoppingApi {
     await _dio.delete('/api/shopping/lists/$id');
   }
 
-  Future<List<ShoppingItem>> suggestions(String store, String text) async {
-    final resp = await _dio.get('/api/shopping/suggestions',
-        queryParameters: {'store': store, 'q': text});
+  Future<List<ShoppingItem>> suggestions(String store, String text,
+      {int? listId}) async {
+    final resp = await _dio.get('/api/shopping/suggestions', queryParameters: {
+      'store': store,
+      'q': text,
+      if (listId != null) 'list_id': listId,
+    });
     return (resp.data as List)
         .map((e) => ShoppingItem(
-              name: (e as Map<String, dynamic>)['name'] as String,
+              productId: (e as Map<String, dynamic>)['product_id'] as int?,
+              name: e['name'] as String,
               photoId: e['photo_id'] as int?,
               photoUrl: e['photo_url'] as String?,
             ))

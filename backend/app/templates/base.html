@@ -29,7 +29,7 @@
                 </button>
                 <div class="nav-dropdown-menu hidden" id="personal-dropdown">
                     <a href="/profile">Profiel</a>
-                    <a href="/boodschappen" class="hidden" id="shopping-link">Boodschappenlijsten</a>
+                    <a href="/boodschappen" class="hidden" id="shopping-link">Boodschappen</a>
                     <a href="/ai-training" class="hidden" id="ai-training-link">AI trainen</a>
                     <a href="/admin" class="hidden" id="admin-link">Admin</a>
                     <div class="dropdown-sep"></div>
@@ -42,8 +42,9 @@
 
     <main class="main-content{% if page in ['login', 'setup'] %} auth-main{% endif %}">
         {% if page == 'admin' %}<div class="admin-layout">{% include "_admin_nav.html" %}<div class="admin-body">{% endif %}
+        {% if page == 'shopping' %}<div class="admin-layout">{% include "_shopping_nav.html" %}<div class="admin-body">{% endif %}
         {% block content %}{% endblock %}
-        {% if page == 'admin' %}</div></div>{% endif %}
+        {% if page in ('admin', 'shopping') %}</div></div>{% endif %}
     </main>
 
     <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>

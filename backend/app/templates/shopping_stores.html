@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+{# Stores and their products on the website (REQ-BE-199) #}
+<div class="page-header">
+    <h1>Winkels</h1>
+    {% if is_admin %}<button class="btn btn-primary" type="button" id="btn-new-store">Nieuwe winkel</button>{% endif %}
+</div>
+
+<div class="shop-layout" id="store-page" data-admin="{{ 'true' if is_admin else 'false' }}">
+    <section class="settings-section shop-lists">
+        <div id="store-list">Laden…</div>
+    </section>
+
+    <section class="settings-section shop-editor hidden" id="store-editor">
+        <div class="store-head">
+            <button type="button" class="shop-photo store-logo" id="store-logo" title="Logo">
+                <span class="material-symbols-rounded">storefront</span>
+            </button>
+            <div class="store-fields">
+                <div class="form-group">
+                    <label for="store-name">Naam</label>
+                    <input type="text" id="store-name" maxlength="40">
+                </div>
+                <div class="form-group">
+                    <label for="store-search">Zoekadres</label>
+                    <input type="text" id="store-search" maxlength="500" placeholder="https://www.winkel.nl/zoeken?q={q}">
+                    <p class="hint">Met {q} op de plek van de zoektekst. Leeg: geen 'Foto zoeken' in de app.</p>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions" id="store-actions">
+            <button class="btn btn-primary" type="button" id="btn-save-store">Opslaan</button>
+            <button class="btn btn-secondary" type="button" id="btn-logo-off">Logo verwijderen</button>
+            <button class="btn btn-danger" type="button" id="btn-delete-store">Verwijderen</button>
+        </div>
+
+        <h2 class="section-title">Producten</h2>
+        <div class="shop-add">
+            <input type="search" id="product-search" placeholder="Zoeken" autocomplete="off">
+        </div>
+        <ol id="product-list" class="shop-items"></ol>
+        <div class="shop-add">
+            <input type="text" id="product-new" maxlength="80" placeholder="Nieuw product" autocomplete="off">
+            <button class="btn btn-secondary" type="button" id="btn-new-product">Nieuw product</button>
+        </div>
+        <p class="hint">Een nieuwe naam of foto verandert het product in alle lijstjes waar het op staat.</p>
+        <input type="file" id="product-photo-file" accept="image/jpeg,image/png,image/webp" class="hidden">
+        <input type="file" id="store-logo-file" accept="image/jpeg,image/png,image/webp" class="hidden">
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/shopping_stores.js') }}"></script>
+{% endblock %}

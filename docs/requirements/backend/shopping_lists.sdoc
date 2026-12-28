@@ -16,7 +16,7 @@ UID: REQ-BE-190
 STATUS: Draft
 TITLE: Shopping list
 STATEMENT: >>>
-A shopping list shall have a name (1 to 60 characters, unique per store), one store (REQ-BE-193), a 'Favoriet' mark, and up to 30 items in a set order (a new list starts empty). An item is a product of the list's store (REQ-BE-198), from which it takes its name and photo, with its own quantity (1 to 99, default 1) and an optional note (up to 120 characters, e.g. 'de kleine fles'). A product is on a list at most once. Every logged-in person except a 'Kind / cliënt' can create, change, copy and delete lists; a supported person gets HTTP 403 with a Dutch error message. Favourites come first in every list of lists. A list attached to a task (REQ-BE-191) cannot be deleted: the request is refused with 'Deze lijst hoort nog bij een taak'.
+A shopping list shall have a name (1 to 60 characters, unique per store), one store (REQ-BE-193), a 'Favoriet' mark, and up to 30 items in a set order (a new list starts empty). An item is a product of the list's store (REQ-BE-198), from which it takes its name and photo, with its own quantity (1 to 99, default 1) and an optional note (up to 120 characters, e.g. 'de kleine fles'). A product is on a list at most once: adding it again adds the quantities together (at most 99). Every logged-in person except a 'Kind / cliënt' can create, change, copy and delete lists; a supported person gets HTTP 403 with a Dutch error message. Favourites come first in every list of lists. A list attached to a task (REQ-BE-191) cannot be deleted: the request is refused with 'Deze lijst hoort nog bij een taak'.
 <<<
 RELATIONS:
 - TYPE: Parent

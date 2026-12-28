@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../shopping/shopping.dart';
 import '../../shopping/shopping_api.dart';
 import 'shopping_list_edit_screen.dart';
+import 'shopping_photo.dart';
 
 /// Asks for a store and a name and makes the list (REQ-MOB-098); null when cancelled.
 Future<ShoppingList?> createShoppingList(BuildContext context) async {
@@ -24,7 +25,17 @@ Future<ShoppingList?> createShoppingList(BuildContext context) async {
               decoration: const InputDecoration(labelText: 'Winkel'),
               items: [
                 for (final s in stores)
-                  DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  DropdownMenuItem(
+                    value: s.id,
+                    // the store's logo (REQ-BE-193), when it has one
+                    child: Row(children: [
+                      if (s.logoUrl != null) ...[
+                        ShoppingPhoto(url: s.logoUrl, size: 28),
+                        const SizedBox(width: 10),
+                      ],
+                      Text(s.name),
+                    ]),
+                  ),
               ],
               onChanged: (v) => setLocal(() => store = v ?? store),
             ),

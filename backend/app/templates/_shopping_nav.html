@@ -1,0 +1,16 @@
+{# Menu of the section 'Boodschappen' (REQ-BE-197), laid out as the admin menu #}
+{% set path = request.url.path %}
+{% set sections = [
+    ('/boodschappen', 'Boodschappenlijsten', 'list_alt'),
+    ('/boodschappen/winkels', 'Winkels', 'storefront'),
+] %}
+<div class="admin-side">
+<nav class="admin-nav" aria-label="Boodschappen">
+    {% for href, label, icon in sections %}
+    {% set active = path == href %}
+    <a href="{{ href }}" class="{{ 'active' if active }}"{% if active %} aria-current="page"{% endif %}>
+        <span class="material-symbols-rounded bp-icon-inline">{{ icon }}</span>{{ label }}
+    </a>
+    {% endfor %}
+</nav>
+</div>

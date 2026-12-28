@@ -1,5 +1,6 @@
-// Shopping lists on the website (REQ-BE-197): lists by store, favourites first; items with
-// suggestions of earlier products (REQ-BE-195) and uploaded photos (REQ-BE-194).
+// Shopping lists on the website (REQ-BE-197): lists by store, favourites first; items are products
+// of the list's store (REQ-BE-198), with the store's known products as suggestions (REQ-BE-195) and
+// uploaded photos (REQ-BE-194). An item's photo is its product's photo, in every list.
 let stores = [];
 let lists = [];
 let current = null; // the list being edited: {id, name, store, favourite, items, tasks}
@@ -158,6 +159,7 @@ function onItemClick(e) {
             return;
         case "nophoto":
             items[i] = { ...items[i], photo_id: null, photo_url: null };
+            photoNotice(items[i]);
             break;
         case "up":
             [items[i - 1], items[i]] = [items[i], items[i - 1]];
@@ -179,10 +181,14 @@ function onItemChange(e) {
     current.items[i][field] = field === "quantity" ? parseInt(e.target.value) || 1 : e.target.value;
 }
 
-function addItem({ name, photo_id = null, photo_url = null }) {
+function photoNotice(item) {
+    showToast(escapeHtml(`De foto verandert in alle lijstjes met ${item.name}`), "success", 4000);
+}
+
+function addItem({ name, product_id = null, photo_id = null, photo_url = null }) {
     name = (name || "").trim();
     if (!name || !current) return;
-    current.items.push({ id: null, name, quantity: 1, note: "", photo_id, photo_url });
+    current.items.push({ id: null, product_id, name, quantity: 1, note: "", photo_id, photo_url });
     newItemInput().value = "";
     hideSuggestions();
     renderItems();
@@ -190,9 +196,12 @@ function addItem({ name, photo_id = null, photo_url = null }) {
 
 async function loadSuggestions() {
     const text = newItemInput().value.trim();
-    if (!current || text.length < 2) return hideSuggestions();
+    if (!current || !text) return hideSuggestions();
     try {
-        const found = await api(`/api/shopping/suggestions?store=${encodeURIComponent(current.store)}&q=${encodeURIComponent(text)}`);
+        const onList = new Set(current.items.map((i) => i.name.toLowerCase()));
+        const found = (await api(
+            `/api/shopping/suggestions?store=${encodeURIComponent(current.store)}&q=${encodeURIComponent(text)}&list_id=${current.id}`,
+        )).filter((s) => !onList.has(s.name.toLowerCase()));
         const el = document.getElementById("shop-suggestions");
         if (!found.length) return hideSuggestions();
         el.innerHTML = found.map((s, i) => `
@@ -227,6 +236,7 @@ async function uploadPhoto(e) {
         if (!res.ok) throw new Error(body.detail || "Uploaden mislukt");
         current.items[photoTarget] = { ...current.items[photoTarget], photo_id: body.id, photo_url: body.url };
         renderItems();
+        photoNotice(current.items[photoTarget]);
     } catch (err) {
         showToast(escapeHtml(err.message), "error", 5000);
     }
@@ -239,7 +249,14 @@ async function saveList() {
             body: JSON.stringify({
                 name: document.getElementById("shop-name").value,
                 favourite: document.getElementById("shop-favourite").checked,
-                items: current.items.map(({ id, name, quantity, note, photo_id }) => ({ id, name, quantity, note, photo_id })),
+                items: current.items.map(({ id, product_id, name, quantity, note, photo_id }) => ({
+                    id,
+                    product_id,
+                    name,
+                    quantity,
+                    note,
+                    photo_id,
+                })),
             }),
         });
         await loadLists();

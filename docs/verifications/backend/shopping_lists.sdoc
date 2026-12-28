@@ -20,6 +20,7 @@ Lists with up to 30 items are created, changed, copied and deleted by caregivers
 <<<
 TEST: >>>
 backend/tests/test_shopping_lists.py: test_list_crud, test_list_limits, test_supported_cannot_edit_lists, test_favourites_first, test_attached_list_not_deleted
+backend/tests/test_shopping_products.py: test_product_once_per_list
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -61,10 +62,11 @@ UID: VER-BE-126
 METHOD: Test
 TITLE: Stores
 STATEMENT: >>>
-The store list has Albert Heijn, Jumbo, Vomar and Aldi with their search addresses and 'Andere winkel' without.
+The first stores are Albert Heijn, Jumbo, Vomar and Aldi with their search addresses and 'Andere winkel' without, also after the migration. Only an administrator adds, changes and deletes stores and their logo; names are unique and search addresses are checked; a store with lists is not deleted, and its products go with it.
 <<<
 TEST: >>>
 backend/tests/test_shopping_lists.py: test_store_list
+backend/tests/test_shopping_products.py: test_first_stores, test_store_admin_only, test_store_crud, test_store_checks, test_store_with_lists_not_deleted, test_store_logo, test_product_migration
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -76,10 +78,11 @@ UID: VER-BE-127
 METHOD: Test
 TITLE: Photo store
 STATEMENT: >>>
-Photos are scaled and stored once per content and per address and store; they are served only to logged-in people and survive deleting their item or list.
+Photos are scaled and stored once per content and per address and store; they are served only to logged-in people and survive deleting their list. A store logo is scaled to 256 pixels.
 <<<
 TEST: >>>
-backend/tests/test_shopping_lists.py: test_photo_scaled, test_photo_dedup_by_content, test_photo_dedup_by_address, test_photo_needs_login, test_photo_survives_item_delete
+backend/tests/test_shopping_lists.py: test_photo_scaled, test_photo_dedup_by_content, test_photo_dedup_by_address, test_photo_needs_login, test_photo_stays_with_product
+backend/tests/test_shopping_products.py: test_store_logo
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -89,12 +92,12 @@ RELATIONS:
 [VERIFICATION]
 UID: VER-BE-128
 METHOD: Test
-TITLE: Earlier products
+TITLE: Known products
 STATEMENT: >>>
-Suggestions come from the same store only, from 2 characters, at most 10, each name once, most recent first, with photo.
+Suggestions are products of the same store only, from the first character, at most 10, each product once, names that start with the text first, with photo; products already on the list are left out.
 <<<
 TEST: >>>
-backend/tests/test_shopping_lists.py: test_suggestions
+backend/tests/test_shopping_lists.py: test_suggestions, test_suggestions_leave_out_list
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -109,7 +112,8 @@ STATEMENT: >>>
 The preview counts and sizes the photos unused for N days; cleaning deletes exactly those and never a photo in use; only administrators may.
 <<<
 TEST: >>>
-backend/tests/test_shopping_lists.py: test_cleanup_preview, test_cleanup_deletes_only_unused, test_cleanup_admin_only
+backend/tests/test_shopping_lists.py: test_cleanup_preview, test_cleanup_deletes_only_unused, test_cleanup_admin_only, test_replaced_product_photo_unused
+backend/tests/test_shopping_products.py: test_deleted_product_photo_unused, test_store_logo, test_product_migration
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -125,8 +129,39 @@ The page lists lists by store for caregivers and others, refuses a supported per
 <<<
 TEST: >>>
 backend/tests/test_shopping_lists.py: test_lists_page, test_lists_page_refuses_supported, test_lists_page_forms
+backend/tests/test_shopping_products.py: test_stores_page
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-BE-197
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-131
+METHOD: Test
+TITLE: Products of a store
+STATEMENT: >>>
+Products are created, renamed, given or cleared a photo and deleted by everyone except a supported person; names are unique per store ignoring case. A new item name makes a product and a known one reuses it; a product's new name or photo shows in every list; renaming an item moves it to another product and leaves the old one; an item's photo changes its product's photo, but moving to an existing product keeps that product's photo and a new item without a photo never clears one; a product on a list is not deleted; existing items become products in the migration.
+<<<
+TEST: >>>
+backend/tests/test_shopping_products.py: test_product_crud, test_product_name_unique_per_store, test_supported_cannot_edit_products, test_new_item_makes_product, test_product_change_shows_in_lists, test_item_rename_moves_to_product, test_item_moved_to_existing_keeps_its_photo, test_item_photo_changes_product, test_older_app_without_photo_keeps_product_photo, test_product_on_list_not_deleted, test_product_migration
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-198
+  ROLE: Verifies
+
+[VERIFICATION]
+UID: VER-BE-132
+METHOD: Test
+TITLE: Stores and products on the website
+STATEMENT: >>>
+'Winkels' opens for everyone except a supported person, with the menu on the left on both pages of 'Boodschappen'; its script uses the store, logo, product and photo endpoints. That only administrators change stores is checked on the API (VER-BE-126); the page itself was checked in a browser.
+<<<
+TEST: >>>
+backend/tests/test_shopping_products.py: test_stores_page, test_stores_page_refuses_supported
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-BE-199
   ROLE: Verifies
