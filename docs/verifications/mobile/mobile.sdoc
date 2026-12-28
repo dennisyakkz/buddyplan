@@ -259,6 +259,21 @@ RELATIONS:
   ROLE: Verifies
 
 [VERIFICATION]
+UID: VER-MOB-071
+METHOD: Test
+TITLE: Clear of the system navigation bar
+STATEMENT: >>>
+With a navigation bar at the bottom and at the side, a screen's bottom button and a bottom sheet's button end above and beside the bar, and the screens below see no bar padding of their own. With the keyboard open, there is no extra gap.
+<<<
+TEST: >>>
+mobile_app/test/system_bar_inset_test.dart: screen stays above the navigation bar, sheet stays above the navigation bar, side navigation bar in landscape, no gap above the keyboard
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-MOB-071
+  ROLE: Verifies
+
+[VERIFICATION]
 UID: VER-MOB-080
 METHOD: Test
 TITLE: 'Now' and reminders on the phone

@@ -382,6 +382,8 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
                                 _save();
                               },
                               child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 4),
                                 leading: ShoppingPhoto(url: item.photoUrl),
                                 title: Text(item.name),
                                 subtitle:
@@ -399,7 +401,10 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
                                               _save();
                                             },
                                     ),
-                                    Text('${item.quantity}'),
+                                    Text('${item.quantity}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium),
                                     IconButton(
                                       icon: const Icon(Icons.add),
                                       onPressed: item.quantity >= 99

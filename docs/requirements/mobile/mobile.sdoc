@@ -490,6 +490,14 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-DSH-044
 
+[REQUIREMENT]
+UID: REQ-MOB-071
+STATUS: Draft
+TITLE: Clear of the system navigation bar
+STATEMENT: >>>
+No screen, sheet, dialog or slideshow of the app shall draw buttons, fields or text behind the system navigation bar (gesture bar or button bar), at the bottom or, in landscape, at the side. The app keeps that area free for the whole app at once, filled with the background colour, so a new screen does not need to handle it itself. When the keyboard is open, content sits directly above the keyboard without an extra gap.
+<<<
+
 [[/SECTION]]
 
 [[SECTION]]
