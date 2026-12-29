@@ -428,7 +428,7 @@ UID: VER-MOB-097
 METHOD: Demonstration
 TITLE: Pick a photo on the store's website
 STATEMENT: >>>
-On a phone, for each of Albert Heijn, Jumbo, Vomar and Aldi: the search page opens, 'Gebruik deze' appears on product photos also after scrolling and a new search, and tapping it sets the photo.
+On a phone, for each of Albert Heijn, Jumbo, Vomar and Aldi: the search page opens, 'Gebruik deze' appears on product photos also after scrolling and a new search, and tapping it sets the photo. With the phone's network cut right after tapping 'Gebruik deze', the app stops loading within 20 seconds and says 'De foto ophalen is mislukt: het duurde te lang'.
 <<<
 COMMENT: >>>
 Depends on the live store websites and a real browser view; the choice of the largest image from srcset is tested in mobile_app/test/shopping_test.dart: largest image from srcset.
