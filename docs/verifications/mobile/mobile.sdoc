@@ -443,7 +443,7 @@ UID: VER-MOB-098
 METHOD: Demonstration
 TITLE: Shopping lists in the app
 STATEMENT: >>>
-Open 'Boodschappenlijsten' from the menus of 'Taken', 'Agenda' and 'AI buddy'. Make a list for a store (shown with its logo); add a typed name, which opens the store's website first, and add items from the store's products with their photo; type the name of an existing product and answer 'Ja' (the product with the new photo is on the list) and 'Nee' (nothing saved, the name back in the field); type a name already on the list ('<product> staat al op deze lijst'). Tap an item: 'Product bewerken' with 'Terug' and 'Opslaan', and 'Verwijderen uit boodschappenlijst' (the product stays in the store on the website). Change quantities, reorder, add a camera photo (with the notice that it changes in every list), copy and delete.
+Open 'Boodschappenlijsten' from the menus of 'Taken', 'Agenda' and 'AI buddy'. Make a list for a store (shown with its logo); add a typed name, which opens the store's website first, and add items from the store's products with their photo with one tap while the keyboard is open (no notice; a long list scrolls to the new item); type the name of an existing product and answer 'Ja' (the product with the new photo is on the list) and 'Nee' (nothing saved, the name back in the field); type a name already on the list ('<product> staat al op deze lijst'). Tap an item: 'Product bewerken' with 'Terug' and 'Opslaan', and 'Verwijderen uit boodschappenlijst' (the product stays in the store on the website). Change quantities, reorder, add a camera photo (with the notice that it changes in every list), copy and delete.
 <<<
 COMMENT: >>>
 The app can't be pumped in widget tests (CLAUDE.md); shown on a phone.

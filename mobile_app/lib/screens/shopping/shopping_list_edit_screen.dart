@@ -30,6 +30,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
   final _newItem = TextEditingController();
   List<ShoppingItem> _suggestions = [];
   Timer? _suggestTimer;
+  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -42,6 +43,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
   void dispose() {
     _suggestTimer?.cancel();
     _newItem.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -162,6 +164,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
     item.name = name;
     _newItem.clear();
     setState(() => _suggestions = []);
+    var newPhoto = false;
     if (item.productId == null) {
       // typed, not a suggestion (REQ-MOB-098): first the store's website for
       // a photo, then the question when the name is already a product
@@ -176,6 +179,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
         if (photo != null) {
           item.photoId = photo.$1;
           item.photoUrl = photo.$2;
+          newPhoto = true;
         }
       }
       if (!await _checkProduct(item, name)) {
@@ -185,10 +189,85 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
     }
     if (!mounted) return;
     setState(() => _list!.items.add(item));
+    _showLast();
     final saved = await _save();
-    if (saved && item.productId != null && item.photoId != null) {
-      _photoNotice(item);
-    }
+    _showLast();
+    // The new item shows in the list; only a newly chosen photo that replaces
+    // an existing product's photo is told (REQ-MOB-098).
+    if (saved && newPhoto && item.productId != null) _photoNotice(item);
+  }
+
+  /// Scrolls to the end of the list, where a new item is (REQ-MOB-098).
+  void _showLast() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(_scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    });
+  }
+
+  void _choose(ShoppingItem s) => _add(ShoppingItem(
+      productId: s.productId,
+      name: s.name,
+      photoId: s.photoId,
+      photoUrl: s.photoUrl));
+
+  /// The store's products for the typed text, as a dropdown under the field:
+  /// each row adds its product with one tap (REQ-MOB-098).
+  Widget _suggestionMenu(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final typed = _newItem.text.trim().toLowerCase();
+    return TextFieldTapRegion(
+      child: Material(
+        elevation: 8,
+        color: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: scheme.primary, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        // at most five rows and no scrolling, so a touch on a row is a choice
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, s) in _suggestions.take(5).indexed) ...[
+              if (i > 0) const Divider(height: 1),
+              InkWell(
+                // on touch-down, so a keyboard that closes can't eat the tap
+                onTapDown: (_) => _choose(s),
+                onTap: () {},
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(children: [
+                    ShoppingPhoto(url: s.photoUrl, size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(child: _matchText(context, s.name, typed)),
+                    Icon(Icons.add_circle, color: scheme.primary, size: 30),
+                  ]),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The name with the typed part in bold.
+  Widget _matchText(BuildContext context, String name, String typed) {
+    final style = Theme.of(context).textTheme.titleMedium;
+    final at = typed.isEmpty ? -1 : name.toLowerCase().indexOf(typed);
+    if (at < 0) return Text(name, style: style);
+    return Text.rich(
+      TextSpan(style: style, children: [
+        TextSpan(text: name.substring(0, at)),
+        TextSpan(
+            text: name.substring(at, at + typed.length),
+            style: const TextStyle(fontWeight: FontWeight.bold)),
+        TextSpan(text: name.substring(at + typed.length)),
+      ]),
+    );
   }
 
   Future<void> _rename() async {
@@ -501,96 +580,93 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
                     ),
                   ),
                 ),
-                if (_suggestions.isNotEmpty)
-                  Material(
-                    elevation: 2,
-                    child: Column(
-                      children: [
-                        for (final s in _suggestions)
-                          ListTile(
-                            dense: true,
-                            leading: ShoppingPhoto(url: s.photoUrl, size: 40),
-                            title: Text(s.name),
-                            onTap: () => _add(ShoppingItem(
-                                productId: s.productId,
-                                name: s.name,
-                                photoId: s.photoId,
-                                photoUrl: s.photoUrl)),
-                          ),
-                      ],
-                    ),
-                  ),
                 Expanded(
-                  child: list.items.isEmpty
-                      ? const Center(child: Text('Nog geen artikelen.'))
-                      : ReorderableListView.builder(
-                          itemCount: list.items.length,
-                          onReorder: (from, to) {
-                            setState(() {
-                              if (to > from) to -= 1;
-                              list.items.insert(to, list.items.removeAt(from));
-                            });
-                            _save();
-                          },
-                          itemBuilder: (context, i) {
-                            final item = list.items[i];
-                            return Dismissible(
-                              key: ObjectKey(item),
-                              direction: DismissDirection.endToStart,
-                              background: Container(
-                                color: Theme.of(context).colorScheme.error,
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 20),
-                                child: const Icon(Icons.delete,
-                                    color: Colors.white),
-                              ),
-                              onDismissed: (_) {
-                                setState(() => list.items.remove(item));
+                  child: Stack(children: [
+                    Positioned.fill(
+                      child: list.items.isEmpty
+                          ? const Center(child: Text('Nog geen artikelen.'))
+                          : ReorderableListView.builder(
+                              scrollController: _scroll,
+                              itemCount: list.items.length,
+                              onReorder: (from, to) {
+                                setState(() {
+                                  if (to > from) to -= 1;
+                                  list.items
+                                      .insert(to, list.items.removeAt(from));
+                                });
                                 _save();
                               },
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 4),
-                                leading: ShoppingPhoto(url: item.photoUrl),
-                                title: Text(item.name),
-                                subtitle:
-                                    item.note.isEmpty ? null : Text(item.note),
-                                onTap: () => _openItem(item),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.remove),
-                                      onPressed: item.quantity <= 1
-                                          ? null
-                                          : () {
-                                              setState(() => item.quantity--);
-                                              _save();
-                                            },
+                              itemBuilder: (context, i) {
+                                final item = list.items[i];
+                                return Dismissible(
+                                  key: ObjectKey(item),
+                                  direction: DismissDirection.endToStart,
+                                  background: Container(
+                                    color: Theme.of(context).colorScheme.error,
+                                    alignment: Alignment.centerRight,
+                                    padding: const EdgeInsets.only(right: 20),
+                                    child: const Icon(Icons.delete,
+                                        color: Colors.white),
+                                  ),
+                                  onDismissed: (_) {
+                                    setState(() => list.items.remove(item));
+                                    _save();
+                                  },
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 16, vertical: 4),
+                                    leading: ShoppingPhoto(url: item.photoUrl),
+                                    title: Text(item.name),
+                                    subtitle: item.note.isEmpty
+                                        ? null
+                                        : Text(item.note),
+                                    onTap: () => _openItem(item),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          icon: const Icon(Icons.remove),
+                                          onPressed: item.quantity <= 1
+                                              ? null
+                                              : () {
+                                                  setState(
+                                                      () => item.quantity--);
+                                                  _save();
+                                                },
+                                        ),
+                                        Text('${item.quantity}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium),
+                                        IconButton(
+                                          icon: const Icon(Icons.add),
+                                          onPressed: item.quantity >= 99
+                                              ? null
+                                              : () {
+                                                  setState(
+                                                      () => item.quantity++);
+                                                  _save();
+                                                },
+                                        ),
+                                        ReorderableDragStartListener(
+                                          index: i,
+                                          child: const Icon(Icons.drag_handle),
+                                        ),
+                                      ],
                                     ),
-                                    Text('${item.quantity}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium),
-                                    IconButton(
-                                      icon: const Icon(Icons.add),
-                                      onPressed: item.quantity >= 99
-                                          ? null
-                                          : () {
-                                              setState(() => item.quantity++);
-                                              _save();
-                                            },
-                                    ),
-                                    ReorderableDragStartListener(
-                                      index: i,
-                                      child: const Icon(Icons.drag_handle),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                    if (_suggestions.isNotEmpty)
+                      Positioned(
+                        top: 0,
+                        left: 12,
+                        right: 12,
+                        child: _suggestionMenu(context),
+                      ),
+                  ]),
                 ),
               ],
             ),
