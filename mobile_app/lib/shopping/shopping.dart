@@ -340,3 +340,7 @@ void takeProduct(ShoppingItem item, ShoppingItem product) {
     item.photoUrl = product.photoUrl;
   }
 }
+
+/// How long fetching and storing one photo may take before the app gives up
+/// with a message instead of loading on (REQ-MOB-097).
+const photoTimeout = Duration(seconds: 20);

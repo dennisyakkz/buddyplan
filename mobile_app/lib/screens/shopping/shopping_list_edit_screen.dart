@@ -66,6 +66,7 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
   }
 
   String _message(Object e) {
+    if (e is TimeoutException) return 'het duurde te lang';
     if (e is DioException && e.response?.data is Map) {
       final detail = (e.response!.data as Map)['detail'];
       if (detail is String) return detail;
@@ -481,16 +482,19 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
     setState(() => _busy = true);
     try {
       // The app downloads the image; only the image goes to the backend (REQ-BE-194)
-      final resp = await Dio().get<List<int>>(
-        picked.url,
-        options: Options(responseType: ResponseType.bytes, headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
-        }),
-      );
-      return await ShoppingApi.instance.uploadPhoto(
-          _list!.store, Uint8List.fromList(resp.data!),
-          sourceUrl: picked.url);
+      final resp = await Dio()
+          .get<List<int>>(
+            picked.url,
+            options: Options(responseType: ResponseType.bytes, headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+            }),
+          )
+          .timeout(photoTimeout);
+      return await ShoppingApi.instance
+          .uploadPhoto(_list!.store, Uint8List.fromList(resp.data!),
+              sourceUrl: picked.url)
+          .timeout(photoTimeout);
     } catch (e) {
       _tell('De foto ophalen is mislukt: ${_message(e)}');
       return null;
@@ -505,16 +509,19 @@ class _ShoppingListEditScreenState extends State<ShoppingListEditScreen> {
     if (file == null) return;
     setState(() => _busy = true);
     try {
-      final (id, url) = await ShoppingApi.instance.uploadPhoto(
-          _list!.store, await file.readAsBytes(),
-          filename: file.name);
+      final (id, url) = await ShoppingApi.instance
+          .uploadPhoto(_list!.store, await file.readAsBytes(),
+              filename: file.name)
+          .timeout(photoTimeout);
       item.photoId = id;
       item.photoUrl = url;
       if (await _save()) _photoNotice(item);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(_message(e))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is TimeoutException
+                ? 'De foto opslaan is mislukt: het duurde te lang'
+                : _message(e))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
